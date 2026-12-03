@@ -1,0 +1,109 @@
+:root {
+  color-scheme: dark;
+  --bg: #1e1f22;
+  --panel: #232428;
+  --panel-2: #2b2d31;
+  --header: #2a2b2f;
+  --border: #3a3c42;
+  --text: #e3e3e6;
+  --muted: #a0a4ab;
+  --faint: #6f747c;
+  --accent: #8ab4f8;
+  --accent-strong: #4c8df6;
+  --ok: #81c995;
+  --bad: #f28b82;
+  --warn: #fdd663;
+
+  --v-num: #a99bff;
+  --v-str: #f29766;
+  --v-bool: #a99bff;
+  --v-null: #8a8f98;
+  --v-name: #c39ff7;
+
+  --mono: 'Cascadia Code', 'JetBrains Mono', Consolas, Menlo, monospace;
+  --sans: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.45 var(--sans);
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+code {
+  font-family: var(--mono);
+}
+
+/* ── Values (Chrome DevTools style) ── */
+.v-num,
+.v-bool {
+  color: var(--v-num);
+}
+.v-str {
+  color: var(--v-str);
+}
+.v-null {
+  color: var(--v-null);
+}
+.v-punct {
+  color: var(--muted);
+}
+.v-na {
+  color: var(--faint);
+  font-style: italic;
+}
+.v-oob,
+.v-err {
+  color: var(--warn);
+}
+
+/* ── C syntax colors ── */
+.tok-keyword {
+  color: #c586c0;
+}
+.tok-type {
+  color: #4ec9b0;
+}
+.tok-constant {
+  color: #569cd6;
+}
+.tok-func {
+  color: #dcdcaa;
+}
+.tok-ident {
+  color: #9cdcfe;
+}
+.tok-number {
+  color: #b5cea8;
+}
+.tok-string {
+  color: #ce9178;
+}
+.tok-comment {
+  color: #6a9955;
+  font-style: italic;
+}
+.tok-preproc {
+  color: #c586c0;
+}
+.tok-punct {
+  color: #d4d4d4;
+}

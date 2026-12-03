@@ -1,0 +1,100 @@
+import { motion } from 'motion/react';
+import type { ArrayVisual, PointerColor } from '../types/trace';
+import { formatValue } from '../engine/format';
+
+const CELL = 68;
+const GAP = 14;
+const PITCH = CELL + GAP;
+const POINTER_ROW = 34;
+
+const POINTER_COLORS: PointerColor[] = ['blue', 'purple', 'orange', 'green', 'pink'];
+
+const spring = { type: 'spring', stiffness: 300, damping: 26 } as const;
+
+/**
+ * Draws one array: boxes, index labels and pointer arrows.
+ * Cells are keyed by `ids`, so when values move (e.g. after a sort)
+ * each box slides to its new place.
+ */
+export function ArrayView({ arr }: { arr: ArrayVisual }) {
+  const n = arr.values.length;
+  const ids = arr.ids ?? arr.values.map((_, i) => i);
+  const states = new Map((arr.cells ?? []).map((c) => [c.index, c.state]));
+  const lifted = new Set(arr.lifted ?? []);
+  const pointers = arr.pointers ?? [];
+
+  // Pointers on the same index stack downward.
+  const rank = new Map<string, number>();
+  const used = new Map<number, number>();
+  for (const p of pointers) {
+    const r = used.get(p.index) ?? 0;
+    rank.set(p.name, r);
+    used.set(p.index, r + 1);
+  }
+  const rows = Math.max(1, ...used.values());
+
+  // Room for pointers that sit just outside the array (index -1 or n).
+  const hasBefore = pointers.some((p) => p.index < 0);
+  const hasAfter = pointers.some((p) => p.index >= n);
+  const offset = hasBefore ? PITCH : 0;
+  const width = Math.max(n, 1) * PITCH - GAP + offset + (hasAfter ? PITCH : 0);
+
+  return (
+    <div className="arr">
+      <div className="arr-label">{arr.label}</div>
+      <div className="arr-body" style={{ width }}>
+        {n === 0 ? (
+          <div className="arr-empty" style={{ marginLeft: offset }}>
+            empty
+          </div>
+        ) : (
+          <div className="arr-cells" style={{ marginLeft: offset }}>
+            {arr.values.map((v, i) => (
+              <motion.div
+                key={String(ids[i])}
+                layout
+                transition={{ layout: { duration: 0.7, ease: [0.4, 0, 0.2, 1] } }}
+                className="cell-slot"
+              >
+                <motion.div
+                  className={`cell cell-${states.get(i) ?? 'idle'}`}
+                  initial={false}
+                  animate={{ y: lifted.has(i) ? -30 : 0, scale: lifted.has(i) ? 1.06 : 1 }}
+                  transition={spring}
+                >
+                  {formatValue(v)}
+                </motion.div>
+              </motion.div>
+            ))}
+          </div>
+        )}
+        <div className="arr-indexes" style={{ marginLeft: offset }}>
+          {arr.values.map((_, i) => (
+            <div key={i} className="idx">
+              {i}
+            </div>
+          ))}
+        </div>
+        <div className="arr-pointers" style={{ height: rows * POINTER_ROW + 6 }}>
+          {pointers.map((p, k) => {
+            const color = p.color ?? POINTER_COLORS[k % POINTER_COLORS.length];
+            const outside = p.index < 0 || p.index >= n;
+            return (
+              <motion.div
+                key={p.name}
+                className={`ptr ptr-${color}${outside ? ' outside' : ''}`}
+                initial={false}
+                animate={{ x: offset + p.index * PITCH, y: (rank.get(p.name) ?? 0) * POINTER_ROW }}
+                transition={spring}
+                style={{ width: CELL }}
+              >
+                <span className="ptr-arrow" />
+                <span className="ptr-label">{p.name}</span>
+              </motion.div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

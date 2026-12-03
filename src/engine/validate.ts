@@ -1,0 +1,122 @@
+import type { Problem } from '../types/trace';
+import { evalExpr, syntaxError } from './evaluate';
+import { formatValue, sameValue } from './format';
+
+/**
+ * Checks a problem file for common mistakes, especially ones an AI makes
+ * when it writes the steps by hand. Run it with `npm run check`.
+ * The debugger also shows these issues in the left panel.
+ */
+
+export interface Issue {
+  level: 'error' | 'warning';
+  where: string;
+  message: string;
+}
+
+export function validateProblem(p: Problem): Issue[] {
+  const issues: Issue[] = [];
+  const err = (where: string, message: string) => issues.push({ level: 'error', where, message });
+  const warn = (where: string, message: string) => issues.push({ level: 'warning', where, message });
+  const lines = p.code.split('\n');
+
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.id)) {
+    err('id', `"${p.id}" must be lowercase words joined by dashes.`);
+  }
+  if (!p.code.includes(p.functionName)) {
+    err('functionName', `"${p.functionName}" does not appear in the code.`);
+  }
+  for (const [field, list] of [
+    ['watch', p.watch],
+    ['iterationColumns', p.iterationColumns],
+  ] as const) {
+    for (const expr of list) {
+      const e = syntaxError(expr);
+      if (e) err(field, `Cannot parse "${expr}": ${e}.`);
+    }
+  }
+  if (p.cases.length === 0) err('cases', 'Add at least one test case.');
+
+  p.cases.forEach((c, ci) => {
+    const where = (si?: number) => `case ${ci + 1} "${c.name}"${si === undefined ? '' : `, step ${si + 1}`}`;
+    if (c.steps.length === 0) {
+      err(where(), 'Has no steps.');
+      return;
+    }
+
+    let lastIteration = 0;
+    c.steps.forEach((s, si) => {
+      const at = where(si);
+      if (!Number.isInteger(s.line) || s.line < 1 || s.line > lines.length) {
+        err(at, `line ${s.line} is outside the code (1 to ${lines.length}).`);
+      } else if (lines[s.line - 1].trim() === '') {
+        warn(at, `line ${s.line} is a blank line.`);
+      }
+      if (s.iteration !== undefined) {
+        if (!Number.isInteger(s.iteration) || s.iteration < 1) err(at, `iteration must be 1 or more.`);
+        if (s.iteration < lastIteration) err(at, `iteration goes backward (${lastIteration} → ${s.iteration}).`);
+        lastIteration = s.iteration;
+      }
+      if (!s.note || !s.note.trim()) warn(at, 'note is empty.');
+      if (s.returned !== undefined && si !== c.steps.length - 1) {
+        err(at, 'Only the last step may set "returned".');
+      }
+
+      const arrayIds = new Set<string>();
+      for (const a of s.visual.arrays) {
+        const w = `${at}, array "${a.id}"`;
+        const n = a.values.length;
+        if (arrayIds.has(a.id)) err(w, 'Two arrays in one step share this id.');
+        arrayIds.add(a.id);
+        if (a.ids) {
+          if (a.ids.length !== n) err(w, `ids has ${a.ids.length} items but values has ${n}.`);
+          if (new Set(a.ids.map(String)).size !== a.ids.length) err(w, 'ids must be unique.');
+        }
+        for (const pt of a.pointers ?? []) {
+          if (!Number.isInteger(pt.index) || pt.index < -1 || pt.index > n) {
+            err(w, `pointer "${pt.name}" has index ${pt.index}. Allowed: -1 to ${n}.`);
+          }
+        }
+        for (const cell of a.cells ?? []) {
+          if (cell.index < 0 || cell.index >= n) err(w, `cells has index ${cell.index}, outside 0 to ${n - 1}.`);
+        }
+        for (const li of a.lifted ?? []) {
+          if (li < 0 || li >= n) err(w, `lifted has index ${li}, outside 0 to ${n - 1}.`);
+        }
+        // If the array has the same name as a variable, their values should match.
+        const v = s.vars[a.id];
+        if (Array.isArray(v) && !sameValue(v, a.values)) {
+          warn(w, `visual values ${formatValue(a.values)} differ from vars.${a.id} = ${formatValue(v)}.`);
+        }
+      }
+    });
+
+    const lastIndex = c.steps.length - 1;
+    const final = c.steps[lastIndex];
+    if (final.returned === undefined) {
+      err(where(lastIndex), 'The last step must set "returned".');
+    } else if (!sameValue(final.returned, c.expected)) {
+      err(where(lastIndex), `returned ${formatValue(final.returned)}, but expected is ${formatValue(c.expected)}.`);
+    }
+
+    const iterSteps = c.steps.filter((s) => s.iteration !== undefined);
+    for (const col of p.iterationColumns) {
+      if (iterSteps.length > 0 && !iterSteps.some((s) => evalExpr(col, s.vars).ok)) {
+        warn(where(), `Iterations column "${col}" never has a value.`);
+      }
+    }
+  });
+
+  return issues;
+}
+
+export function validateAll(problems: Problem[]): { problem: string; issue: Issue }[] {
+  const out: { problem: string; issue: Issue }[] = [];
+  const seen = new Set<string>();
+  for (const p of problems) {
+    if (seen.has(p.id)) out.push({ problem: p.id, issue: { level: 'error', where: 'id', message: 'Duplicate problem id.' } });
+    seen.add(p.id);
+    for (const issue of validateProblem(p)) out.push({ problem: p.id, issue });
+  }
+  return out;
+}
