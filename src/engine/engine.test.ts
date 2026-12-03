@@ -8,6 +8,7 @@ import { validateAll, validateProblem } from './validate';
 import { problems } from '../problems';
 import { containsDuplicate } from '../problems/contains-duplicate';
 import { validAnagram } from '../problems/valid-anagram';
+import { twoSum } from '../problems/two-sum';
 import { solutionFile, viewOf, type Problem, type SolutionSource } from '../types/trace';
 import { solutionKey } from '../debugger/progress';
 import { LIMITS, fitColumns, resizePanel } from '../debugger/layout';
@@ -228,7 +229,8 @@ describe('catalog', () => {
     expect(byTitle('Contains Duplicate').problem).toBe(containsDuplicate);
     expect(statusOf(byTitle('Contains Duplicate'), new Set())).toBe('ready');
     expect(statusOf(byTitle('Contains Duplicate'), new Set(['contains-duplicate']))).toBe('studied');
-    expect(statusOf(byTitle('Two Sum'), new Set())).toBe('missing');
+    expect(statusOf(byTitle('Two Sum'), new Set())).toBe('ready');
+    expect(statusOf(byTitle('Group Anagrams'), new Set())).toBe('missing');
   });
 
   it('lists a problem file that is not on the roadmap at the end', () => {
@@ -351,5 +353,28 @@ describe('solutions', () => {
     // Example 2 stops at "m": no count left for it.
     const ex2 = hashMap.cases[1];
     expect(ex2.steps.at(-2)!.vars.c).toBe('m');
+  });
+
+  it('two-sum: every run returns a correct pair', () => {
+    expect(twoSum.solutions.map((s) => s.name)).toEqual(['Brute force', 'Hash map']);
+    for (const s of twoSum.solutions) {
+      for (const c of s.cases) {
+        const { nums, target } = c.steps[0].vars as { nums: number[]; target: number };
+        const [a, b] = c.steps.at(-1)!.returned as number[];
+        expect(a).toBeLessThan(b);
+        expect(nums[a] + nums[b]).toBe(target);
+      }
+    }
+  });
+
+  it('two-sum: brute force numbers only the outer loop passes', () => {
+    const [brute] = twoSum.solutions;
+    const steps = brute.cases[3].steps; // [3, 1, 9, 4], target 7: found at i = 0, j = 3
+    const inner = steps.filter((s) => s.kind === 'loop' && s.line === 3);
+    expect(inner.map((s) => [s.vars.j, s.iteration])).toEqual([
+      [1, 1],
+      [2, 1],
+      [3, 1],
+    ]);
   });
 });
