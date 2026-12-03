@@ -9,6 +9,7 @@ import { problems } from '../problems';
 import { containsDuplicate } from '../problems/contains-duplicate';
 import { validAnagram } from '../problems/valid-anagram';
 import { twoSum } from '../problems/two-sum';
+import { groupAnagrams } from '../problems/group-anagrams';
 import { solutionFile, viewOf, type Problem, type SolutionSource } from '../types/trace';
 import { solutionKey } from '../debugger/progress';
 import { LIMITS, fitColumns, resizePanel } from '../debugger/layout';
@@ -230,7 +231,8 @@ describe('catalog', () => {
     expect(statusOf(byTitle('Contains Duplicate'), new Set())).toBe('ready');
     expect(statusOf(byTitle('Contains Duplicate'), new Set(['contains-duplicate']))).toBe('studied');
     expect(statusOf(byTitle('Two Sum'), new Set())).toBe('ready');
-    expect(statusOf(byTitle('Group Anagrams'), new Set())).toBe('missing');
+    expect(statusOf(byTitle('Group Anagrams'), new Set())).toBe('ready');
+    expect(statusOf(byTitle('Top K Frequent Elements'), new Set())).toBe('missing');
   });
 
   it('lists a problem file that is not on the roadmap at the end', () => {
@@ -375,6 +377,24 @@ describe('solutions', () => {
       [1, 1],
       [2, 1],
       [3, 1],
+    ]);
+  });
+  it('group-anagrams: both solutions return the same groups', () => {
+    expect(groupAnagrams.solutions.map((s) => s.name)).toEqual(['Sorting', 'Count array']);
+    for (const s of groupAnagrams.solutions) {
+      expect(s.cases[0].steps.at(-1)!.returned).toEqual([['act', 'cat'], ['pots', 'tops', 'stop'], ['hat']]);
+      expect(s.cases[2].steps.at(-1)!.returned).toEqual([['']]);
+    }
+  });
+
+  it('group-anagrams: the inner letter loop keeps the outer iteration', () => {
+    const [, count] = groupAnagrams.solutions;
+    const inner = count.cases[0].steps.filter((s) => s.kind === 'loop' && s.line === 5 && s.cond);
+    expect(inner.slice(0, 4).map((s) => [s.vars.c, s.iteration])).toEqual([
+      ['a', 1],
+      ['c', 1],
+      ['t', 1],
+      ['p', 2],
     ]);
   });
 });
