@@ -25,6 +25,17 @@ Each problem is one TypeScript file in `src/problems/`. You generate it with an 
    npm run typecheck
    ```
 8. Fix any errors (or paste them back to the AI), then run `npm run dev` and watch it.
+9. Add a runnable C program for each solution in `code-solutions/`. The app shows only the solution
+   function. This program adds a `main` with the test arrays, so you can compile it and run it on its own.
+   - Folder: `code-solutions/<topic>/<problem-id>/<solution>/`. Write the topic in lowercase with dashes,
+     with `&` spelled as "and": "Arrays & Hashing" → `arrays-and-hashing`. Name the solution folder after
+     its idea: `sorting`, `hash-set`, `two-pointers`.
+   - Copy `main.c` and `build.bat` from `code-solutions/arrays-and-hashing/contains-duplicate/sorting/`.
+   - In `main.c`, replace the solution with the exact code from the problem file. Replace the test arrays
+     in `main` with the problem's test cases and expected results.
+   - In `build.bat`, change the `/Fe:` name to `<problem-id>-<solution>.exe`.
+   - Run `build.bat`, then the `.exe`. Every case must print PASS, and the compiler must print no warnings.
+   - Add a row to the table in `code-solutions/README.md`.
 
 The debugger also shows validation issues in red in the left panel.
 
@@ -96,6 +107,8 @@ A problem can have several solutions, for example sorting and a hash set. The de
    "Here is my current `src/problems/<problem-id>.ts`. Add a second solution: **<the idea, e.g. a hash set>**. Keep the existing solution unchanged. Add the new `Solution` object and append it to `solutions`."
 2. Attach the current problem file as well.
 3. Run `npm run check`. With several solutions, every message starts with the solution name, e.g. `solution "Hash set", case 2 "Example 2", step 7`.
+4. Add a runnable C program for the new solution, in its own folder next to the first one (step 9 above).
+   For example: `code-solutions/arrays-and-hashing/contains-duplicate/hash-set/`.
 
 Breakpoints, Watch expressions and progress are kept per solution. A problem gets its ✓ in the list once you stepped every test case of every solution to the end.
 
