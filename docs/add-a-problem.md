@@ -34,7 +34,8 @@ Each problem is one TypeScript file in `src/problems/`. You generate it with an 
    - In `main.c`, replace the solution with the exact code from the problem file. Replace the test arrays
      in `main` with the problem's test cases and expected results.
    - In `build.bat`, change the `/Fe:` name to `<problem-id>-<solution>.exe`.
-   - Run `build.bat`, then the `.exe`. Every case must print PASS, and the compiler must print no warnings.
+   - Run `npm run c -- <problem-id>`. It builds and runs every solution of the problem. Every case must
+     print PASS, and the compiler must print no warnings.
    - Add a row to the table in `code-solutions/README.md`.
 
 The debugger also shows validation issues in red in the left panel.

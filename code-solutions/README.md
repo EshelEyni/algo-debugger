@@ -20,6 +20,17 @@ code-solutions/
 
 You need Visual Studio with the "Desktop development with C++" workload.
 
+The quick way is to run from the project root. The command builds and runs in one step:
+
+```
+npm run c                          list all solutions
+npm run c -- sorting               run every solution whose path contains "sorting"
+npm run c -- contains-duplicate    run all solutions of one problem
+npm run c -- all                   run every solution
+```
+
+Or by hand, inside a solution folder:
+
 ```
 cd arrays-and-hashing\contains-duplicate\sorting
 build.bat

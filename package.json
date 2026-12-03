@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc -p electron --noEmit",
     "check": "tsx scripts/check.ts",
+    "c": "tsx scripts/run-c.ts",
     "test": "vitest run",
     "icons": "tsx scripts/make-icons.ts",
     "electron:compile": "tsc -p electron",
