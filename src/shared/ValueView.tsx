@@ -21,6 +21,28 @@ export function ValueView({ value, highlight }: { value: Value; highlight?: numb
       </span>
     );
   }
+  if (value instanceof Set || value instanceof Map) {
+    const entries = [...value.entries()];
+    return (
+      <span>
+        <span className="v-type">{value instanceof Set ? 'Set' : 'Map'}</span>
+        <span className="v-punct">({value.size}) {'{'}</span>
+        {entries.map(([k, x], i) => (
+          <Fragment key={i}>
+            {i > 0 && <span className="v-punct">, </span>}
+            {value instanceof Map && (
+              <>
+                <ValueView value={k} />
+                <span className="v-punct"> =&gt; </span>
+              </>
+            )}
+            <ValueView value={x} />
+          </Fragment>
+        ))}
+        <span className="v-punct">{'}'}</span>
+      </span>
+    );
+  }
   if (value !== null && typeof value === 'object') {
     return (
       <span>
@@ -44,13 +66,6 @@ export function ValueView({ value, highlight }: { value: Value; highlight?: numb
 export function ResultView({ result }: { result: EvalResult }) {
   if (result.ok) return <ValueView value={result.value} />;
   if (result.kind === 'not-in-scope') return <span className="v-na">&lt;not available&gt;</span>;
-  if (result.kind === 'out-of-bounds') {
-    return (
-      <span className="v-oob" title={result.message}>
-        ⚠ out of bounds
-      </span>
-    );
-  }
   return (
     <span className="v-err" title={result.message}>
       ⚠ {result.message}

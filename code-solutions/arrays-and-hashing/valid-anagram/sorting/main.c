@@ -19,7 +19,7 @@
 #include <stdlib.h>  /* qsort */
 #include <string.h>  /* strlen */
 
-/* ───────────────────────── The solution (same code as in the app) ───────────────────────── */
+/* ───────────────────────── The solution ───────────────────────── */
 
 /*
  * qsort calls this to compare two chars.

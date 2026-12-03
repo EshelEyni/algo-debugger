@@ -4,7 +4,7 @@ import { ROADMAP } from '../problems/roadmap';
 import { clamp, executedLines, nextBreakpointStep } from '../engine/player';
 import { openChannel, type Channel, type StateMessage } from '../engine/sync';
 import { validateProblem } from '../engine/validate';
-import { tokenizeC } from '../engine/c-tokens';
+import { tokenizeJs } from '../engine/js-tokens';
 import { cls } from '../engine/format';
 import { solutionFile, viewOf } from '../types/trace';
 import { useStoredList } from './storage';
@@ -112,7 +112,7 @@ export function App() {
   // Edits to the problem's built-in watches, as [original, replacement] pairs.
   const [watchEdits, setWatchEdits] = useStoredList<[string, string]>(`watch-edits:${solKey}`);
 
-  const codeLines = useMemo(() => tokenizeC(problem.code), [problem.code]);
+  const codeLines = useMemo(() => tokenizeJs(problem.code), [problem.code]);
   const executed = useMemo(() => executedLines(steps, stepIndex), [steps, stepIndex]);
   const issues = useMemo(() => validateProblem(problem), [problem]);
 

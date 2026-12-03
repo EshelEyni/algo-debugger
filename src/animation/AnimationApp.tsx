@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { getProblem } from '../problems';
 import { openChannel, type Channel, type Command, type StateMessage } from '../engine/sync';
-import { tokenizeC } from '../engine/c-tokens';
+import { tokenizeJs } from '../engine/js-tokens';
 import { ValueView } from '../shared/ValueView';
 import { ArrayView } from './ArrayView';
 import { solutionFile, viewOf } from '../types/trace';
@@ -65,7 +65,7 @@ export function AnimationApp() {
   const testCase = problem && state ? problem.cases[state.caseIndex] : undefined;
   const step = testCase && state ? testCase.steps[Math.min(state.stepIndex, testCase.steps.length - 1)] : undefined;
   const code = problem?.code;
-  const codeLines = useMemo(() => (code ? tokenizeC(code) : []), [code]);
+  const codeLines = useMemo(() => (code ? tokenizeJs(code) : []), [code]);
 
   const title = problem?.title;
   useEffect(() => {

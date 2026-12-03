@@ -4,9 +4,11 @@ import { evalExpr, syntaxError } from './evaluate';
 import { formatValue, sameValue } from './format';
 
 /**
- * Checks a problem file for common mistakes, especially ones an AI makes
- * when it writes the steps by hand. Run it with `npm run check`.
+ * Checks a problem file for mistakes. Run it with `npm run check`.
  * The debugger also shows these issues in the left panel.
+ *
+ * The steps come from really running the code, so the main checks are:
+ * did the code run without an error, and did it return the expected answer?
  */
 
 export interface Issue {
@@ -125,7 +127,7 @@ function validateSolution(p: Solution, prefix: string, rawErr: Report, rawWarn: 
         for (const li of a.lifted ?? []) {
           if (li < 0 || li >= n) err(w, `lifted has index ${li}, outside 0 to ${n - 1}.`);
         }
-        // If the array has the same name as a variable, their values should match.
+        // If the array has the same name as an array variable, their values should match.
         const v = s.vars[a.id];
         if (Array.isArray(v) && !sameValue(v, a.values)) {
           warn(w, `visual values ${formatValue(a.values)} differ from vars.${a.id} = ${formatValue(v)}.`);
@@ -135,10 +137,10 @@ function validateSolution(p: Solution, prefix: string, rawErr: Report, rawWarn: 
 
     const lastIndex = c.steps.length - 1;
     const final = c.steps[lastIndex];
-    if (final.returned === undefined) {
-      err(where(lastIndex), 'The last step must set "returned".');
+    if (c.error) {
+      err(where(), c.error);
     } else if (!sameValue(final.returned, c.expected)) {
-      err(where(lastIndex), `returned ${formatValue(final.returned)}, but expected is ${formatValue(c.expected)}.`);
+      err(where(), `The code returned ${formatValue(final.returned)}, but expected is ${formatValue(c.expected)}.`);
     }
 
     const iterSteps = c.steps.filter((s) => s.iteration !== undefined);

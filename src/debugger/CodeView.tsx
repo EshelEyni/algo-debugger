@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Value } from '../types/trace';
-import type { CToken } from '../engine/c-tokens';
+import type { CodeToken } from '../engine/js-tokens';
 import { evalExpr, type EvalResult } from '../engine/evaluate';
 import { cls } from '../engine/format';
 import { ResultView, ValueView } from '../shared/ValueView';
 
 interface Props {
-  lines: CToken[][];
+  lines: CodeToken[][];
   currentLine: number;
   finished: boolean;
   breakpoints: ReadonlySet<number>;
@@ -22,15 +22,14 @@ interface Tip {
   base?: string;
 }
 
-/** Hover shows a value when it exists, or an out-of-bounds warning. */
-function hoverable(t: CToken, vars: Record<string, Value>): boolean {
+/** Hover shows a value when the expression can be evaluated at this step. */
+function hoverable(t: CodeToken, vars: Record<string, Value>): boolean {
   if (!t.hover) return false;
-  const r = evalExpr(t.hover, vars);
-  return r.ok || r.kind === 'out-of-bounds';
+  return evalExpr(t.hover, vars).ok;
 }
 
 /** Variables on this line that are in scope, for the faint inline values (like Chrome). */
-function inlineValues(toks: CToken[], vars: Record<string, Value>): [string, Value][] {
+function inlineValues(toks: CodeToken[], vars: Record<string, Value>): [string, Value][] {
   const seen = new Set<string>();
   const out: [string, Value][] = [];
   for (const t of toks) {
@@ -52,7 +51,7 @@ export function CodeView({ lines, currentLine, finished, breakpoints, onToggleBr
   // Values change on every step, so an open tooltip must not show stale data.
   useEffect(() => setTip(null), [vars]);
 
-  const showTip = (e: MouseEvent<HTMLSpanElement>, t: CToken) => {
+  const showTip = (e: MouseEvent<HTMLSpanElement>, t: CodeToken) => {
     const r = e.currentTarget.getBoundingClientRect();
     setTip({ x: r.left, y: r.bottom + 6, expr: t.hover!, base: t.base });
   };
@@ -131,11 +130,6 @@ function HoverTip({ tip, vars }: { tip: Tip; vars: Record<string, Value> }) {
           <span className="var-name">{tip.base}</span>
           <span className="v-punct">: </span>
           <ValueView value={base.value} highlight={index?.ok && typeof index.value === 'number' ? index.value : undefined} />
-        </div>
-      )}
-      {!result.ok && result.kind === 'out-of-bounds' && (
-        <div className="tip-warn">
-          {result.message}. In real C this reads memory outside the array (undefined behavior).
         </div>
       )}
     </div>

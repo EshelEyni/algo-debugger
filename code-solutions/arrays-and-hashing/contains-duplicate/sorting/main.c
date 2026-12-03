@@ -18,7 +18,7 @@
 #include <stdio.h>   /* printf */
 #include <stdlib.h>  /* qsort */
 
-/* ───────────────────────── The solution (same code as in the app) ───────────────────────── */
+/* ───────────────────────── The solution ───────────────────────── */
 
 /*
  * qsort calls this to compare two elements.

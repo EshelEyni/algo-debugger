@@ -20,7 +20,7 @@
 #include <stdio.h>   /* printf */
 #include <string.h>  /* strlen */
 
-/* ───────────────────────── The solution (same code as in the app) ───────────────────────── */
+/* ───────────────────────── The solution ───────────────────────── */
 
 /*
  * A char is a small number. 'a' is 97, 'b' is 98, and so on.

@@ -21,7 +21,7 @@
 #include <stdio.h>   /* printf */
 #include <stdlib.h>  /* calloc, free */
 
-/* ───────────────────────── The solution (same code as in the app) ───────────────────────── */
+/* ───────────────────────── The solution ───────────────────────── */
 
 bool hasDuplicate(int *nums, int numsSize) {
     int cap = numsSize * 2;                    /* twice the size keeps the table half empty */

@@ -1,9 +1,10 @@
 # code-solutions
 
-Full, runnable C programs for the problems in the debugger.
+Full, runnable C programs for some of the problems, for practicing C on its own.
 
-The app shows only the solution function. Each program here adds the rest:
-a `main` function, the test arrays, and printed results.
+The debugger app uses JavaScript solutions. These C programs are separate:
+compile and run them with a real C compiler. Each one has the solution function,
+a `main` function with test cases, and printed results.
 
 ## Layout
 

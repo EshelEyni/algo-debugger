@@ -1,49 +1,151 @@
 import { describe, expect, it } from 'vitest';
 import { evalExpr, syntaxError } from './evaluate';
 import { executedLines, iterationRows, nextBreakpointStep } from './player';
-import { tokenizeC } from './c-tokens';
+import { tokenizeJs } from './js-tokens';
+import { instrument, trace, MAX_STEPS } from './tracer';
+import { defineProblem, describeChanges, occurrenceIds } from './runner';
 import { validateAll, validateProblem } from './validate';
 import { problems } from '../problems';
 import { containsDuplicate } from '../problems/contains-duplicate';
 import { validAnagram } from '../problems/valid-anagram';
-import { solutionFile, viewOf, type Problem } from '../types/trace';
+import { solutionFile, viewOf, type Problem, type SolutionSource } from '../types/trace';
 import { solutionKey } from '../debugger/progress';
 import { LIMITS, fitColumns, resizePanel } from '../debugger/layout';
 import { CATEGORIES, ROADMAP, toId } from '../problems/roadmap';
 import { buildCatalog, matchEntry, neighbor, search, statusOf } from '../debugger/catalog';
 
-const vars = { nums: [1, 2, 3, 3], numsSize: 4, i: 3 };
+const vars = { nums: [1, 2, 3, 3], i: 3, seen: new Set([1, 2]), count: new Map([['a', 2]]) };
 
 describe('evalExpr', () => {
-  it('reads variables and array elements', () => {
+  it('evaluates real JavaScript against the step variables', () => {
     expect(evalExpr('i', vars)).toEqual({ ok: true, value: 3 });
-    expect(evalExpr('nums[i]', vars)).toEqual({ ok: true, value: 3 });
     expect(evalExpr('nums[i - 1]', vars)).toEqual({ ok: true, value: 3 });
-    expect(evalExpr('nums[0] + nums[1] * 2', vars)).toEqual({ ok: true, value: 5 });
+    expect(evalExpr('nums.length', vars)).toEqual({ ok: true, value: 4 });
+    expect(evalExpr('nums[i] === nums[i - 1]', vars)).toEqual({ ok: true, value: true });
+    expect(evalExpr('seen.has(2)', vars)).toEqual({ ok: true, value: true });
+    expect(evalExpr("count.get('a')", vars)).toEqual({ ok: true, value: 2 });
+    expect(evalExpr('Math.max(...nums)', vars)).toEqual({ ok: true, value: 3 });
+    // JS, not C: 7 / 2 is 3.5, and reading past the end gives undefined.
+    expect(evalExpr('7 / 2', vars)).toEqual({ ok: true, value: 3.5 });
+    expect(evalExpr('nums[10]', vars)).toEqual({ ok: true, value: undefined });
   });
 
-  it('compares like C', () => {
-    expect(evalExpr('nums[i] == nums[i - 1]', vars)).toEqual({ ok: true, value: true });
-    expect(evalExpr('i < numsSize && nums[0] != 1', vars)).toEqual({ ok: true, value: false });
-    expect(evalExpr('7 / 2', vars)).toEqual({ ok: true, value: 3 });
-    expect(evalExpr('-(1 + 2)', vars)).toEqual({ ok: true, value: -3 });
+  it('never changes the recorded values', () => {
+    expect(evalExpr('nums.reverse()', vars)).toEqual({ ok: true, value: [3, 3, 2, 1] });
+    expect(evalExpr('i = 99', vars)).toEqual({ ok: true, value: 99 });
+    expect(vars.nums).toEqual([1, 2, 3, 3]);
+    expect(vars.i).toBe(3);
   });
 
-  it('treats one-letter strings as C chars', () => {
-    const chars = { s: ['r', 'a'], t: ['a', 'r'], i: 0, count: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2] };
-    expect(evalExpr("s[i] - 'a'", chars)).toEqual({ ok: true, value: 17 });
-    expect(evalExpr("count[s[i] - 'a']", chars)).toEqual({ ok: true, value: 2 });
-    expect(evalExpr("s[i] == 'r'", chars)).toEqual({ ok: true, value: true });
-    expect(evalExpr('s[i] == t[i]', chars)).toEqual({ ok: true, value: false });
-    expect(evalExpr("s[1] < 'b'", chars)).toEqual({ ok: true, value: true });
-    expect(syntaxError("s[i] - 'ab'")).not.toBeNull();
-  });
-
-  it('reports scope, bounds and syntax errors', () => {
+  it('reports scope, runtime and syntax errors', () => {
     expect(evalExpr('j', vars)).toMatchObject({ ok: false, kind: 'not-in-scope' });
-    expect(evalExpr('nums[i + 1]', vars)).toMatchObject({ ok: false, kind: 'out-of-bounds' });
+    expect(evalExpr('nums.nope()', vars)).toMatchObject({ ok: false, kind: 'error' });
     expect(syntaxError('nums[i')).not.toBeNull();
-    expect(syntaxError('nums[i] == nums[i - 1]')).toBeNull();
+    expect(syntaxError('nums[i] === nums[i - 1]')).toBeNull();
+  });
+});
+
+describe('tracer', () => {
+  const code = `function sumEven(nums) {
+    let total = 0;
+    for (let i = 0; i < nums.length; i++) {
+        if (nums[i] % 2 === 0) {
+            total += nums[i];
+        }
+    }
+    return total;
+}`;
+  const inst = instrument(code, 'sumEven');
+  const run = trace(inst, [[1, 2, 4]]);
+
+  it('records one step per line that runs, with the real values', () => {
+    expect(run.error).toBeUndefined();
+    expect(run.returned).toBe(6);
+    expect(run.steps.map((s) => `${s.line} ${s.kind}`)).toEqual([
+      '1 call',
+      '2 line',
+      '3 loop', '4 test', // i = 0: 1 is odd
+      '3 loop', '4 test', '5 line', // i = 1: 2 is even
+      '3 loop', '4 test', '5 line', // i = 2: 4 is even
+      '3 loop', // i = 3: the loop ends
+      '8 line',
+      '9 end',
+    ]);
+  });
+
+  it('marks loop checks, if results and iterations', () => {
+    const loops = run.steps.filter((s) => s.kind === 'loop');
+    expect(loops.map((s) => [s.cond, s.iteration, s.vars.i])).toEqual([
+      [true, 1, 0],
+      [true, 2, 1],
+      [true, 3, 2],
+      [false, undefined, 3],
+    ]);
+    expect(run.steps.filter((s) => s.kind === 'test').map((s) => s.cond)).toEqual([false, true, true]);
+  });
+
+  it('keeps each step a copy, and drops variables that left scope', () => {
+    const totals = run.steps.filter((s) => 'total' in s.vars).map((s) => s.vars.total);
+    expect(totals).toEqual([0, 0, 0, 0, 0, 2, 2, 2, 6, 6, 6]);
+    expect('total' in run.steps[1].vars).toBe(false); // before `let total` runs
+    expect(Object.keys(run.steps.at(-1)!.vars)).toEqual(['nums', 'total']); // i is gone
+  });
+
+  it('steps through for...of, break and unbraced bodies', () => {
+    const src = `function firstNeg(xs) {
+    for (const x of xs)
+        if (x < 0) return x;
+    return null;
+}`;
+    const r = trace(instrument(src, 'firstNeg'), [[3, -1, 5]]);
+    expect(r.returned).toBe(-1);
+    expect(r.steps.filter((s) => s.kind === 'loop').map((s) => s.vars.x)).toEqual([3, -1]);
+    const none = trace(instrument(src, 'firstNeg'), [[1]]);
+    expect(none.returned).toBe(null);
+    expect(none.steps.filter((s) => s.kind === 'loop').map((s) => s.cond)).toEqual([true, false]);
+  });
+
+  it('does not change the test inputs', () => {
+    const args = [[3, 1, 2]];
+    trace(instrument('function f(a) {\n    a.sort();\n    return a;\n}', 'f'), args);
+    expect(args[0]).toEqual([3, 1, 2]);
+  });
+
+  it('reports errors and endless loops', () => {
+    expect(() => instrument('function f( {', 'f')).toThrow(/syntax error/);
+    expect(() => instrument('function g() {}', 'f')).toThrow(/no top-level/);
+    const boom = trace(instrument('function f(a) {\n    return a.nope();\n}', 'f'), [[1]]);
+    expect(boom.error).toMatch(/TypeError/);
+    const loop = trace(instrument('function f() {\n    while (true) {\n        let x = 1;\n    }\n}', 'f'), []);
+    expect(loop.error).toMatch(String(MAX_STEPS));
+  });
+});
+
+describe('runner', () => {
+  it('describes what changed between two steps', () => {
+    expect(describeChanges({ i: 1, a: [1, 2] }, { i: 2, a: [1, 5], b: 'x' })).toEqual(['i: 1 → 2', 'a[1]: 2 → 5', 'b = "x"']);
+    expect(describeChanges({ s: new Set([1]) }, { s: new Set([1, 2]) })).toEqual(['s: added 2']);
+    expect(describeChanges({ m: new Map([['a', 1]]) }, { m: new Map([['a', 2]]) })).toEqual(['m: "a" 1 → 2']);
+  });
+
+  it('gives equal values different ids, so sorted cells can slide', () => {
+    expect(occurrenceIds([3, 1, 3])).toEqual(['3', '1', '3#2']);
+  });
+
+  it('turns a wrong answer or a crash into a test-case error', () => {
+    const base: SolutionSource = {
+      name: 'Plus one',
+      code: 'function f(x) {\n    return x + 1;\n}',
+      functionName: 'f',
+      watch: [],
+      iterationColumns: [],
+      cases: [{ name: 'Wrong', args: [1], expected: 3 }],
+      visualize: () => ({ arrays: [] }),
+    };
+    const p = defineProblem({ id: 'two-sum', title: 'Two Sum', difficulty: 'Easy', category: 'Arrays & Hashing', description: '', solutions: [base] });
+    expect(validateProblem(p).map((i) => i.message)).toContain('The code returned 2, but expected is 3.');
+    const crash = defineProblem({ ...p, solutions: [{ ...base, code: 'function f(x) {\n    return x.y.z;\n}' }] });
+    expect(validateProblem(crash)[0].message).toMatch(/TypeError/);
   });
 });
 
@@ -53,7 +155,7 @@ describe('player', () => {
   const steps = sorting.cases[0].steps;
 
   it('resumes to the next breakpoint line, or the end', () => {
-    expect(steps[nextBreakpointStep(steps, 0, new Set([13]))].line).toBe(13);
+    expect(steps[nextBreakpointStep(steps, 0, new Set([4]))].line).toBe(4);
     expect(nextBreakpointStep(steps, 0, new Set())).toBe(steps.length - 1);
   });
 
@@ -65,15 +167,17 @@ describe('player', () => {
   });
 
   it('marks lines that already ran', () => {
-    expect([...executedLines(steps, 2)]).toEqual([10, 11]);
+    expect([...executedLines(steps, 2)]).toEqual([1, 2]);
   });
 });
 
-describe('tokenizeC', () => {
-  it('gives identifiers a hover expression', () => {
-    const line = tokenizeC('if (nums[i] == nums[i - 1]) {')[0];
-    const idents = line.filter((t) => t.type === 'ident').map((t) => t.hover);
-    expect(idents).toEqual(['nums[i]', 'i', 'nums[i - 1]', 'i']);
+describe('tokenizeJs', () => {
+  it('gives variables, properties and method calls a hover expression', () => {
+    const line = tokenizeJs('if (nums[i] === nums[i - 1] && seen.has(nums.length)) {')[0];
+    const hovers = line.filter((t) => t.hover).map((t) => t.hover);
+    expect(hovers).toEqual(['nums[i]', 'i', 'nums[i - 1]', 'i', 'seen', 'seen.has(nums.length)', 'nums', 'nums.length']);
+    const types = tokenizeJs('const seen = new Set();')[0].filter((t) => t.type !== 'space').map((t) => t.type);
+    expect(types).toEqual(['keyword', 'ident', 'punct', 'keyword', 'func', 'punct', 'punct', 'punct']);
   });
 });
 
@@ -164,22 +268,15 @@ describe('catalog', () => {
 });
 
 describe('problems', () => {
-  it('have no validation errors', () => {
-    const errors = validateAll(problems).filter((r) => r.issue.level === 'error');
-    expect(errors).toEqual([]);
+  it('have no validation errors or warnings', () => {
+    expect(validateAll(problems)).toEqual([]);
   });
 
-  it('catches common mistakes', () => {
+  it('catches visual mistakes', () => {
     const broken: Problem = structuredClone(containsDuplicate);
-    const cases = broken.solutions[0].cases;
-    cases[0].steps[0].line = 99;
-    cases[0].expected = false;
-    cases[0].steps[1].visual.arrays[0].pointers = [{ name: 'i', index: 9 }];
+    broken.solutions[0].cases[0].steps[1].visual.arrays[0].pointers = [{ name: 'i', index: 9 }];
     const issues = validateProblem(broken);
-    const messages = issues.map((i) => i.message);
-    expect(messages.some((m) => m.includes('outside the code'))).toBe(true);
-    expect(messages.some((m) => m.includes('expected is false'))).toBe(true);
-    expect(messages.some((m) => m.includes('pointer "i"'))).toBe(true);
+    expect(issues.some((i) => i.message.includes('pointer "i"'))).toBe(true);
     // With several solutions, each message says which solution it is about.
     expect(issues.every((i) => i.where.startsWith('solution "Sorting", '))).toBe(true);
   });
@@ -190,16 +287,11 @@ describe('problems', () => {
 
     const twins: Problem = structuredClone(containsDuplicate);
     twins.solutions[1].name = 'sorting';
-    expect(validateProblem(twins).some((i) => i.message.includes('same file name (sorting.c)'))).toBe(true);
+    expect(validateProblem(twins).some((i) => i.message.includes('same file name (sorting.js)'))).toBe(true);
   });
 });
 
 describe('solutions', () => {
-  it('contains-duplicate has a sorting and a hash-set solution with no warnings', () => {
-    expect(containsDuplicate.solutions.map((s) => s.name)).toEqual(['Sorting', 'Hash set']);
-    expect(validateProblem(containsDuplicate)).toEqual([]);
-  });
-
   it('joins a problem with one solution', () => {
     const view = viewOf(containsDuplicate, 1);
     expect(view.id).toBe('contains-duplicate');
@@ -212,126 +304,52 @@ describe('solutions', () => {
   });
 
   it('names solution files and storage keys', () => {
-    expect(containsDuplicate.solutions.map(solutionFile)).toEqual(['sorting.c', 'hash_set.c']);
-    expect(solutionFile({ ...hashSet, name: 'Two pointers (in place)' })).toBe('two_pointers_in_place.c');
+    expect(containsDuplicate.solutions.map(solutionFile)).toEqual(['sorting.js', 'hash_set.js']);
+    expect(solutionFile({ name: 'Two pointers (in place)' })).toBe('two_pointers_in_place.js');
     expect(solutionKey('contains-duplicate', 0)).toBe('contains-duplicate');
     expect(solutionKey('contains-duplicate', 1)).toBe('contains-duplicate/1');
   });
 
-  it('every solution returns the right answer for its inputs', () => {
+  it('contains-duplicate: every run returns the right answer', () => {
+    expect(containsDuplicate.solutions.map((s) => s.name)).toEqual(['Sorting', 'Hash set']);
     for (const s of containsDuplicate.solutions) {
       for (const c of s.cases) {
         const nums = c.steps[0].vars.nums as number[];
         expect(c.expected).toBe(new Set(nums).size !== nums.length);
-        expect(c.steps[c.steps.length - 1].returned).toBe(c.expected);
+        expect(c.steps.at(-1)!.returned).toBe(c.expected);
       }
     }
   });
 
-  it('the hash-set run follows open addressing', () => {
-    for (const c of hashSet.cases) {
-      const nums = c.steps[0].vars.nums as number[];
-      const cap = nums.length * 2;
-      for (const st of c.steps) {
-        const { keys, used, h, i } = st.vars as { keys?: number[]; used?: boolean[]; h?: number; i?: number };
-        // Right after hashing (line 11, first check of an iteration), h is the C hash of nums[i].
-        if (st.line === 10 && i !== undefined) {
-          const next = c.steps[c.steps.indexOf(st) + 1];
-          expect(next.vars.h).toBe((((nums[i] % cap) + cap) % cap));
-        }
-        // keys only holds values from nums, and only in used slots. On line 19 the slot is
-        // already marked used but its value is stored by that line, so keys[h] is still 0.
-        if (keys && used) {
-          keys.forEach((k, slot) => {
-            if (used[slot] && !(st.line === 19 && slot === h)) expect(nums).toContain(k);
-            else expect(k).toBe(0);
-          });
-        }
-        if (h !== undefined) expect(h).toBeGreaterThanOrEqual(0);
-      }
-    }
-    // The collision case really probes: slot 3 is taken, so 11 lands in slot 4.
-    const collision = hashSet.cases.find((c) => c.name === 'Collision')!;
-    expect(collision.steps.some((s) => s.line === 12)).toBe(true);
-    const last = collision.steps[collision.steps.length - 1].vars;
-    expect((last.keys as number[]).slice(3, 5)).toEqual([3, 11]);
-    // The wrap-around case probes from the last slot back to slot 0.
-    const wrap = hashSet.cases.find((c) => c.name === 'Negative and wrap-around')!;
-    expect((wrap.steps[wrap.steps.length - 1].vars.keys as number[])[0]).toBe(5);
-  });
-
-  it('builds iteration rows for the hash-set run', () => {
-    const steps = hashSet.cases[0].steps;
+  it('contains-duplicate: the Set grows by one value per pass', () => {
+    const steps = hashSet.cases[1].steps; // [1, 2, 3, 4]: no duplicate
+    const sizes = steps.filter((s) => s.kind === 'loop' && s.cond).map((s) => (s.vars.seen as Set<number>).size);
+    expect(sizes).toEqual([0, 1, 2, 3]);
     const rows = iterationRows(steps, steps.length - 1, hashSet.iterationColumns);
-    expect(rows.map((r) => r.iteration)).toEqual([1, 2, 3, 4]);
-    // Iteration 4 finds the second 3 in slot 3 and sets found.
-    expect(rows[3].values).toEqual([
-      { ok: true, value: 3 },
-      { ok: true, value: 3 },
-      { ok: true, value: 3 },
-      { ok: true, value: true },
-    ]);
-  });
-});
-
-describe('valid-anagram', () => {
-  const [sorting, countArray] = validAnagram.solutions;
-  const sorted = (a: string[]) => [...a].sort().join('');
-
-  it('has a sorting and a count-array solution with no warnings', () => {
-    expect(validAnagram.solutions.map((s) => s.name)).toEqual(['Sorting', 'Count array']);
-    expect(validateProblem(validAnagram)).toEqual([]);
+    expect(rows.map((r) => r.values[0])).toEqual([1, 2, 3, 4].map((value) => ({ ok: true, value })));
   });
 
-  it('every solution returns the right answer for its inputs', () => {
+  it('valid-anagram: every run returns the right answer', () => {
+    expect(validAnagram.solutions.map((s) => s.name)).toEqual(['Sorting', 'Hash map']);
+    const sorted = (x: string) => [...x].sort().join('');
     for (const s of validAnagram.solutions) {
       for (const c of s.cases) {
-        const { s: a, t: b } = c.steps[0].vars as { s: string[]; t: string[] };
+        const { s: a, t: b } = c.steps[0].vars as { s: string; t: string };
         expect(c.expected).toBe(sorted(a) === sorted(b));
-        expect(c.steps[c.steps.length - 1].returned).toBe(c.expected);
+        expect(c.steps.at(-1)!.returned).toBe(c.expected);
       }
     }
   });
 
-  it('the sorting run sorts both strings before the loop', () => {
-    for (const c of sorting.cases) {
-      const { s: a, t: b } = c.steps[0].vars as { s: string[]; t: string[] };
-      for (const st of c.steps.filter((x) => x.line >= 16)) {
-        expect((st.vars.s as string[]).join('')).toBe(sorted(a));
-        expect((st.vars.t as string[]).join('')).toBe(sorted(b));
-      }
-    }
-  });
-
-  it('the count-array run counts letters like the C code', () => {
-    for (const c of countArray.cases) {
-      const { s: a, t: b } = c.steps[0].vars as { s: string[]; t: string[] };
-      for (const st of c.steps) {
-        const { count, i } = st.vars as { count?: number[]; i?: number };
-        if (!count) continue;
-        expect(count).toHaveLength(26);
-        // Before line 11 runs, count holds the letters s[0] .. s[i - 1].
-        if (st.line === 10 || st.line === 11) {
-          const want = Array(26).fill(0);
-          for (const ch of a.slice(0, i)) want[ch.charCodeAt(0) - 97]++;
-          expect(count).toEqual(want);
-        }
-        // Before line 14 runs, the letters t[0] .. t[i - 1] are already subtracted.
-        if (st.line === 14) {
-          const want = Array(26).fill(0);
-          for (const ch of a) want[ch.charCodeAt(0) - 97]++;
-          for (const ch of b.slice(0, i)) want[ch.charCodeAt(0) - 97]--;
-          expect(count).toEqual(want);
-        }
-        // The visual count array always matches vars, with letters under the cells.
-        const visual = st.visual.arrays.find((x) => x.id === 'count')!;
-        expect(visual.values).toEqual(count);
-        expect(visual.indexLabels?.join('')).toBe('abcdefghijklmnopqrstuvwxyz');
-      }
-    }
-    // Example 2 stops early: 'm' is in t but not in s.
-    const ex2 = countArray.cases.find((c) => c.name === 'Example 2')!;
-    const last = ex2.steps[ex2.steps.length - 1].vars.count as number[];
-    expect(last[12]).toBe(-1);
+  it('valid-anagram: the Map counts the letters of s', () => {
+    const [, hashMap] = validAnagram.solutions;
+    const ex1 = hashMap.cases[0]; // racecar / carrace
+    const afterFirstLoop = ex1.steps.find((s) => s.kind === 'loop' && s.line === 6 && !s.cond)!;
+    expect(afterFirstLoop.vars.count).toEqual(new Map([['r', 2], ['a', 2], ['c', 2], ['e', 1]]));
+    const visual = afterFirstLoop.visual.arrays.find((a) => a.id === 'count')!;
+    expect(visual.indexLabels).toEqual(['r', 'a', 'c', 'e']);
+    // Example 2 stops at "m": no count left for it.
+    const ex2 = hashMap.cases[1];
+    expect(ex2.steps.at(-2)!.vars.c).toBe('m');
   });
 });

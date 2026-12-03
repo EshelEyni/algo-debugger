@@ -1,10 +1,13 @@
 import type { Value } from '../types/trace';
 
-export type ValueKind = 'num' | 'str' | 'bool' | 'null' | 'array' | 'object';
+export type ValueKind = 'num' | 'str' | 'bool' | 'null' | 'undef' | 'array' | 'set' | 'map' | 'object';
 
 export function kindOf(v: Value): ValueKind {
   if (v === null) return 'null';
+  if (v === undefined) return 'undef';
   if (Array.isArray(v)) return 'array';
+  if (v instanceof Set) return 'set';
+  if (v instanceof Map) return 'map';
   switch (typeof v) {
     case 'number':
       return 'num';
@@ -17,11 +20,16 @@ export function kindOf(v: Value): ValueKind {
   }
 }
 
+/** Formats a value the way Chrome's console shows it: [1, 2], Set(2) {1, 2}, Map(1) {"a" => 1}. */
 export function formatValue(v: Value): string {
-  if (v === null) return 'NULL';
+  if (v === null) return 'null';
+  if (v === undefined) return 'undefined';
   if (Array.isArray(v)) return `[${v.map(formatValue).join(', ')}]`;
-  // A one-letter string is a C char, so it prints like C: 'a'. Longer strings print as "text".
-  if (typeof v === 'string') return v.length === 1 ? `'${v}'` : JSON.stringify(v);
+  if (v instanceof Set) return `Set(${v.size}) {${[...v].map(formatValue).join(', ')}}`;
+  if (v instanceof Map) {
+    return `Map(${v.size}) {${[...v].map(([k, x]) => `${formatValue(k)} => ${formatValue(x)}`).join(', ')}}`;
+  }
+  if (typeof v === 'string') return JSON.stringify(v);
   if (typeof v === 'object') {
     return `{${Object.entries(v)
       .map(([k, x]) => `${k}: ${formatValue(x)}`)
@@ -30,13 +38,31 @@ export function formatValue(v: Value): string {
   return String(v);
 }
 
-export function sameValue(a: Value | undefined, b: Value | undefined): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+/** Deep equality for values: arrays, objects, Sets and Maps compare by content. */
+export function sameValue(a: Value, b: Value): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => sameValue(x, b[i]));
+  }
+  if (a instanceof Set || b instanceof Set) {
+    return a instanceof Set && b instanceof Set && a.size === b.size && [...a].every((x) => [...b].some((y) => sameValue(x, y)));
+  }
+  if (a instanceof Map || b instanceof Map) {
+    return (
+      a instanceof Map && b instanceof Map && a.size === b.size && [...a].every(([k, x]) => b.has(k) && sameValue(x, b.get(k)))
+    );
+  }
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  return ka.length === kb.length && ka.every((k) => k in b && sameValue(a[k], (b as Record<string, Value>)[k]));
 }
 
-/** Children of an array or object, for expandable tree rows. */
+/** Children of an array, Set, Map or object, for expandable tree rows. */
 export function childEntries(v: Value): [string, Value][] {
   if (Array.isArray(v)) return v.map((x, i) => [String(i), x]);
+  if (v instanceof Set) return [...v].map((x, i) => [String(i), x]);
+  if (v instanceof Map) return [...v].map(([k, x]) => [formatValue(k), x]);
   if (v !== null && typeof v === 'object') return Object.entries(v);
   return [];
 }

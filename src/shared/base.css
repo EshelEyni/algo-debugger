@@ -60,8 +60,12 @@ code {
 .v-str {
   color: var(--v-str);
 }
-.v-null {
+.v-null,
+.v-undef {
   color: var(--v-null);
+}
+.v-type {
+  color: #4ec9b0;
 }
 .v-punct {
   color: var(--muted);
@@ -70,12 +74,11 @@ code {
   color: var(--faint);
   font-style: italic;
 }
-.v-oob,
 .v-err {
   color: var(--warn);
 }
 
-/* ── C syntax colors ── */
+/* ── JavaScript syntax colors (VS Code Dark+) ── */
 .tok-keyword {
   color: #c586c0;
 }
@@ -88,7 +91,8 @@ code {
 .tok-func {
   color: #dcdcaa;
 }
-.tok-ident {
+.tok-ident,
+.tok-prop {
   color: #9cdcfe;
 }
 .tok-number {
@@ -100,9 +104,6 @@ code {
 .tok-comment {
   color: #6a9955;
   font-style: italic;
-}
-.tok-preproc {
-  color: #c586c0;
 }
 .tok-punct {
   color: #d4d4d4;

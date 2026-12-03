@@ -1,0 +1,209 @@
+import type { Problem, Solution, SolutionSource, Step, StepContext, TestCase, Value, Visual } from '../types/trace';
+import { instrument, trace, type Instrumented, type RawStep } from './tracer';
+import { formatValue, sameValue } from './format';
+
+/**
+ * Turns a problem file into the Problem the debugger shows.
+ * Each solution runs on each test case (see tracer.ts). Then every recorded step
+ * gets a note (written here from the real values, or by the solution's note())
+ * and a visual (from the solution's visualize()).
+ */
+
+type ProblemSource = Omit<Problem, 'solutions'> & { solutions: SolutionSource[] };
+
+export function defineProblem(p: ProblemSource): Problem {
+  return { ...p, solutions: p.solutions.map(runSolution) };
+}
+
+export function runSolution(src: SolutionSource): Solution {
+  const { visualize, note, cases, ...rest } = src;
+  let inst: Instrumented | undefined;
+  let setupError: string | undefined;
+  try {
+    inst = instrument(src.code, src.functionName);
+  } catch (e) {
+    setupError = (e as Error).message;
+  }
+  return {
+    ...rest,
+    cases: cases.map((c): TestCase => {
+      const input = describeInput(inst?.params ?? [], c.args);
+      if (!inst) return { name: c.name, input, expected: c.expected, error: setupError, steps: [errorStep(setupError!)] };
+      return runCase(src, inst, c);
+    }),
+  };
+}
+
+function runCase(src: SolutionSource, inst: Instrumented, c: SolutionSource['cases'][number]): TestCase {
+  const result = trace(inst, c.args);
+  const raw = result.steps;
+  const input: Record<string, Value> = {};
+  inst.params.forEach((name, i) => (input[name] = c.args[i]));
+  const errors: string[] = result.error ? [result.error] : [];
+
+  const steps = raw.map((r, i): Step => {
+    const last = i === raw.length - 1;
+    const ctx: StepContext = {
+      vars: r.vars,
+      next: raw[i + 1]?.vars,
+      line: r.line,
+      kind: r.kind,
+      cond: r.cond,
+      iteration: r.iteration,
+      loop: r.loop,
+      input,
+      returned: last ? result.returned : undefined,
+      done: last,
+    };
+    const step: Step = {
+      line: r.line,
+      kind: r.kind,
+      vars: r.vars,
+      note: '',
+      visual: { arrays: [] },
+    };
+    if (r.iteration !== undefined) step.iteration = r.iteration;
+    if (r.cond !== undefined) step.cond = r.cond;
+    if (last) step.returned = result.returned;
+
+    let custom: string | undefined;
+    try {
+      custom = src.note?.(ctx);
+      step.visual = src.visualize(ctx);
+    } catch (e) {
+      const msg = `visualize() or note() failed at step ${i + 1}: ${(e as Error).message}`;
+      if (!errors.includes(msg)) errors.push(msg);
+      step.visual = { arrays: [], message: { text: 'Visual error', tone: 'danger' } };
+    }
+    step.note = custom ?? autoNote(src, inst, raw, i, result.returned, last ? result.error : undefined);
+    return step;
+  });
+
+  const tc: TestCase = { name: c.name, input: describeInput(inst.params, c.args), expected: c.expected, steps };
+  if (errors.length) tc.error = errors.join(' ');
+  return tc;
+}
+
+/** "nums = [1, 2, 3]" or "s = \"ab\", t = \"ba\"". */
+export function describeInput(params: string[], args: Value[]): string {
+  return args.map((a, i) => `${params[i] ?? `arg${i + 1}`} = ${formatValue(a)}`).join(', ');
+}
+
+function errorStep(message: string): Step {
+  return { line: 1, kind: 'end', vars: {}, note: message, visual: { arrays: [], message: { text: 'Error', tone: 'danger' } } };
+}
+
+// ─────────────────────────────── Automatic notes ───────────────────────────────
+
+/** Short form of a value for a note. Long values are cut. */
+function short(v: Value): string {
+  const s = formatValue(v);
+  return s.length > 48 ? s.slice(0, 45) + '…' : s;
+}
+
+/**
+ * What changed from one step's variables to the next, e.g. "i: 1 → 2", "seen: added 3",
+ * "count[17]: 0 → 1". Variables that left scope are not mentioned.
+ */
+export function describeChanges(
+  before: Record<string, Value>,
+  after: Record<string, Value>,
+  include: (name: string) => boolean = () => true,
+): string[] {
+  const out: string[] = [];
+  for (const [name, b] of Object.entries(after)) {
+    if (!include(name)) continue;
+    if (!(name in before)) {
+      out.push(`${name} = ${short(b)}`);
+      continue;
+    }
+    const a = before[name];
+    if (sameValue(a, b)) continue;
+    if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
+      const idx = a.map((_, i) => i).filter((i) => !sameValue(a[i], b[i]));
+      if (idx.length <= 3) {
+        for (const i of idx) out.push(`${name}[${i}]: ${short(a[i])} → ${short(b[i])}`);
+        continue;
+      }
+    }
+    if (a instanceof Set && b instanceof Set) {
+      const added = [...b].filter((x) => ![...a].some((y) => sameValue(x, y)));
+      const removed = [...a].filter((x) => ![...b].some((y) => sameValue(x, y)));
+      if (added.length) out.push(`${name}: added ${added.map(short).join(', ')}`);
+      if (removed.length) out.push(`${name}: removed ${removed.map(short).join(', ')}`);
+      continue;
+    }
+    if (a instanceof Map && b instanceof Map) {
+      for (const [k, v] of b) {
+        if (!a.has(k)) out.push(`${name}: ${short(k)} → ${short(v)}`);
+        else if (!sameValue(a.get(k), v)) out.push(`${name}: ${short(k)} ${short(a.get(k))} → ${short(v)}`);
+      }
+      for (const k of a.keys()) if (!b.has(k)) out.push(`${name}: deleted ${short(k)}`);
+      continue;
+    }
+    out.push(`${name}: ${short(a)} → ${short(b)}`);
+  }
+  return out;
+}
+
+function autoNote(
+  src: SolutionSource,
+  inst: Instrumented,
+  raw: RawStep[],
+  i: number,
+  returned: Value,
+  error: string | undefined,
+): string {
+  const s = raw[i];
+  const next = raw[i + 1];
+  const prev = raw[i - 1];
+  const site = s.site !== undefined ? inst.sites[s.site] : undefined;
+  const lineText = src.code.split('\n')[s.line - 1]?.trim() ?? '';
+  // A loop check sets its header variables (i++, the next value of a for...of). Those changes
+  // belong to the loop step, not to the line that ran just before it.
+  const header = new Set(site && site.kind !== 'if' ? site.names : []);
+  const nextSite = next?.kind === 'loop' && next.site !== undefined ? inst.sites[next.site] : undefined;
+  const nextHeader = new Set(nextSite?.names ?? []);
+
+  switch (s.kind) {
+    case 'call':
+      return `Call ${inst.functionName}(${describeInput(inst.params, inst.params.map((p) => s.vars[p]))}).`;
+    case 'end':
+      if (error) return `The run stopped with an error. ${error}`;
+      return `${inst.functionName} returns ${short(returned)}.`;
+    case 'test':
+      return `Check ${site?.text}: ${s.cond}.`;
+    case 'loop': {
+      if (site?.kind === 'forOf') {
+        if (!s.cond) return 'No values left, so the loop ends.';
+        const changes = prev ? describeChanges(prev.vars, s.vars, (n) => header.has(n)) : [];
+        return `Take the next value: ${changes.join(', ') || site.text}.`;
+      }
+      const changes = prev ? describeChanges(prev.vars, s.vars, (n) => header.has(n)) : [];
+      const first = s.cond && s.loop?.index === 0;
+      const verdict = s.cond ? (first ? 'so enter the loop' : 'so keep looping') : 'so the loop ends';
+      return `${changes.length ? changes.join(', ') + '. ' : ''}Check ${site?.text}: ${s.cond}, ${verdict}.`;
+    }
+    case 'line': {
+      if (/^return\b/.test(lineText)) return next?.kind === 'end' ? `Return ${short(returned)}.` : `Run ${lineText}`;
+      if (/^break\b/.test(lineText)) return 'Break out of the loop.';
+      if (/^continue\b/.test(lineText)) return 'Skip to the next pass of the loop.';
+      const changes = next ? describeChanges(s.vars, next.vars, (n) => !nextHeader.has(n)) : [];
+      return `Run ${lineText.replace(/;$/, '')}. ${changes.length ? 'After it: ' + changes.join(', ') + '.' : 'No variable changes.'}`;
+    }
+  }
+}
+
+/** Ids that keep equal values apart: [3, 1, 3] → ["3", "1", "3#2"]. Use them as ArrayVisual.ids so sorted cells slide. */
+export function occurrenceIds(values: Value[]): string[] {
+  const seen = new Map<string, number>();
+  return values.map((v) => {
+    const key = formatValue(v);
+    const n = (seen.get(key) ?? 0) + 1;
+    seen.set(key, n);
+    return n === 1 ? key : `${key}#${n}`;
+  });
+}
+
+/** An empty visual, for steps that draw nothing. */
+export const NO_VISUAL: Visual = { arrays: [] };

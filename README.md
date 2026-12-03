@@ -1,8 +1,10 @@
 # Algo Debugger
 
-A step-by-step debugger for NeetCode solutions written in C, with a live animation in a second window.
+A step-by-step debugger for NeetCode solutions written in JavaScript, with a live animation in a second window.
 
-The app runs no code. Each problem holds one or more solutions, and each solution holds a pre-recorded run (hard-coded steps) per test case. The debugger replays it like Chrome DevTools: step forward and **back**, breakpoints, hover values, Scope, Watch and Call Stack. The animation window shows the same step visually.
+Each problem holds one or more solutions, and each solution is real JavaScript code plus test inputs. When a problem opens, the app runs each solution on each test case and records a step before every line runs: the line, every variable in scope, loop checks and the return value. Nothing is written by hand, so what you see is what the code really did. The debugger then moves through the recorded run like Chrome DevTools: step forward and **back**, breakpoints, hover values, Scope, Watch and Call Stack. The animation window draws the same step from the real values.
+
+How it runs the code: [src/engine/tracer.ts](src/engine/tracer.ts).
 
 ## Run it
 
@@ -47,11 +49,11 @@ How it works: [electron/main.ts](electron/main.ts) serves the built `dist/` fold
 
 - **Problems** (left panel): all 150 NeetCode problems by topic. A filled dot means the problem is added and you can open it. An empty dot means it is not added yet, so it is dimmed and you cannot pick it. A ✓ means you stepped every test case of every solution to the end.
 - The **breadcrumb** at the top shows where you are. Click the topic to jump to it in the list. Click the title to search.
-- **Solutions**: a problem can have several solutions, e.g. Contains Duplicate has `sorting.c` and `hash_set.c`. Switch between them with the file tabs above the code, or in the Description tab. Breakpoints and Watch expressions are kept per solution.
+- **Solutions**: a problem can have several solutions, e.g. Contains Duplicate has `sorting.js` and `hash_set.js`. Switch between them with the file tabs above the code, or in the Description tab. Breakpoints and Watch expressions are kept per solution.
 - **Description** (second tab on the left): the problem statement, the solutions with their complexity, test cases, and the approach of the open solution. Switch test cases in the toolbar too.
 - Click a **line number** to add or remove a breakpoint. Play and Resume stop on breakpoints.
-- **Hover** a variable in the code to see its value. Hover `nums` in `nums[i]` to see the element.
-- **Watch**: click `+` to add your own expression, e.g. `nums[i] + 1`.
+- **Hover** a variable in the code to see its value. Hover `nums` in `nums[i]` to see the element, `length` in `nums.length`, or `has` in `seen.has(num)` to see what the call returns.
+- **Watch**: click `+` to add your own expression. It is real JavaScript, e.g. `nums[i] + 1`, `seen.has(3)` or `Math.max(...nums)`. It runs on a copy of the values, so it can't change the run.
 - **Iterations**: one row per loop iteration. Click a row to jump to it.
 - **Console**: the log of every step so far. Click a line to jump to it.
 - The animation window has its own buttons and keys. They control the debugger.
@@ -67,7 +69,7 @@ The file is plain JSON, so you can edit or delete it. Delete it to start fresh. 
 
 ## Add a problem
 
-See [docs/add-a-problem.md](docs/add-a-problem.md). In short: give an AI the prompt, the types file and the example file. Save its answer in `src/problems/`, register it, and run `npm run check`.
+See [docs/add-a-problem.md](docs/add-a-problem.md). In short: give an AI the prompt, the types file and the example file. It writes the JavaScript solution, the test cases and a `visualize` function, but no steps. Save its answer in `src/problems/`, register it, and run `npm run check`. The check runs the code and fails if it throws or returns the wrong answer.
 
 The file's `id` must match the problem's id in `src/problems/roadmap.ts` (for example `two-sum`). Then the problem turns clickable in the list. `npm run check` warns when the id, title, topic or difficulty does not match the roadmap.
 
@@ -81,6 +83,8 @@ The file's `id` must match the problem's id in `src/problems/roadmap.ts` (for ex
 | `npm test` | Unit tests |
 | `npm run build` | Production build in `dist/` |
 | `npm run icons` | Render all icons from `build/icon.svg` and `build/icon-small.svg` |
+| `npm run c -- <name>` | Build and run the separate C programs in `code-solutions/` (see its README) |
+| `npm run deploy` | Publish the web version to the AWS server (see [docs/deploy-aws.md](docs/deploy-aws.md)) |
 
 ## Project layout
 
@@ -91,13 +95,14 @@ electron/main.ts         Electron main process (windows, app:// protocol)
 build/                   icon sources (SVG) and the generated .png, .ico and .icns
 public/                  favicons and the window icon (copied into dist/)
 docs/add-a-problem.md    AI prompt for new problems
+code-solutions/          separate C programs for practicing C (not used by the app)
 scripts/check.ts         validator CLI
 scripts/make-icons.ts    renders every icon size from the SVG sources
 scripts/electron-*.ts    Electron dev, start and package scripts
 src/
-  types/trace.ts         the data format (Problem, Solution, Step, Visual)
+  types/trace.ts         the data format (Problem, SolutionSource, Step, Visual)
   problems/              one file per problem + index.ts, and roadmap.ts (all 150 names)
-  engine/                pure logic: evaluator, player, validator, sync, C tokenizer
+  engine/                pure logic: tracer (runs the code), runner, evaluator, player, validator, sync, JS tokenizer
   debugger/              debugger window (React)
   animation/             animation window (React + Motion)
   shared/                styles and value rendering used by both windows

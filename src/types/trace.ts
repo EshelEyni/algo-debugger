@@ -1,14 +1,29 @@
 /**
  * Data model for one problem.
  *
- * Every file in src/problems exports one object of type Problem.
- * A problem has one or more solutions. Each solution has its own code and test-case runs.
- * The app runs no code. Each Step is a full snapshot of the program at one
- * moment, so the debugger can jump to any step, forward or back.
+ * Every file in src/problems exports one Problem, made with defineProblem (src/engine/runner.ts).
+ * A problem has one or more solutions. Each solution is real JavaScript code plus test inputs.
+ *
+ * The app runs each solution on each test case and records a Step before every line runs
+ * (src/engine/tracer.ts). Nothing in a Step is written by hand: the line, the variables and
+ * the return value all come from the real run. The debugger then moves through these
+ * recorded steps, so it can jump to any step, forward or back.
  */
 
-/** A value shown in the debugger. Use arrays for C arrays and null for NULL. */
-export type Value = number | string | boolean | null | Value[] | { [key: string]: Value };
+/**
+ * A value shown in the debugger: any value a JS variable can hold, copied at one moment.
+ * Arrays, objects, Sets and Maps are deep copies, so later changes don't affect older steps.
+ */
+export type Value =
+  | number
+  | string
+  | boolean
+  | null
+  | undefined
+  | Value[]
+  | Set<Value>
+  | Map<Value, Value>
+  | { [key: string]: Value };
 
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 
@@ -25,28 +40,73 @@ export interface Problem {
   url?: string;
   /**
    * One or more ways to solve the problem, e.g. "Sorting" and "Hash set".
-   * The first one opens by default. Each one has its own code and its own recorded runs.
+   * The first one opens by default. Each one has its own code and its own runs.
    */
   solutions: Solution[];
 }
 
-/** One way to solve a problem: its C code and a recorded run for each test case. */
-export interface Solution {
+/** What a problem file writes for one solution. defineProblem runs it and makes a Solution. */
+export interface SolutionSource {
   /** Short name shown on the solution tab, e.g. "Hash set". Unique within the problem. */
   name: string;
   /** A short explanation of the approach, in plain text (optional). */
   approach?: string;
   complexity?: { time: string; space: string };
-  /** The C source shown in the debugger. Step.line refers to its lines (1-based). */
+  /**
+   * The JavaScript source shown in the debugger. It must declare `function <functionName>(...)`.
+   * Step.line refers to its lines (1-based). Helper functions may sit next to it. They run,
+   * but only the main function is stepped through.
+   */
   code: string;
   /** Name of the function under test, e.g. "hasDuplicate". */
   functionName: string;
-  /** Expressions for the Watch panel, e.g. "nums[i]". Evaluated against Step.vars. */
+  /** Expressions for the Watch panel, e.g. "nums[i]". Real JS, evaluated against Step.vars. */
   watch: string[];
-  /** Expressions for the Iterations table columns. Evaluated against Step.vars. */
+  /** Expressions for the Iterations table columns. Real JS, evaluated against Step.vars. */
   iterationColumns: string[];
+  /** Test inputs. `args` are passed to the function in order. The run's return value must equal `expected`. */
+  cases: { name: string; args: Value[]; expected: Value }[];
+  /** Draws the animation for one step from the real values. */
+  visualize: (ctx: StepContext) => Visual;
+  /** Optional: a better note for some steps. Return undefined to keep the automatic note. */
+  note?: (ctx: StepContext) => string | undefined;
+}
+
+/** One solution after it ran: the code plus a recorded run for each test case. */
+export interface Solution extends Omit<SolutionSource, 'cases' | 'visualize' | 'note'> {
   cases: TestCase[];
 }
+
+/** What visualize() and note() get for one step. */
+export interface StepContext {
+  /** Variables in scope before this line runs. */
+  vars: Record<string, Value>;
+  /** Variables at the next step, after this line ran. Undefined on the last step. */
+  next?: Record<string, Value>;
+  line: number;
+  kind: StepKind;
+  /** For an if or loop check: whether the condition was true. */
+  cond?: boolean;
+  /** Iteration of the outer loop (1, 2, 3...), like Step.iteration. */
+  iteration?: number;
+  /** The innermost running loop: its line and the 0-based index of its current pass. */
+  loop?: { line: number; index: number };
+  /** The test case's arguments, by parameter name, as they were before the call. */
+  input: Record<string, Value>;
+  /** Set on the last step: the function's return value. */
+  returned?: Value;
+  /** True on the last step. */
+  done: boolean;
+}
+
+/**
+ * - call:  the function was just called (first step)
+ * - line:  a normal line is about to run
+ * - test:  an if condition is about to be checked
+ * - loop:  a loop condition is about to be checked (or a for...of takes its next value)
+ * - end:   the function returned (last step)
+ */
+export type StepKind = 'call' | 'line' | 'test' | 'loop' | 'end';
 
 /**
  * A problem with one of its solutions picked. The debugger works on this shape,
@@ -60,10 +120,10 @@ export function viewOf(problem: Problem, solutionIndex: number): ProblemView {
   return { ...problem, ...problem.solutions[i], solutionIndex: i };
 }
 
-/** File name shown on the code tab, e.g. "Hash set" → "hash_set.c". */
-export function solutionFile(s: Solution): string {
+/** File name shown on the code tab, e.g. "Hash set" → "hash_set.js". */
+export function solutionFile(s: { name: string }): string {
   const base = s.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-  return `${base || 'solution'}.c`;
+  return `${base || 'solution'}.js`;
 }
 
 export interface TestCase {
@@ -71,18 +131,23 @@ export interface TestCase {
   name: string;
   /** Human-readable input, e.g. "nums = [1, 2, 3, 3]". */
   input: string;
-  /** The expected return value. It must equal the last step's `returned`. */
+  /** The expected return value. The run's return value must equal it. */
   expected: Value;
+  /** Set when the run threw an error or did not finish. The steps then end where it stopped. */
+  error?: string;
   steps: Step[];
 }
 
 export interface Step {
   /** The line the debugger is paused on. The line has NOT run yet (like Chrome). 1-based. */
   line: number;
+  kind: StepKind;
   /** Every variable in scope right now, with its current value. */
   vars: Record<string, Value>;
-  /** Loop iteration number (1, 2, 3...). Leave it out for steps outside a loop iteration. */
+  /** Iteration of the outer loop (1, 2, 3...). Missing for steps outside a loop iteration. */
   iteration?: number;
+  /** For an if or loop check: whether the condition was true. */
+  cond?: boolean;
   /** One or two plain sentences that explain this step. */
   note: string;
   /** What the animation window shows at this step. */
