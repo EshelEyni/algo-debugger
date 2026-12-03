@@ -17,7 +17,8 @@
     "electron:compile": "tsc -p electron",
     "electron:dev": "npm run electron:compile && tsx scripts/electron-dev.ts",
     "electron:start": "npm run build && npm run electron:compile && tsx scripts/electron-start.ts",
-    "electron:package": "npm run build && npm run electron:compile && tsx scripts/electron-package.ts"
+    "electron:package": "npm run build && npm run electron:compile && tsx scripts/electron-package.ts",
+    "electron:install": "npm run electron:package && tsx scripts/electron-install.ts"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",

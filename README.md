@@ -20,6 +20,7 @@ Open the URL Vite prints (usually http://localhost:5173). Click **Open animation
 | `npm run electron:dev` | Opens the app in Electron with hot reload. Edits in `src/` show up right away. |
 | `npm run electron:start` | Builds, then runs the production version in Electron. |
 | `npm run electron:package` | Builds a standalone app in `release/`. On Windows: `release/Algo Debugger-win32-x64/AlgoDebugger.exe`. |
+| `npm run electron:install` | Windows: packages, closes the running app, installs it to `%LOCALAPPDATA%\Programs\Algo Debugger`, updates the Start menu shortcut, and opens it. The path never changes, so a taskbar pin keeps working after every update. Add `-- --no-launch` to skip opening it. |
 
 The packaged folder is self-contained. Copy the whole folder anywhere and run `AlgoDebugger.exe`. It needs no Node and no internet.
 
