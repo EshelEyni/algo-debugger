@@ -13,6 +13,24 @@ npm run dev
 
 Open the URL Vite prints (usually http://localhost:5173). Click **Open animation** to open the second window. The two windows stay in sync.
 
+## Run it as a desktop app (Electron)
+
+| Script | What it does |
+|---|---|
+| `npm run electron:dev` | Opens the app in Electron with hot reload. Edits in `src/` show up right away. |
+| `npm run electron:start` | Builds, then runs the production version in Electron. |
+| `npm run electron:package` | Builds a standalone app in `release/`. On Windows: `release/Algo Debugger-win32-x64/AlgoDebugger.exe`. |
+
+The packaged folder is self-contained. Copy the whole folder anywhere and run `AlgoDebugger.exe`. It needs no Node and no internet.
+
+Inside Electron:
+- **Open animation** opens a second native window. Clicking it again focuses that window.
+- Closing the debugger window closes the whole app.
+- External links (like "Open problem") open in your normal browser.
+- There is no menu bar, so F10 steps instead of opening a menu. Use **F12** for DevTools, **Ctrl+R** to reload, and **Ctrl+= / Ctrl+- / Ctrl+0** to zoom.
+
+How it works: [electron/main.ts](electron/main.ts) serves the built `dist/` folder over a private `app://local` address. A real address (not `file://`) keeps the two windows talking to each other.
+
 ## Use it
 
 | Action | Keys |
@@ -50,8 +68,10 @@ See [docs/add-a-problem.md](docs/add-a-problem.md). In short: give an AI the pro
 ```
 index.html               debugger window
 animation.html           animation window
+electron/main.ts         Electron main process (windows, app:// protocol)
 docs/add-a-problem.md    AI prompt for new problems
 scripts/check.ts         validator CLI
+scripts/electron-*.ts    Electron dev, start and package scripts
 src/
   types/trace.ts         the data format (Problem, Step, Visual)
   problems/              one file per problem + index.ts
