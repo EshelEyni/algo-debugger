@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit && tsc -p electron --noEmit",
     "check": "tsx scripts/check.ts",
     "test": "vitest run",
+    "icons": "tsx scripts/make-icons.ts",
     "electron:compile": "tsc -p electron",
     "electron:dev": "npm run electron:compile && tsx scripts/electron-dev.ts",
     "electron:start": "npm run build && npm run electron:compile && tsx scripts/electron-start.ts",
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

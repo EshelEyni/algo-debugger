@@ -19,6 +19,10 @@ const ORIGIN = new URL(START_URL).origin;
 
 const BACKGROUND = '#1e1f22';
 
+// Window and taskbar icon. Vite copies public/ into dist/ on build.
+// (The .exe icon itself comes from build/icon.ico, set in scripts/electron-package.ts.)
+const ICON = path.join(here, '..', DEV_URL ? 'public' : 'dist', 'app-icon.png');
+
 // Must run before the app is ready.
 protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -100,6 +104,7 @@ function createMainWindow() {
     minWidth: 980,
     minHeight: 620,
     title: 'Algo Debugger',
+    icon: ICON,
     backgroundColor: BACKGROUND,
     show: false,
     webPreferences: secureWebPreferences,
@@ -129,6 +134,7 @@ function createMainWindow() {
         minWidth: 640,
         minHeight: 480,
         title: 'Animation · Algo Debugger',
+        icon: ICON,
         backgroundColor: '#16171b',
         autoHideMenuBar: true,
         webPreferences: secureWebPreferences,
@@ -169,6 +175,9 @@ if (!app.requestSingleInstanceLock()) {
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
   });
+
+  // Windows groups taskbar buttons and shows the icon by this id.
+  if (process.platform === 'win32') app.setAppUserModelId('com.algodebugger.app');
 
   void app.whenReady().then(() => {
     if (!DEV_URL) registerAppProtocol();

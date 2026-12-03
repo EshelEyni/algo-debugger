@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!--
+    Algo Debugger app icon (above 48 px).
+    An array of three cells. The last two are lifted and matched (green),
+    with the i - 1 (purple) and i (blue) pointers under them — the moment
+    the animation finds a duplicate.
+    Small sizes use icon-small.svg, a simplified version of the same picture.
+  -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#30333d"/>
+      <stop offset="1" stop-color="#121317"/>
+    </linearGradient>
+    <linearGradient id="hit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b4f5c9"/>
+      <stop offset="1" stop-color="#47b872"/>
+    </linearGradient>
+    <linearGradient id="idle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4b4f5b"/>
+      <stop offset="1" stop-color="#353842"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.45"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#81c995" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#81c995" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="lift" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="16" stdDeviation="12" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+    <clipPath id="tile">
+      <rect x="16" y="16" width="480" height="480" rx="112"/>
+    </clipPath>
+  </defs>
+
+  <!-- Tile -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <g clip-path="url(#tile)">
+    <ellipse cx="320" cy="190" rx="190" ry="130" fill="url(#glow)"/>
+  </g>
+  <rect x="18" y="18" width="476" height="476" rx="110" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="4"/>
+
+  <!-- Ghost slots: where the lifted cells rose from -->
+  <rect x="206" y="184" width="100" height="100" rx="24" fill="none" stroke="#81c995" stroke-opacity="0.3" stroke-width="4" stroke-dasharray="12 10"/>
+  <rect x="334" y="184" width="100" height="100" rx="24" fill="none" stroke="#81c995" stroke-opacity="0.3" stroke-width="4" stroke-dasharray="12 10"/>
+
+  <!-- Idle cell -->
+  <rect x="76" y="182" width="104" height="104" rx="24" fill="url(#idle)"/>
+  <rect x="76" y="182" width="104" height="104" rx="24" fill="url(#sheen)" opacity="0.35"/>
+
+  <!-- Lifted, matched cells -->
+  <g filter="url(#lift)">
+    <rect x="204" y="128" width="104" height="104" rx="24" fill="url(#hit)"/>
+    <rect x="332" y="128" width="104" height="104" rx="24" fill="url(#hit)"/>
+  </g>
+  <rect x="204" y="128" width="104" height="104" rx="24" fill="url(#sheen)"/>
+  <rect x="332" y="128" width="104" height="104" rx="24" fill="url(#sheen)"/>
+
+  <!-- Values, as in Example 1: nums = [1, 2, 3, 3] -->
+  <g font-family="Cascadia Code, Consolas, Menlo, monospace" font-weight="700" font-size="60" text-anchor="middle">
+    <text x="128" y="255" fill="#b9bdc7">1</text>
+    <text x="256" y="201" fill="#0f3a22">3</text>
+    <text x="384" y="201" fill="#0f3a22">3</text>
+  </g>
+
+  <!-- Pointers: i - 1 (purple) and i (blue) -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M256 300 L286 340 H226 Z" fill="#c58af9" stroke="#c58af9" stroke-width="10"/>
+    <rect x="248" y="336" width="16" height="44" rx="8" fill="#c58af9"/>
+    <path d="M384 300 L414 340 H354 Z" fill="#8ab4f8" stroke="#8ab4f8" stroke-width="10"/>
+    <rect x="376" y="336" width="16" height="44" rx="8" fill="#8ab4f8"/>
+  </g>
+</svg>

@@ -23,6 +23,8 @@ const paths = await packager({
   name: 'Algo Debugger',
   executableName: 'AlgoDebugger',
   appVersion: '0.1.0',
+  // No extension: packager picks build/icon.ico on Windows and build/icon.icns on macOS.
+  icon: 'build/icon',
   out: 'release',
   overwrite: true,
   asar: true,

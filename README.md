@@ -62,6 +62,7 @@ See [docs/add-a-problem.md](docs/add-a-problem.md). In short: give an AI the pro
 | `npm run typecheck` | TypeScript check |
 | `npm test` | Unit tests |
 | `npm run build` | Production build in `dist/` |
+| `npm run icons` | Render all icons from `build/icon.svg` and `build/icon-small.svg` |
 
 ## Project layout
 
@@ -69,8 +70,11 @@ See [docs/add-a-problem.md](docs/add-a-problem.md). In short: give an AI the pro
 index.html               debugger window
 animation.html           animation window
 electron/main.ts         Electron main process (windows, app:// protocol)
+build/                   icon sources (SVG) and the generated .png, .ico and .icns
+public/                  favicons and the window icon (copied into dist/)
 docs/add-a-problem.md    AI prompt for new problems
 scripts/check.ts         validator CLI
+scripts/make-icons.ts    renders every icon size from the SVG sources
 scripts/electron-*.ts    Electron dev, start and package scripts
 src/
   types/trace.ts         the data format (Problem, Step, Visual)
