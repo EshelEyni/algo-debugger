@@ -22,7 +22,7 @@ const spring = { type: 'spring', stiffness: 300, damping: 26 } as const;
  */
 export function ArrayView({ arr }: { arr: ArrayVisual }) {
   const n = arr.values.length;
-  const compact = n >= COMPACT_FROM;
+  const compact = arr.compact ?? n >= COMPACT_FROM;
   const { cell: CELL, gap: GAP, lift } = compact ? SIZES.compact : SIZES.normal;
   const PITCH = CELL + GAP;
   const ids = arr.ids ?? arr.values.map((_, i) => i);
@@ -87,7 +87,8 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
             </div>
           ))}
         </div>
-        <div className="arr-pointers" style={{ height: rows * POINTER_ROW + 6 }}>
+        {/* A small-cell array without pointers skips the pointer row, so a stack of them (a Sudoku board) stays short. */}
+        <div className="arr-pointers" style={{ height: compact && pointers.length === 0 ? 0 : rows * POINTER_ROW + 6 }}>
           {pointers.map((p, k) => {
             const color = p.color ?? POINTER_COLORS[k % POINTER_COLORS.length];
             const outside = p.index < 0 || p.index >= n;

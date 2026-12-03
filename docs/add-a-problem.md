@@ -127,7 +127,8 @@ stepped every test case of every solution to the end.
   or the wrong return value. Paste it back to the AI.
 - **Changing the code changes the steps.** There is nothing else to update: the next run records new steps.
 - **Long arrays and letter indexes.** Arrays with 13 or more cells use small cells. Set `indexLabels` to show
-  text under the cells instead of 0, 1, 2, like the letters under the Map in Valid Anagram.
+  text under the cells instead of 0, 1, 2, like the letters under the Map in Valid Anagram. Set `compact: true`
+  to use small cells for a short array too, like the 9 rows of the board in Valid Sudoku.
 - **New visual types.** The animation currently draws arrays and pointers. Problems that need a stack, linked list,
   tree or graph will need a new visual block in `src/types/trace.ts` and `src/animation/`. Add that once, and every
   later problem of that kind can use it.

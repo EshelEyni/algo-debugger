@@ -30,6 +30,7 @@ export function formatValue(v: Value): string {
     return `Map(${v.size}) {${[...v].map(([k, x]) => `${formatValue(k)} => ${formatValue(x)}`).join(', ')}}`;
   }
   if (typeof v === 'string') return JSON.stringify(v);
+  if (Object.is(v, -0)) return '-0'; // like Chrome: -1 * 0 is -0 in JavaScript
   if (typeof v === 'object') {
     return `{${Object.entries(v)
       .map(([k, x]) => `${k}: ${formatValue(x)}`)
@@ -40,7 +41,8 @@ export function formatValue(v: Value): string {
 
 /** Deep equality for values: arrays, objects, Sets and Maps compare by content. */
 export function sameValue(a: Value, b: Value): boolean {
-  if (Object.is(a, b)) return true;
+  // -0 === 0 in JavaScript, so a returned -0 matches an expected 0.
+  if (Object.is(a, b) || (typeof a === 'number' && a === b)) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
   if (Array.isArray(a) || Array.isArray(b)) {
     return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => sameValue(x, b[i]));

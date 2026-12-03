@@ -203,4 +203,9 @@ export interface ArrayVisual {
    * E.g. the letters "a" to "z" under a count array, where count[0] counts 'a'.
    */
   indexLabels?: string[];
+  /**
+   * Use small cells. Arrays with 13 or more cells are always small.
+   * Set it for short arrays that come in groups, like the 9 rows of a Sudoku board.
+   */
+  compact?: boolean;
 }

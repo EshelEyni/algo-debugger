@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { evalExpr, syntaxError } from './evaluate';
 import { executedLines, iterationRows, nextBreakpointStep } from './player';
 import { tokenizeJs } from './js-tokens';
+import { formatValue, sameValue } from './format';
 import { instrument, trace, MAX_STEPS } from './tracer';
 import { defineProblem, describeChanges, occurrenceIds } from './runner';
 import { validateAll, validateProblem } from './validate';
@@ -10,6 +11,9 @@ import { containsDuplicate } from '../problems/contains-duplicate';
 import { validAnagram } from '../problems/valid-anagram';
 import { twoSum } from '../problems/two-sum';
 import { groupAnagrams } from '../problems/group-anagrams';
+import { productOfArrayExceptSelf } from '../problems/product-of-array-except-self';
+import { validSudoku } from '../problems/valid-sudoku';
+import { encodeAndDecodeStrings } from '../problems/encode-and-decode-strings';
 import { solutionFile, viewOf, type Problem, type SolutionSource } from '../types/trace';
 import { solutionKey } from '../debugger/progress';
 import { LIMITS, fitColumns, resizePanel } from '../debugger/layout';
@@ -232,7 +236,7 @@ describe('catalog', () => {
     expect(statusOf(byTitle('Contains Duplicate'), new Set(['contains-duplicate']))).toBe('studied');
     expect(statusOf(byTitle('Two Sum'), new Set())).toBe('ready');
     expect(statusOf(byTitle('Group Anagrams'), new Set())).toBe('ready');
-    expect(statusOf(byTitle('Top K Frequent Elements'), new Set())).toBe('missing');
+    expect(statusOf(byTitle('Valid Palindrome'), new Set())).toBe('missing');
   });
 
   it('lists a problem file that is not on the roadmap at the end', () => {
@@ -396,5 +400,27 @@ describe('solutions', () => {
       ['t', 1],
       ['p', 2],
     ]);
+  });
+  it('product-of-array-except-self: -1 * 0 really gives -0, shown as -0 and equal to 0', () => {
+    const [, outputOnly] = productOfArrayExceptSelf.solutions;
+    const res = outputOnly.cases[1].steps.at(-1)!.returned as number[];
+    expect(Object.is(res[2], -0)).toBe(true);
+    expect(formatValue(res)).toBe('[0, -6, -0, -0, -0]');
+    expect(sameValue(res, [0, -6, 0, 0, 0])).toBe(true);
+  });
+
+  it('valid-sudoku: example 2 stops at the second 1 in the top-left box', () => {
+    for (const s of validSudoku.solutions) {
+      const steps = s.cases[1].steps;
+      expect(steps.at(-1)!.returned).toBe(false);
+      const ret = steps.find((st) => st.line === 13)!; // return false
+      expect([ret.vars.r, ret.vars.c]).toEqual([2, 2]);
+    }
+  });
+
+  it('encode-and-decode-strings: decode undoes encode, even with a # inside a string', () => {
+    const [encode, decode] = encodeAndDecodeStrings.solutions;
+    expect(encode.cases[2].steps.at(-1)!.returned).toBe('3#a#b2#12');
+    expect(decode.cases[2].steps.at(-1)!.returned).toEqual(['a#b', '12']);
   });
 });
