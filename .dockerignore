@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-electron
+release
+code-solutions
+*.log
+user-data.json
+user-data.json.tmp
+.git
+.claude

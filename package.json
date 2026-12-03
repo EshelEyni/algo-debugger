@@ -19,7 +19,10 @@
     "electron:dev": "npm run electron:compile && tsx scripts/electron-dev.ts",
     "electron:start": "npm run build && npm run electron:compile && tsx scripts/electron-start.ts",
     "electron:package": "npm run build && npm run electron:compile && tsx scripts/electron-package.ts",
-    "electron:install": "npm run electron:package && tsx scripts/electron-install.ts"
+    "electron:install": "npm run electron:package && tsx scripts/electron-install.ts",
+    "docker:publish": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/deploy/publish-image.ps1",
+    "deploy": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/deploy/release-local.ps1",
+    "deploy:restart": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/deploy/release-local.ps1 -RedeployOnly"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
