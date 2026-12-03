@@ -12,6 +12,24 @@ import { Sidebar } from './Sidebar';
 import { ProblemPanel } from './ProblemPanel';
 import { ConsolePanel, IterationsPanel } from './BottomPanels';
 import { IconExternal } from './icons';
+import { Rail, Splitter } from './Splitter';
+import {
+  DEFAULT_LAYOUT,
+  LIMITS,
+  MIN_CODE_HEIGHT,
+  MIN_CODE_WIDTH,
+  SPLITTER,
+  SPLIT_RANGE,
+  fitColumns,
+  resizePanel,
+  shownSize,
+  useElementSize,
+  useLayout,
+  type Layout,
+} from './layout';
+
+/** Height of the paused banner plus the file tab above the code. */
+const CODE_HEADER_HEIGHT = 80;
 
 /** URL hash: #/<problem-id>/<case-index> */
 function readHash() {
@@ -195,6 +213,61 @@ export function App() {
     channelRef.current?.send({ type: 'state', problemId: problem.id, caseIndex, stepIndex, playing });
   }, [problem.id, caseIndex, stepIndex, playing]);
 
+  // ── Resizable panels ──
+  const [layout, setLayout] = useLayout();
+  const [mainEl, setMainEl] = useState<HTMLDivElement | null>(null);
+  const [centerEl, setCenterEl] = useState<HTMLDivElement | null>(null);
+  const [bottomEl, setBottomEl] = useState<HTMLDivElement | null>(null);
+  const mainSize = useElementSize(mainEl);
+  const centerSize = useElementSize(centerEl);
+
+  // What is on screen now. Narrow windows shrink the side panels for display only.
+  const sideRoom = mainSize.width - MIN_CODE_WIDTH - 2 * SPLITTER;
+  const [leftShown, rightShown] = mainSize.width
+    ? fitColumns(shownSize(layout.left, LIMITS.left), shownSize(layout.right, LIMITS.right), sideRoom)
+    : [shownSize(layout.left, LIMITS.left), shownSize(layout.right, LIMITS.right)];
+  const bottomMax = Math.max(LIMITS.bottom.rail, centerSize.height - CODE_HEADER_HEIGHT - MIN_CODE_HEIGHT - SPLITTER);
+  const bottomShown = centerSize.height
+    ? Math.min(shownSize(layout.bottom, LIMITS.bottom), bottomMax)
+    : shownSize(layout.bottom, LIMITS.bottom);
+
+  // Each drag is measured from the sizes on screen when it started.
+  const dragStart = useRef<{ layout: Layout; left: number; right: number; bottom: number }>({
+    layout,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  });
+  const beginDrag = () => {
+    dragStart.current = { layout, left: leftShown, right: rightShown, bottom: bottomShown };
+  };
+  const dragLeft = (delta: number) => {
+    const s = dragStart.current;
+    const left = resizePanel(s.layout.left, s.left + delta, LIMITS.left, sideRoom - rightShown);
+    setLayout((l) => ({ ...l, left }));
+  };
+  const dragRight = (delta: number) => {
+    const s = dragStart.current;
+    const right = resizePanel(s.layout.right, s.right - delta, LIMITS.right, sideRoom - leftShown);
+    setLayout((l) => ({ ...l, right }));
+  };
+  const dragBottom = (delta: number) => {
+    const s = dragStart.current;
+    const bottom = resizePanel(s.layout.bottom, s.bottom - delta, LIMITS.bottom, bottomMax);
+    setLayout((l) => ({ ...l, bottom }));
+  };
+  const dragSplit = (delta: number) => {
+    const width = Math.max(1, (bottomEl?.clientWidth ?? 1) - SPLITTER);
+    const split = clamp(dragStart.current.layout.split + delta / width, SPLIT_RANGE.min, SPLIT_RANGE.max);
+    setLayout((l) => ({ ...l, split }));
+  };
+  const keyStep = (drag: (delta: number) => void) => (delta: number) => {
+    beginDrag();
+    drag(delta);
+  };
+  const toggle = (panel: 'left' | 'right' | 'bottom') =>
+    setLayout((l) => ({ ...l, [panel]: { ...l[panel], collapsed: !l[panel].collapsed } }));
+
   const openAnimation = () => {
     const w = window.open(`${import.meta.env.BASE_URL}animation.html`, 'algo-animation', 'popup,width=1100,height=700');
     w?.focus();
@@ -228,6 +301,9 @@ export function App() {
           <span className="conn-dot" />
           {animConnected ? 'Animation connected' : 'Animation closed'}
         </span>
+        <button className="btn ghost" onClick={() => setLayout(DEFAULT_LAYOUT)} title="Put all panels back to their default sizes">
+          Reset layout
+        </button>
         <button className="btn primary" onClick={openAnimation}>
           <IconExternal /> Open animation
         </button>
@@ -243,10 +319,30 @@ export function App() {
         actions={actions}
       />
 
-      <div className="main">
-        <ProblemPanel problem={problem} caseIndex={caseIndex} onSelectCase={(ci) => select(problem.id, ci)} issues={issues} />
+      <div
+        className="main"
+        ref={setMainEl}
+        style={{ gridTemplateColumns: `${leftShown}px ${SPLITTER}px minmax(0, 1fr) ${SPLITTER}px ${rightShown}px` }}
+      >
+        {layout.left.collapsed ? (
+          <Rail side="left" label="Problem" onOpen={() => toggle('left')} />
+        ) : (
+          <ProblemPanel problem={problem} caseIndex={caseIndex} onSelectCase={(ci) => select(problem.id, ci)} issues={issues} />
+        )}
+        <Splitter
+          orientation="vertical"
+          label="the problem panel"
+          onDragStart={beginDrag}
+          onDrag={dragLeft}
+          onToggle={() => toggle('left')}
+          onKeyStep={keyStep(dragLeft)}
+        />
 
-        <div className="center">
+        <div
+          className="center"
+          ref={setCenterEl}
+          style={{ gridTemplateRows: `auto auto minmax(0, 1fr) ${SPLITTER}px ${bottomShown}px` }}
+        >
           <div className={cls('paused-banner', finished && 'finished')}>
             <span className="pb-state">{finished ? 'Finished' : playing ? 'Running' : 'Paused'}</span>
             <span className="pb-line">line {step.line}</span>
@@ -264,23 +360,62 @@ export function App() {
             executed={executed}
             vars={step.vars}
           />
-          <div className="bottom">
-            <IterationsPanel problem={problem} steps={steps} stepIndex={stepIndex} onJump={actions.goTo} />
-            <ConsolePanel problem={problem} testCase={testCase} stepIndex={stepIndex} onJump={actions.goTo} />
-          </div>
+          <Splitter
+            orientation="horizontal"
+            label="the Iterations and Console panels"
+            onDragStart={beginDrag}
+            onDrag={dragBottom}
+            onToggle={() => toggle('bottom')}
+            onKeyStep={keyStep(dragBottom)}
+          />
+          {layout.bottom.collapsed ? (
+            <Rail side="bottom" label="Iterations · Console" onOpen={() => toggle('bottom')} />
+          ) : (
+            <div
+              className="bottom"
+              ref={setBottomEl}
+              style={{
+                gridTemplateColumns: `minmax(0, ${layout.split}fr) ${SPLITTER}px minmax(0, ${1 - layout.split}fr)`,
+              }}
+            >
+              <IterationsPanel problem={problem} steps={steps} stepIndex={stepIndex} onJump={actions.goTo} />
+              <Splitter
+                orientation="vertical"
+                label="Iterations and Console"
+                hint="Drag to share the space between Iterations and Console. Double-click to split it evenly."
+                onDragStart={beginDrag}
+                onDrag={dragSplit}
+                onToggle={() => setLayout((l) => ({ ...l, split: DEFAULT_LAYOUT.split }))}
+                onKeyStep={keyStep(dragSplit)}
+              />
+              <ConsolePanel problem={problem} testCase={testCase} stepIndex={stepIndex} onJump={actions.goTo} />
+            </div>
+          )}
         </div>
 
-        <Sidebar
-          problem={problem}
-          step={step}
-          prevStep={prevStep}
-          stepIndex={stepIndex}
-          userWatch={userWatch}
-          setUserWatch={setUserWatch}
-          breakpoints={bpList}
-          onToggleBreakpoint={toggleBreakpoint}
-          onClearBreakpoints={() => setBpList(() => [])}
+        <Splitter
+          orientation="vertical"
+          label="the debugger panel"
+          onDragStart={beginDrag}
+          onDrag={dragRight}
+          onToggle={() => toggle('right')}
+          onKeyStep={keyStep(dragRight)}
         />
+        {layout.right.collapsed ? (
+          <Rail side="right" label="Debugger" onOpen={() => toggle('right')} />
+        ) : (
+          <Sidebar
+            problem={problem}
+            step={step}
+            prevStep={prevStep}
+            stepIndex={stepIndex}
+            userWatch={userWatch}
+            setUserWatch={setUserWatch}
+            breakpoints={bpList}
+            onToggleBreakpoint={toggleBreakpoint}
+            onClearBreakpoints={() => setBpList(() => [])}
+          />
+        )}
       </div>
     </div>
   );

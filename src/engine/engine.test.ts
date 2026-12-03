@@ -6,6 +6,7 @@ import { validateAll, validateProblem } from './validate';
 import { problems } from '../problems';
 import { containsDuplicate } from '../problems/contains-duplicate';
 import type { Problem } from '../types/trace';
+import { LIMITS, fitColumns, resizePanel } from '../debugger/layout';
 
 const vars = { nums: [1, 2, 3, 3], numsSize: 4, i: 3 };
 
@@ -57,6 +58,29 @@ describe('tokenizeC', () => {
     const line = tokenizeC('if (nums[i] == nums[i - 1]) {')[0];
     const idents = line.filter((t) => t.type === 'ident').map((t) => t.hover);
     expect(idents).toEqual(['nums[i]', 'i', 'nums[i - 1]', 'i']);
+  });
+});
+
+describe('panel layout', () => {
+  const limits = LIMITS.left; // min 200, max 640, collapse below 130, rail 30
+  const open = { size: 280, collapsed: false };
+
+  it('resizes within the limits', () => {
+    expect(resizePanel(open, 350, limits)).toEqual({ size: 350, collapsed: false });
+    expect(resizePanel(open, 150, limits)).toEqual({ size: 200, collapsed: false });
+    expect(resizePanel(open, 900, limits)).toEqual({ size: 640, collapsed: false });
+    expect(resizePanel(open, 500, limits, 420)).toEqual({ size: 420, collapsed: false });
+  });
+
+  it('collapses when dragged small, and keeps the old size for reopening', () => {
+    expect(resizePanel(open, 100, limits)).toEqual({ size: 280, collapsed: true });
+    // Dragging a collapsed rail (30 px) out by 200 px opens it again.
+    expect(resizePanel({ size: 280, collapsed: true }, 30 + 200, limits)).toEqual({ size: 230, collapsed: false });
+  });
+
+  it('shrinks side panels to fit narrow windows', () => {
+    expect(fitColumns(300, 300, 800)).toEqual([300, 300]);
+    expect(fitColumns(300, 300, 400)).toEqual([200, 200]);
   });
 });
 

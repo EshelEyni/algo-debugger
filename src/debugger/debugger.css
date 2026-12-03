@@ -5,45 +5,157 @@
   height: 100%;
 }
 
+/* Column and row sizes are set inline by App.tsx (resizable panels). */
 .main {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr) 340px;
   min-height: 0;
-}
-
-/* Narrow windows: smaller side panels, then hide the problem panel. */
-@media (max-width: 1200px) {
-  .main {
-    grid-template-columns: 230px minmax(0, 1fr) 300px;
-  }
-}
-@media (max-width: 960px) {
-  .main {
-    grid-template-columns: minmax(0, 1fr) 280px;
-  }
-  .left {
-    display: none;
-  }
 }
 
 .left,
 .right {
   background: var(--panel);
   overflow: auto;
+  min-width: 0;
   min-height: 0;
-}
-.left {
-  border-right: 1px solid var(--border);
-}
-.right {
-  border-left: 1px solid var(--border);
 }
 
 .center {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) 250px;
   min-width: 0;
   min-height: 0;
+}
+
+/* ───────────────────────── Resize handles ───────────────────────── */
+.splitter {
+  position: relative;
+  z-index: 5;
+  background: var(--panel);
+  touch-action: none;
+  outline: none;
+}
+.splitter.v {
+  cursor: col-resize;
+}
+.splitter.h {
+  cursor: row-resize;
+}
+/* The visible line. The handle itself is wider, so it is easy to grab. */
+.splitter::before {
+  content: '';
+  position: absolute;
+  background: var(--border);
+  transition:
+    background-color 0.15s,
+    width 0.15s,
+    height 0.15s;
+}
+.splitter.v::before {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+}
+.splitter.h::before {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  transform: translateY(-50%);
+}
+.splitter:hover::before,
+.splitter.dragging::before,
+.splitter:focus-visible::before {
+  background: var(--accent-strong);
+}
+.splitter.v:hover::before,
+.splitter.v.dragging::before,
+.splitter.v:focus-visible::before {
+  width: 3px;
+}
+.splitter.h:hover::before,
+.splitter.h.dragging::before,
+.splitter.h:focus-visible::before {
+  height: 3px;
+}
+/* The small grip in the middle of the line. */
+.splitter-grip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 3px;
+  background: #555a63;
+  transition: background-color 0.15s;
+}
+.splitter.v .splitter-grip {
+  width: 4px;
+  height: 34px;
+}
+.splitter.h .splitter-grip {
+  width: 34px;
+  height: 4px;
+}
+.splitter:hover .splitter-grip,
+.splitter.dragging .splitter-grip,
+.splitter:focus-visible .splitter-grip {
+  background: var(--accent);
+}
+/* While dragging: keep the resize cursor everywhere and stop text selection. */
+body.resizing-x,
+body.resizing-x * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+body.resizing-y,
+body.resizing-y * {
+  cursor: row-resize !important;
+  user-select: none !important;
+}
+
+/* ───────────────────────── Collapsed rails ───────────────────────── */
+.rail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--panel);
+  color: var(--muted);
+  cursor: pointer;
+}
+.rail:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.rail-left,
+.rail-right {
+  flex-direction: column;
+  padding: 12px 0;
+}
+.rail-bottom {
+  flex-direction: row;
+  padding: 0 14px;
+}
+.rail-arrow {
+  color: var(--accent);
+  font-size: 14px;
+  line-height: 1;
+}
+.rail-label {
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.rail-left .rail-label,
+.rail-right .rail-label {
+  writing-mode: vertical-rl;
+}
+.rail-left .rail-label {
+  transform: rotate(180deg);
 }
 
 /* ───────────────────────── Top bar ───────────────────────── */
@@ -125,6 +237,14 @@
 }
 .btn.primary:hover {
   filter: brightness(1.1);
+}
+.btn.ghost {
+  background: transparent;
+  color: var(--muted);
+}
+.btn.ghost:hover {
+  color: var(--text);
+  border-color: #555a63;
 }
 
 /* ───────────────────────── Toolbar ───────────────────────── */
@@ -356,18 +476,14 @@
 /* ───────────────────────── Bottom panels ───────────────────────── */
 .bottom {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  border-top: 1px solid var(--border);
   min-height: 0;
 }
 .panel {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
   min-height: 0;
   background: var(--panel);
-}
-.panel + .panel {
-  border-left: 1px solid var(--border);
 }
 .panel-head {
   padding: 5px 12px;
