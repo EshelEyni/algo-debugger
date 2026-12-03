@@ -66,4 +66,21 @@ export function mapArray(id: string, map: Map<Value, Value>, label = id): ArrayV
   return { id, label, values: [...map.values()], ids: keys.map(String), indexLabels: keys.map(String) };
 }
 
-export const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('');
+/**
+ * A binary search range on an array: pointers l, r and m, and the cells outside l..r dimmed (ruled out).
+ * Pass undefined for any of them that does not exist yet.
+ */
+export function searchRange(a: ArrayVisual, l: number | undefined, r: number | undefined, m?: number): ArrayVisual {
+  if (l === undefined || r === undefined) return a;
+  pointer(a, 'l', l, 'blue');
+  pointer(a, 'r', r, 'orange');
+  mark(a, [...range(0, l, 'dim'), ...range(r + 1, a.values.length, 'dim')]);
+  if (m !== undefined && m >= l && m <= r) {
+    pointer(a, 'm', m, 'purple');
+    mark(a, [[m, 'compare']]);
+    lift(a, m);
+  }
+  return a;
+}
+
+export const LETTERS ='abcdefghijklmnopqrstuvwxyz'.split('');

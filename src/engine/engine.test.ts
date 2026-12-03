@@ -236,7 +236,7 @@ describe('catalog', () => {
     expect(statusOf(byTitle('Contains Duplicate'), new Set(['contains-duplicate']))).toBe('studied');
     expect(statusOf(byTitle('Two Sum'), new Set())).toBe('ready');
     expect(statusOf(byTitle('Group Anagrams'), new Set())).toBe('ready');
-    expect(statusOf(byTitle('Binary Search'), new Set())).toBe('missing');
+    expect(statusOf(byTitle('Reverse Linked List'), new Set())).toBe('missing');
   });
 
   it('every problem file matches its roadmap entry: id, category and difficulty', () => {

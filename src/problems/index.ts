@@ -26,6 +26,13 @@ import { generateParentheses } from './generate-parentheses';
 import { dailyTemperatures } from './daily-temperatures';
 import { carFleet } from './car-fleet';
 import { largestRectangleInHistogram } from './largest-rectangle-in-histogram';
+import { binarySearch } from './binary-search';
+import { searchA2DMatrix } from './search-a-2d-matrix';
+import { kokoEatingBananas } from './koko-eating-bananas';
+import { findMinimumInRotatedSortedArray } from './find-minimum-in-rotated-sorted-array';
+import { searchInRotatedSortedArray } from './search-in-rotated-sorted-array';
+import { timeBasedKeyValueStore } from './time-based-key-value-store';
+import { medianOfTwoSortedArrays } from './median-of-two-sorted-arrays';
 
 /**
  * All problems in the app, in NeetCode 150 order.
@@ -59,6 +66,13 @@ export const problems: Problem[] = [
   dailyTemperatures,
   carFleet,
   largestRectangleInHistogram,
+  binarySearch,
+  searchA2DMatrix,
+  kokoEatingBananas,
+  findMinimumInRotatedSortedArray,
+  searchInRotatedSortedArray,
+  timeBasedKeyValueStore,
+  medianOfTwoSortedArrays,
 ];
 
 export function getProblem(id: string): Problem | undefined {
