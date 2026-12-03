@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
+import { getUserData, setUserData } from './userData';
 
 function load<T>(key: string): T[] {
-  try {
-    const raw = localStorage.getItem(key);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? (parsed as T[]) : [];
-  } catch {
-    return [];
-  }
+  const value = getUserData(key);
+  return Array.isArray(value) ? (value as T[]) : [];
 }
 
-/** A list kept in localStorage under `key` (e.g. breakpoints per problem). */
+/** A list kept in the user data file under `key` (e.g. breakpoints per solution). */
 export function useStoredList<T>(key: string): [T[], (update: (prev: T[]) => T[]) => void] {
   const [list, setList] = useState<T[]>(() => load<T>(key));
 
@@ -22,7 +18,7 @@ export function useStoredList<T>(key: string): [T[], (update: (prev: T[]) => T[]
     (fn: (prev: T[]) => T[]) =>
       setList((prev) => {
         const next = fn(prev);
-        localStorage.setItem(key, JSON.stringify(next));
+        setUserData(key, next);
         return next;
       }),
     [key],

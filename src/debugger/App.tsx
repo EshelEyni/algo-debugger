@@ -8,6 +8,7 @@ import { tokenizeC } from '../engine/c-tokens';
 import { cls } from '../engine/format';
 import { solutionFile, viewOf } from '../types/trace';
 import { useStoredList } from './storage';
+import { getUserData, setUserData } from './userData';
 import { SPEEDS, Toolbar, type ToolbarActions } from './Toolbar';
 import { CodeView } from './CodeView';
 import { Sidebar } from './Sidebar';
@@ -42,12 +43,32 @@ const CODE_HEADER_HEIGHT = 80;
 const catalog = buildCatalog(problems);
 const RECENT_LIMIT = 6;
 
+/** Where you were last time: saved in the user data file, used when the URL has no hash. */
+const LAST_KEY = 'last';
+
+interface Last {
+  problemId: string;
+  solutionIndex: number;
+  caseIndex: number;
+}
+
+function readLast(): Last | null {
+  const l = getUserData(LAST_KEY) as Partial<Last> | undefined;
+  return l && typeof l.problemId === 'string'
+    ? { problemId: l.problemId, solutionIndex: Number(l.solutionIndex) || 0, caseIndex: Number(l.caseIndex) || 0 }
+    : null;
+}
+
 /**
  * URL hash: #/<problem-id>/<case-index>/<solution-index>.
  * The solution part is left out for the first solution, so older links still work.
+ * With no hash (a fresh start), opens the problem and solution you had open last time.
  */
 function readHash() {
-  const [, id = '', c = '0', s = '0'] = location.hash.split('/');
+  const last = location.hash ? null : readLast();
+  const [, id = '', c = '0', s = '0'] = last
+    ? ['', last.problemId, String(last.caseIndex), String(last.solutionIndex)]
+    : location.hash.split('/');
   const p = getProblem(id) ?? problems[0];
   const solutionIndex = clamp(Number(s) || 0, 0, p.solutions.length - 1);
   const cases = p.solutions[solutionIndex].cases;
@@ -85,11 +106,11 @@ export function App() {
 
   // Each solution has its own code, so breakpoints and watches are kept per solution.
   const solKey = solutionKey(problem.id, problem.solutionIndex);
-  const [bpList, setBpList] = useStoredList<number>(`algo-debugger:bp:${solKey}`);
+  const [bpList, setBpList] = useStoredList<number>(`bp:${solKey}`);
   const breakpoints = useMemo(() => new Set(bpList), [bpList]);
-  const [userWatch, setUserWatch] = useStoredList<string>(`algo-debugger:watch:${solKey}`);
+  const [userWatch, setUserWatch] = useStoredList<string>(`watch:${solKey}`);
   // Edits to the problem's built-in watches, as [original, replacement] pairs.
-  const [watchEdits, setWatchEdits] = useStoredList<[string, string]>(`algo-debugger:watch-edits:${solKey}`);
+  const [watchEdits, setWatchEdits] = useStoredList<[string, string]>(`watch-edits:${solKey}`);
 
   const codeLines = useMemo(() => tokenizeC(problem.code), [problem.code]);
   const executed = useMemo(() => executedLines(steps, stepIndex), [steps, stepIndex]);
@@ -97,6 +118,7 @@ export function App() {
 
   useEffect(() => {
     history.replaceState(null, '', writeHash(problem.id, caseIndex, problem.solutionIndex));
+    setUserData(LAST_KEY, { problemId: problem.id, solutionIndex: problem.solutionIndex, caseIndex } satisfies Last);
     document.title = `${problem.title} · Algo Debugger`;
   }, [problem.id, problem.title, caseIndex, problem.solutionIndex]);
 
@@ -118,7 +140,7 @@ export function App() {
 
   // ── Problem picker: explorer, command palette, previous / next ──
   const { studied, markDone } = useProgress(problems);
-  const [recent, setRecent] = useStoredList<string>('algo-debugger:recent');
+  const [recent, setRecent] = useStoredList<string>('recent');
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [leftTab, setLeftTab] = useLeftTab();
   const [reveal, setReveal] = useState<Reveal | null>(null);

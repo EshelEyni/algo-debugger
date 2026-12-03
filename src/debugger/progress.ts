@@ -1,13 +1,14 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { Problem } from '../types/trace';
+import { getUserData, setUserData } from './userData';
 
 /**
  * Which test cases you have stepped through to the end, per solution.
  * A problem counts as "studied" when every test case of every solution is done.
- * Saved in localStorage, so it survives restarts.
+ * Saved in the user data file, so it survives restarts.
  */
 
-const KEY = 'algo-debugger:progress:v1';
+const KEY = 'progress:v1';
 
 type Done = Record<string, number[]>;
 
@@ -20,13 +21,8 @@ export function solutionKey(problemId: string, solutionIndex: number): string {
 }
 
 function load(): Done {
-  try {
-    const raw = localStorage.getItem(KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : {};
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Done) : {};
-  } catch {
-    return {};
-  }
+  const value = getUserData(KEY);
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Done) : {};
 }
 
 export function useProgress(problems: Problem[]) {
@@ -37,11 +33,7 @@ export function useProgress(problems: Problem[]) {
     setDone((prev) => {
       if (prev[key]?.includes(caseIndex)) return prev;
       const next = { ...prev, [key]: [...(prev[key] ?? []), caseIndex].sort((a, b) => a - b) };
-      try {
-        localStorage.setItem(KEY, JSON.stringify(next));
-      } catch {
-        // Storage may be blocked. Progress then lasts for this session only.
-      }
+      setUserData(KEY, next);
       return next;
     });
   }, []);

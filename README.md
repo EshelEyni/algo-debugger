@@ -56,6 +56,15 @@ How it works: [electron/main.ts](electron/main.ts) serves the built `dist/` fold
 - **Console**: the log of every step so far. Click a line to jump to it.
 - The animation window has its own buttons and keys. They control the debugger.
 
+## Your saved data
+
+The app saves what it should remember in one JSON file: the last problem, solution and test case you had open, breakpoints, Watch expressions, progress, panel sizes and open topics. When you start the app with no `#/...` in the URL, it opens where you left off.
+
+- `npm run dev` and `npm run electron:dev`: `user-data.json` in the project folder (ignored by git).
+- The packaged app: `%APPDATA%\Algo Debugger\user-data.json`.
+
+The file is plain JSON, so you can edit or delete it. Delete it to start fresh. On the first run, the app copies any settings an older version kept in the browser's localStorage. Code: [src/debugger/userData.ts](src/debugger/userData.ts).
+
 ## Add a problem
 
 See [docs/add-a-problem.md](docs/add-a-problem.md). In short: give an AI the prompt, the types file and the example file. Save its answer in `src/problems/`, register it, and run `npm run check`.

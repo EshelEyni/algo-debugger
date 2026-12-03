@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { clamp } from '../engine/player';
+import { getUserData, setUserData } from './userData';
 
 /**
  * Sizes of the resizable panels in the debugger window.
@@ -74,7 +75,7 @@ export function fitColumns(left: number, right: number, available: number): [num
   return [Math.max(0, left - (over * left) / total), Math.max(0, right - (over * right) / total)];
 }
 
-const STORAGE_KEY = 'algo-debugger:layout:v1';
+const STORAGE_KEY = 'layout:v1';
 
 function isPanel(x: unknown): x is PanelState {
   const p = x as PanelState;
@@ -82,27 +83,22 @@ function isPanel(x: unknown): x is PanelState {
 }
 
 function loadLayout(): Layout {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_LAYOUT;
-    const l = JSON.parse(raw) as Partial<Layout>;
-    return {
+  const l = getUserData(STORAGE_KEY) as Partial<Layout> | undefined;
+  if (!l || typeof l !== 'object') return DEFAULT_LAYOUT;
+  return {
       left: isPanel(l.left) ? l.left : DEFAULT_LAYOUT.left,
       right: isPanel(l.right) ? l.right : DEFAULT_LAYOUT.right,
       bottom: isPanel(l.bottom) ? l.bottom : DEFAULT_LAYOUT.bottom,
       split: typeof l.split === 'number' ? clamp(l.split, SPLIT_RANGE.min, SPLIT_RANGE.max) : DEFAULT_LAYOUT.split,
-    };
-  } catch {
-    return DEFAULT_LAYOUT;
-  }
+  };
 }
 
-/** The layout, saved to localStorage so it survives restarts. */
+/** The layout, saved to the user data file so it survives restarts. */
 export function useLayout() {
   const [layout, setLayout] = useState<Layout>(loadLayout);
   useEffect(() => {
     // Drags fire many updates; save once things settle.
-    const t = setTimeout(() => localStorage.setItem(STORAGE_KEY, JSON.stringify(layout)), 250);
+    const t = setTimeout(() => setUserData(STORAGE_KEY, layout), 250);
     return () => clearTimeout(t);
   }, [layout]);
   return [layout, setLayout] as const;

@@ -1,6 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { cls } from '../engine/format';
 import { IconDescription, IconProblems } from './icons';
+import { getUserData, setUserData } from './userData';
 
 /**
  * The left panel: a thin activity bar with two tabs, Problems (the explorer)
@@ -10,23 +11,15 @@ import { IconDescription, IconProblems } from './icons';
 
 export type LeftTab = 'problems' | 'description';
 
-const TAB_KEY = 'algo-debugger:left-tab';
+const TAB_KEY = 'left-tab';
 
 export function useLeftTab(): [LeftTab, (tab: LeftTab) => void] {
-  const [tab, setTab] = useState<LeftTab>(() => {
-    try {
-      return localStorage.getItem(TAB_KEY) === 'description' ? 'description' : 'problems';
-    } catch {
-      return 'problems';
-    }
-  });
+  const [tab, setTab] = useState<LeftTab>(() =>
+    getUserData(TAB_KEY) === 'description' ? 'description' : 'problems',
+  );
   const set = useCallback((next: LeftTab) => {
     setTab(next);
-    try {
-      localStorage.setItem(TAB_KEY, next);
-    } catch {
-      // Storage may be blocked. The tab then resets on the next start.
-    }
+    setUserData(TAB_KEY, next);
   }, []);
   return [tab, set];
 }

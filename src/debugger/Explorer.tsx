@@ -4,6 +4,7 @@ import { cls } from '../engine/format';
 import { matchEntry, statusOf, type Catalog, type Entry, type Match } from './catalog';
 import { DiffLabel, Highlight, ProgressBar, StatusIcon } from './PickerBits';
 import { IconChevronDown, IconChevronUp } from './icons';
+import { getUserData, setUserData } from './userData';
 
 /**
  * The problem explorer: every roadmap problem, grouped by topic, like the file tree in VS Code.
@@ -16,18 +17,13 @@ export interface Reveal {
   n: number;
 }
 
-const OPEN_KEY = 'algo-debugger:explorer:open';
+const OPEN_KEY = 'explorer:open';
 const DIFFICULTIES: Difficulty[] = ['Easy', 'Medium', 'Hard'];
 const NO_FILTER: Match = { score: 0, hits: [] };
 
 function loadOpen(fallback: () => string[]): Set<string> {
-  try {
-    const raw = localStorage.getItem(OPEN_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    if (Array.isArray(parsed)) return new Set(parsed.filter((x): x is string => typeof x === 'string'));
-  } catch {
-    // Fall back to the default below.
-  }
+  const saved = getUserData(OPEN_KEY);
+  if (Array.isArray(saved)) return new Set(saved.filter((x): x is string => typeof x === 'string'));
   return new Set(fallback());
 }
 
@@ -58,11 +54,7 @@ export function Explorer({ catalog, currentId, studied, onOpen, reveal, visible 
   const currentCategory = catalog.byId.get(currentId)?.category;
 
   useEffect(() => {
-    try {
-      localStorage.setItem(OPEN_KEY, JSON.stringify([...open]));
-    } catch {
-      // Storage may be blocked. Then the open topics last for this session only.
-    }
+    setUserData(OPEN_KEY, [...open]);
   }, [open]);
 
   // Opening a problem expands its topic and scrolls its row into view.
