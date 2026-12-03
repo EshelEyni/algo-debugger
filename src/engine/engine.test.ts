@@ -236,7 +236,17 @@ describe('catalog', () => {
     expect(statusOf(byTitle('Contains Duplicate'), new Set(['contains-duplicate']))).toBe('studied');
     expect(statusOf(byTitle('Two Sum'), new Set())).toBe('ready');
     expect(statusOf(byTitle('Group Anagrams'), new Set())).toBe('ready');
-    expect(statusOf(byTitle('Valid Palindrome'), new Set())).toBe('missing');
+    expect(statusOf(byTitle('Valid Parentheses'), new Set())).toBe('missing');
+  });
+
+  it('every problem file matches its roadmap entry: id, category and difficulty', () => {
+    for (const p of problems) {
+      const e = catalog.entries.find((x) => x.problem === p);
+      expect(e?.num, p.id).not.toBeNull();
+      expect(e?.id).toBe(p.id);
+      expect(e?.category).toBe(p.category);
+      expect(e?.difficulty).toBe(p.difficulty);
+    }
   });
 
   it('lists a problem file that is not on the roadmap at the end', () => {

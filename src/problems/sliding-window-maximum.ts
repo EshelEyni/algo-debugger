@@ -1,0 +1,137 @@
+import type { SolutionSource, Visual } from '../types/trace';
+import { defineProblem } from '../engine/runner';
+import { array, lift, mark, pointer, range, visual } from './draw';
+
+/*
+ * Sliding Window Maximum (NeetCode 150 · Sliding Window)
+ * Return the largest number in every window of size k. Two solutions:
+ * - Brute force:     scan each window for its max (O(n · k))
+ * - Monotonic deque: keep indexes whose values go down from front to back; the front is the max (O(n))
+ *
+ * The deque is a plain array here (push, pop, shift), so it is easy to read.
+ * shift() is O(n) in theory, but a real deque makes it O(1). The idea is the same.
+ *
+ * The steps are not written here. The app runs each solution on each test case and
+ * records every line (src/engine/tracer.ts). visualize() only draws the real values.
+ */
+
+const CASES = [
+  { name: 'Example 1', args: [[1, 2, 1, 0, 4, 2, 6], 3], expected: [2, 2, 4, 4, 6] },
+  { name: 'Window of 1', args: [[5, 4, 3], 1], expected: [5, 4, 3] },
+  { name: 'Going down', args: [[9, 8, 7, 6], 2], expected: [9, 8, 7] },
+];
+
+// ════════════════════════════ Solution 1: Brute force ════════════════════════════
+const bruteForce: SolutionSource = {
+  name: 'Brute force',
+  approach: 'For each window start i, look at all k numbers in the window and keep the largest. Every window costs k steps.',
+  complexity: { time: 'O(n · k)', space: 'O(1) extra' },
+  functionName: 'maxSlidingWindow',
+  code: `function maxSlidingWindow(nums, k) {
+    const res = [];
+    for (let i = 0; i + k <= nums.length; i++) {
+        let max = nums[i];
+        for (let j = i + 1; j < i + k; j++) {
+            max = Math.max(max, nums[j]);
+        }
+        res.push(max);
+    }
+    return res;
+}`,
+  watch: ['nums[j]', 'max', 'res'],
+  iterationColumns: ['i', 'max'],
+  cases: CASES,
+  visualize(ctx) {
+    const nums = ctx.vars.nums as number[];
+    const k = ctx.vars.k as number;
+    const i = ctx.vars.i as number | undefined;
+    const j = ctx.vars.j as number | undefined;
+    const a = array('nums', nums);
+    let message: Visual['message'];
+    if (i !== undefined && i + k <= nums.length) {
+      pointer(a, 'i', i, 'blue');
+      mark(a, range(i, i + k, 'active'));
+      if (ctx.loop?.line === 5 && j !== undefined && j < i + k) {
+        pointer(a, 'j', j, 'orange');
+        mark(a, [[j, 'compare']]);
+        lift(a, j);
+      }
+      if (ctx.line === 8) message = { text: `Window max: ${ctx.vars.max}`, tone: 'success' };
+    }
+    const res = ctx.vars.res as number[] | undefined;
+    return visual(ctx, [a, res ? array('res', res) : undefined], message);
+  },
+};
+
+// ════════════════════════════ Solution 2: Monotonic deque ════════════════════════════
+const deque: SolutionSource = {
+  name: 'Monotonic deque',
+  approach:
+    'dq holds indexes, and their values get smaller from front to back. So the front is always the max of the window. ' +
+    'When nums[r] comes in, pop smaller values from the back: they can never be a max again, because nums[r] is bigger and stays longer. ' +
+    'If the front index has left the window, shift it off. Once the first full window is reached, record nums[dq[0]].',
+  complexity: { time: 'O(n)', space: 'O(k) for the deque' },
+  functionName: 'maxSlidingWindow',
+  code: `function maxSlidingWindow(nums, k) {
+    const dq = [];
+    const res = [];
+    for (let r = 0; r < nums.length; r++) {
+        while (dq.length > 0 && nums[dq[dq.length - 1]] < nums[r]) {
+            dq.pop();
+        }
+        dq.push(r);
+        if (dq[0] <= r - k) {
+            dq.shift();
+        }
+        if (r >= k - 1) {
+            res.push(nums[dq[0]]);
+        }
+    }
+    return res;
+}`,
+  watch: ['nums[r]', 'dq', 'nums[dq[0]]', 'res'],
+  iterationColumns: ['r', 'nums[r]', 'dq'],
+  cases: CASES,
+  visualize(ctx) {
+    const nums = ctx.vars.nums as number[];
+    const k = ctx.vars.k as number;
+    const r = ctx.vars.r as number | undefined;
+    const dq = ctx.vars.dq as number[] | undefined;
+    const a = array('nums', nums);
+    let message: Visual['message'];
+    if (r !== undefined && r < nums.length) {
+      pointer(a, 'r', r, 'orange');
+      mark(a, range(Math.max(0, r - k + 1), r + 1, 'active'));
+      lift(a, r);
+      if (dq && dq.length > 0) mark(a, [[dq[0], 'match']]);
+    }
+    // The deque, drawn as the values it points to, with their indexes under the cells.
+    let d;
+    if (dq) {
+      d = { ...array('dq-values', dq.map((i) => nums[i]), 'dq (values, index below)'), ids: dq.map(String), indexLabels: dq.map((i) => `i=${i}`) };
+      if (dq.length > 0) mark(d, [[0, 'match']]);
+      if (ctx.line === 5 && ctx.kind === 'loop' && ctx.cond) {
+        mark(d, [[dq.length - 1, 'mismatch']]);
+        message = { text: `${nums[dq[dq.length - 1]]} < ${nums[r!]}: pop it`, tone: 'warning' };
+      }
+      if (ctx.line === 9 && ctx.kind === 'test' && ctx.cond) message = { text: `Index ${dq[0]} left the window: shift`, tone: 'warning' };
+      if (ctx.line === 13) message = { text: `Window max: ${nums[dq[0]]}`, tone: 'success' };
+    }
+    const res = ctx.vars.res as number[] | undefined;
+    return visual(ctx, [a, d, res ? array('res', res) : undefined], message);
+  },
+};
+
+// ════════════════════════════════ The problem ════════════════════════════════
+export const slidingWindowMaximum = defineProblem({
+  id: 'sliding-window-maximum',
+  title: 'Sliding Window Maximum',
+  difficulty: 'Hard',
+  category: 'Sliding Window',
+  url: 'https://neetcode.io/problems/sliding-window-maximum',
+  description:
+    'You are given an array of integers nums and an integer k. There is a sliding window of size k that starts at the left edge ' +
+    'of the array and moves one position to the right until it reaches the right edge. ' +
+    'Return a list that contains the maximum element in the window at each step.',
+  solutions: [bruteForce, deque],
+});

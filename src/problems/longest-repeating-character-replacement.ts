@@ -1,0 +1,147 @@
+import type { SolutionSource, Value, Visual } from '../types/trace';
+import { defineProblem } from '../engine/runner';
+import { array, lift, mapArray, mark, pointer, range, visual } from './draw';
+
+/*
+ * Longest Repeating Character Replacement (NeetCode 150 · Sliding Window)
+ * A window can become one letter if (window length - count of its most common letter) <= k. Two solutions:
+ * - One letter at a time: for each letter c, slide a window that holds at most k letters other than c (O(26 · n))
+ * - Most frequent count:  one window, with letter counts in a Map and maxf = the highest count seen (O(n))
+ *
+ * The steps are not written here. The app runs each solution on each test case and
+ * records every line (src/engine/tracer.ts). visualize() only draws the real values.
+ */
+
+const CASES = [
+  { name: 'Example 1', args: ['XYYX', 2], expected: 4 },
+  { name: 'Example 2', args: ['AAABABB', 1], expected: 5 },
+];
+
+/** s, with the window l..r and its pointers. */
+function windowArray(s: string, l: number | undefined, r: number | undefined) {
+  const a = array('s', s.split(''));
+  pointer(a, 'l', l, 'blue');
+  pointer(a, 'r', r, 'orange');
+  if (l !== undefined && r !== undefined && r < s.length) mark(a, [...range(0, l, 'done'), ...range(l, r + 1, 'active')]);
+  return a;
+}
+
+// ════════════════════════════ Solution 1: One letter at a time ════════════════════════════
+const perLetter: SolutionSource = {
+  name: 'One letter at a time',
+  approach:
+    'Pick a letter c to keep. Every other letter in the window must be replaced, so the window may hold at most k of them. ' +
+    'Slide a window: grow it on the right, count letters that are not c, and shrink from the left while there are more than k. ' +
+    'Do this for every letter in s and keep the longest window.',
+  complexity: { time: 'O(m · n) for m distinct letters', space: 'O(m)' },
+  functionName: 'characterReplacement',
+  code: `function characterReplacement(s, k) {
+    let best = 0;
+    const letters = new Set(s);
+    for (const c of letters) {
+        let l = 0;
+        let other = 0;
+        for (let r = 0; r < s.length; r++) {
+            if (s[r] !== c) {
+                other++;
+            }
+            while (other > k) {
+                if (s[l] !== c) {
+                    other--;
+                }
+                l++;
+            }
+            best = Math.max(best, r - l + 1);
+        }
+    }
+    return best;
+}`,
+  watch: ['c', 'other', 'r - l + 1', 'best'],
+  iterationColumns: ['c', 'best'],
+  cases: CASES,
+  visualize(ctx) {
+    const s = ctx.vars.s as string;
+    const c = ctx.vars.c as string | undefined;
+    const inner = ctx.line >= 7 && ctx.line <= 17;
+    const l = inner ? (ctx.vars.l as number | undefined) : undefined;
+    const r = inner ? (ctx.vars.r as number | undefined) : undefined;
+    const a = windowArray(s, l, r);
+    let message: Visual['message'];
+    if (c !== undefined && l !== undefined && r !== undefined && r < s.length) {
+      // Inside the window, letters other than c are the ones to replace.
+      mark(a, s.split('').flatMap((ch, k) => (k >= l && k <= r && ch !== c ? [[k, 'compare'] as const] : [])));
+      lift(a, r);
+      if (ctx.line === 11 && ctx.kind === 'loop' && ctx.cond) {
+        message = { text: `${ctx.vars.other} letters to replace > k = ${ctx.vars.k}: shrink`, tone: 'warning' };
+      }
+      if (ctx.line === 17) message = { text: `Keep "${c}": window length ${r - l + 1}`, tone: 'info' };
+    }
+    return visual(ctx, [a], message);
+  },
+};
+
+// ════════════════════════════ Solution 2: Most frequent count ════════════════════════════
+const maxFrequency: SolutionSource = {
+  name: 'Most frequent count',
+  approach:
+    'One window for all letters. count holds the letters in the window, and maxf is the highest count seen. ' +
+    'The window needs (length - maxf) replacements. If that is more than k, move l right by one. ' +
+    'maxf is never lowered: a smaller maxf could never give a longer answer, so a stale value is safe.',
+  complexity: { time: 'O(n)', space: 'O(m) for m distinct letters' },
+  functionName: 'characterReplacement',
+  code: `function characterReplacement(s, k) {
+    const count = new Map();
+    let l = 0;
+    let maxf = 0;
+    let best = 0;
+    for (let r = 0; r < s.length; r++) {
+        count.set(s[r], (count.get(s[r]) || 0) + 1);
+        maxf = Math.max(maxf, count.get(s[r]));
+        while (r - l + 1 - maxf > k) {
+            count.set(s[l], count.get(s[l]) - 1);
+            l++;
+        }
+        best = Math.max(best, r - l + 1);
+    }
+    return best;
+}`,
+  watch: ['count', 'maxf', 'r - l + 1 - maxf', 'best'],
+  iterationColumns: ['r', 's[r]', 'maxf', 'best'],
+  cases: CASES,
+  visualize(ctx) {
+    const s = ctx.vars.s as string;
+    const l = ctx.vars.l as number | undefined;
+    const r = ctx.vars.r as number | undefined;
+    const a = windowArray(s, l, r);
+    if (r !== undefined) lift(a, r);
+    const count = ctx.vars.count as Map<Value, Value> | undefined;
+    const m = count ? mapArray('count', count, 'count (Map: letter → count)') : undefined;
+    let message: Visual['message'];
+    if (m && r !== undefined && r < s.length) {
+      const k = m.indexLabels!.indexOf(s[r]);
+      if (ctx.line === 7 || ctx.line === 8) mark(m, [[k, 'compare']]);
+      if (ctx.line === 10 && l !== undefined) mark(m, [[m.indexLabels!.indexOf(s[l]), 'mismatch']]);
+      if (ctx.line === 9 && ctx.kind === 'loop' && l !== undefined) {
+        const need = r - l + 1 - (ctx.vars.maxf as number);
+        message = ctx.cond
+          ? { text: `${need} replacements > k: shrink`, tone: 'warning' }
+          : { text: `${need} replacement${need === 1 ? '' : 's'} ≤ k: OK`, tone: 'info' };
+      }
+    }
+    return visual(ctx, [a, m], message);
+  },
+};
+
+// ════════════════════════════════ The problem ════════════════════════════════
+export const longestRepeatingCharacterReplacement = defineProblem({
+  id: 'longest-repeating-character-replacement',
+  title: 'Longest Repeating Character Replacement',
+  difficulty: 'Medium',
+  category: 'Sliding Window',
+  url: 'https://neetcode.io/problems/longest-repeating-substring-with-replacement',
+  description:
+    'You are given a string s of uppercase English letters and an integer k. You may choose up to k characters of the string ' +
+    'and replace them with any other uppercase English letter. After at most k replacements, return the length of the ' +
+    'longest substring which contains only one distinct character.',
+  solutions: [perLetter, maxFrequency],
+});

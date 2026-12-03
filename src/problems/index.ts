@@ -8,6 +8,17 @@ import { encodeAndDecodeStrings } from './encode-and-decode-strings';
 import { productOfArrayExceptSelf } from './product-of-array-except-self';
 import { validSudoku } from './valid-sudoku';
 import { longestConsecutiveSequence } from './longest-consecutive-sequence';
+import { validPalindrome } from './valid-palindrome';
+import { twoSumII } from './two-sum-ii-input-array-is-sorted';
+import { threeSum } from './3sum';
+import { containerWithMostWater } from './container-with-most-water';
+import { trappingRainWater } from './trapping-rain-water';
+import { bestTimeToBuyAndSellStock } from './best-time-to-buy-and-sell-stock';
+import { longestSubstringWithoutRepeatingCharacters } from './longest-substring-without-repeating-characters';
+import { longestRepeatingCharacterReplacement } from './longest-repeating-character-replacement';
+import { permutationInString } from './permutation-in-string';
+import { minimumWindowSubstring } from './minimum-window-substring';
+import { slidingWindowMaximum } from './sliding-window-maximum';
 
 /**
  * All problems in the app, in NeetCode 150 order.
@@ -23,6 +34,17 @@ export const problems: Problem[] = [
   productOfArrayExceptSelf,
   validSudoku,
   longestConsecutiveSequence,
+  validPalindrome,
+  twoSumII,
+  threeSum,
+  containerWithMostWater,
+  trappingRainWater,
+  bestTimeToBuyAndSellStock,
+  longestSubstringWithoutRepeatingCharacters,
+  longestRepeatingCharacterReplacement,
+  permutationInString,
+  minimumWindowSubstring,
+  slidingWindowMaximum,
 ];
 
 export function getProblem(id: string): Problem | undefined {
