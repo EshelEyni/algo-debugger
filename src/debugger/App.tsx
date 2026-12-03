@@ -88,6 +88,8 @@ export function App() {
   const [bpList, setBpList] = useStoredList<number>(`algo-debugger:bp:${solKey}`);
   const breakpoints = useMemo(() => new Set(bpList), [bpList]);
   const [userWatch, setUserWatch] = useStoredList<string>(`algo-debugger:watch:${solKey}`);
+  // Edits to the problem's built-in watches, as [original, replacement] pairs.
+  const [watchEdits, setWatchEdits] = useStoredList<[string, string]>(`algo-debugger:watch-edits:${solKey}`);
 
   const codeLines = useMemo(() => tokenizeC(problem.code), [problem.code]);
   const executed = useMemo(() => executedLines(steps, stepIndex), [steps, stepIndex]);
@@ -585,6 +587,8 @@ export function App() {
             stepIndex={stepIndex}
             userWatch={userWatch}
             setUserWatch={setUserWatch}
+            watchEdits={watchEdits}
+            setWatchEdits={setWatchEdits}
             breakpoints={bpList}
             onToggleBreakpoint={toggleBreakpoint}
             onClearBreakpoints={() => setBpList(() => [])}

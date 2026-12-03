@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { solutionFile, type ProblemView, type Step, type Value } from '../types/trace';
 import { evalExpr } from '../engine/evaluate';
 import { childEntries, cls, sameValue } from '../engine/format';
@@ -28,21 +28,53 @@ function WatchSection({
   step,
   userWatch,
   setUserWatch,
+  watchEdits,
+  setWatchEdits,
 }: {
   problem: ProblemView;
   step: Step;
   userWatch: string[];
   setUserWatch: (fn: (prev: string[]) => string[]) => void;
+  watchEdits: [string, string][];
+  setWatchEdits: (fn: (prev: [string, string][]) => [string, string][]) => void;
 }) {
   const [draft, setDraft] = useState('');
   const [adding, setAdding] = useState(false);
+  // The key of the row being edited in place (opened by double-click, like Chrome).
+  const [editing, setEditing] = useState<string | null>(null);
+
+  const edits = new Map(watchEdits);
+  const rows = [
+    ...problem.watch.map((orig) => ({ key: `b:${orig}`, expr: edits.get(orig) ?? orig, orig, user: false })),
+    ...userWatch.map((e) => ({ key: `u:${e}`, expr: e, orig: e, user: true })),
+  ];
+  const shown = (e: string) => rows.some((r) => r.expr === e);
+
   const add = () => {
     const e = draft.trim();
-    if (e && !problem.watch.includes(e)) setUserWatch((prev) => (prev.includes(e) ? prev : [...prev, e]));
+    if (e && !shown(e)) setUserWatch((prev) => (prev.includes(e) ? prev : [...prev, e]));
     setDraft('');
     setAdding(false);
   };
-  const rows = [...problem.watch.map((e) => ({ expr: e, user: false })), ...userWatch.map((e) => ({ expr: e, user: true }))];
+
+  const commitEdit = (row: (typeof rows)[number], text: string) => {
+    setEditing(null);
+    const e = text.trim();
+    if (e === row.expr) return;
+    if (row.user) {
+      // An empty edit removes the watch, as in Chrome. A duplicate just drops this row.
+      setUserWatch((prev) =>
+        !e || shown(e) ? prev.filter((x) => x !== row.expr) : prev.map((x) => (x === row.expr ? e : x)),
+      );
+    } else {
+      // Built-in watches can't be removed. An empty edit or a duplicate is ignored.
+      if (!e || (shown(e) && e !== row.orig)) return;
+      setWatchEdits((prev) => {
+        const rest = prev.filter(([o]) => o !== row.orig);
+        return e === row.orig ? rest : [...rest, [row.orig, e]];
+      });
+    }
+  };
 
   return (
     <Section
@@ -53,18 +85,29 @@ function WatchSection({
         </button>
       }
     >
-      {rows.map(({ expr, user }) => (
-        <div className="var-row" key={expr}>
-          <span className="var-name">{expr}</span>
-          <span className="v-punct">: </span>
-          <ResultView result={evalExpr(expr, step.vars)} />
-          {user && (
-            <button className="row-x" title="Remove" onClick={() => setUserWatch((prev) => prev.filter((x) => x !== expr))}>
-              ×
-            </button>
-          )}
-        </div>
-      ))}
+      {rows.map((row) =>
+        editing === row.key ? (
+          <div className="var-row" key={row.key}>
+            <WatchEditInput initial={row.expr} onCommit={(text) => commitEdit(row, text)} onCancel={() => setEditing(null)} />
+          </div>
+        ) : (
+          <div className="var-row" key={row.key} title="Double-click to edit" onDoubleClick={() => setEditing(row.key)}>
+            <span className="var-name">{row.expr}</span>
+            <span className="v-punct">: </span>
+            <ResultView result={evalExpr(row.expr, step.vars)} />
+            {row.user && (
+              <button
+                className="row-x"
+                title="Remove"
+                onClick={() => setUserWatch((prev) => prev.filter((x) => x !== row.expr))}
+                onDoubleClick={(e) => e.stopPropagation()}
+              >
+                ×
+              </button>
+            )}
+          </div>
+        ),
+      )}
       {adding && (
         <div className="var-row">
           <input
@@ -84,6 +127,42 @@ function WatchSection({
       )}
       {rows.length === 0 && !adding && <div className="empty">No watch expressions</div>}
     </Section>
+  );
+}
+
+/** In-place editor for a watch expression. Enter or blur saves, Escape cancels. */
+function WatchEditInput({
+  initial,
+  onCommit,
+  onCancel,
+}: {
+  initial: string;
+  onCommit: (text: string) => void;
+  onCancel: () => void;
+}) {
+  const [text, setText] = useState(initial);
+  // Escape unmounts the input, which fires blur. This flag stops that blur from saving.
+  const done = useRef(false);
+  return (
+    <input
+      autoFocus
+      className="watch-input"
+      value={text}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => setText(e.target.value)}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') {
+          done.current = true;
+          onCommit(text);
+        }
+        if (e.key === 'Escape') {
+          done.current = true;
+          onCancel();
+        }
+      }}
+      onBlur={() => !done.current && onCommit(text)}
+    />
   );
 }
 
@@ -222,6 +301,8 @@ export function Sidebar(props: {
   stepIndex: number;
   userWatch: string[];
   setUserWatch: (fn: (prev: string[]) => string[]) => void;
+  watchEdits: [string, string][];
+  setWatchEdits: (fn: (prev: [string, string][]) => [string, string][]) => void;
   breakpoints: number[];
   onToggleBreakpoint: (line: number) => void;
   onClearBreakpoints: () => void;
@@ -230,7 +311,14 @@ export function Sidebar(props: {
   const codeLines = problem.code.split('\n');
   return (
     <aside className="right">
-      <WatchSection problem={problem} step={step} userWatch={props.userWatch} setUserWatch={props.setUserWatch} />
+      <WatchSection
+        problem={problem}
+        step={step}
+        userWatch={props.userWatch}
+        setUserWatch={props.setUserWatch}
+        watchEdits={props.watchEdits}
+        setWatchEdits={props.setWatchEdits}
+      />
       <BreakpointsSection
         breakpoints={props.breakpoints}
         codeLines={codeLines}
