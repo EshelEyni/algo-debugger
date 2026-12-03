@@ -49,23 +49,28 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
           </div>
         ) : (
           <div className="arr-cells" style={{ marginLeft: offset }}>
-            {arr.values.map((v, i) => (
-              <motion.div
-                key={String(ids[i])}
-                layout
-                transition={{ layout: { duration: 0.7, ease: [0.4, 0, 0.2, 1] } }}
-                className="cell-slot"
-              >
+            {arr.values.map((v, i) => {
+              const text = formatValue(v);
+              // 1 to 3 characters use the full size. Longer text gets a smaller font class.
+              const len = text.length <= 3 ? '' : ` len-${Math.min(text.length, 6)}`;
+              return (
                 <motion.div
-                  className={`cell cell-${states.get(i) ?? 'idle'}`}
-                  initial={false}
-                  animate={{ y: lifted.has(i) ? -30 : 0, scale: lifted.has(i) ? 1.06 : 1 }}
-                  transition={spring}
+                  key={String(ids[i])}
+                  layout
+                  transition={{ layout: { duration: 0.7, ease: [0.4, 0, 0.2, 1] } }}
+                  className="cell-slot"
                 >
-                  {formatValue(v)}
+                  <motion.div
+                    className={`cell cell-${states.get(i) ?? 'idle'}${len}`}
+                    initial={false}
+                    animate={{ y: lifted.has(i) ? -30 : 0, scale: lifted.has(i) ? 1.06 : 1 }}
+                    transition={spring}
+                  >
+                    {text}
+                  </motion.div>
                 </motion.div>
-              </motion.div>
-            ))}
+              );
+            })}
           </div>
         )}
         <div className="arr-indexes" style={{ marginLeft: offset }}>

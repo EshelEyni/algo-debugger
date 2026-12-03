@@ -1,4 +1,5 @@
-import type { Step } from '../types/trace';
+import type { Step, TestCase } from '../types/trace';
+import { cls } from '../engine/format';
 import { IconEnd, IconPause, IconPlay, IconRestart, IconResume, IconStepBack, IconStepOver } from './icons';
 
 export const SPEEDS = [
@@ -26,6 +27,9 @@ export function Toolbar({
   onSpeed,
   breakpoints,
   actions,
+  cases,
+  caseIndex,
+  onSelectCase,
 }: {
   steps: Step[];
   stepIndex: number;
@@ -34,6 +38,9 @@ export function Toolbar({
   onSpeed: (i: number) => void;
   breakpoints: ReadonlySet<number>;
   actions: ToolbarActions;
+  cases: TestCase[];
+  caseIndex: number;
+  onSelectCase: (i: number) => void;
 }) {
   const last = steps.length - 1;
   const atStart = stepIndex === 0;
@@ -69,6 +76,20 @@ export function Toolbar({
           </option>
         ))}
       </select>
+      <span className="tb-sep" />
+      <div className="case-tabs" role="group" aria-label="Test case">
+        {cases.map((c, i) => (
+          <button
+            key={i}
+            className={cls('case-tab', i === caseIndex && 'on')}
+            aria-pressed={i === caseIndex}
+            onClick={() => onSelectCase(i)}
+            title={`Input: ${c.input}`}
+          >
+            {c.name}
+          </button>
+        ))}
+      </div>
       <span className="tb-sep" />
       <span className="step-count">
         Step <b>{stepIndex + 1}</b> / {steps.length}

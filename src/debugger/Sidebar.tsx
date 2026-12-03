@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import type { Problem, Step, Value } from '../types/trace';
+import { solutionFile, type ProblemView, type Step, type Value } from '../types/trace';
 import { evalExpr } from '../engine/evaluate';
 import { childEntries, cls, sameValue } from '../engine/format';
 import { ResultView, ValueView } from '../shared/ValueView';
@@ -29,7 +29,7 @@ function WatchSection({
   userWatch,
   setUserWatch,
 }: {
-  problem: Problem;
+  problem: ProblemView;
   step: Step;
   userWatch: string[];
   setUserWatch: (fn: (prev: string[]) => string[]) => void;
@@ -195,14 +195,18 @@ function ScopeSection({ step, prevStep, stepIndex }: { step: Step; prevStep?: St
 
 // ───────────────────────────── Call Stack ─────────────────────────────
 
-function CallStackSection({ frames, line }: { frames: string[]; line: number }) {
+function CallStackSection({ frames, file, line }: { frames: string[]; file: string; line: number }) {
   return (
     <Section title="Call Stack">
       {frames.map((f, i) => (
         <div className={cls('frame-row', i === 0 && 'top')} key={i}>
           <span className="frame-arrow">{i === 0 ? '➜' : ''}</span>
           <span className="frame-name">{f}</span>
-          {i === 0 && <span className="frame-loc">solution.c:{line}</span>}
+          {i === 0 && (
+            <span className="frame-loc">
+              {file}:{line}
+            </span>
+          )}
         </div>
       ))}
     </Section>
@@ -212,7 +216,7 @@ function CallStackSection({ frames, line }: { frames: string[]; line: number }) 
 // ─────────────────────────────── Sidebar ───────────────────────────────
 
 export function Sidebar(props: {
-  problem: Problem;
+  problem: ProblemView;
   step: Step;
   prevStep?: Step;
   stepIndex: number;
@@ -234,7 +238,11 @@ export function Sidebar(props: {
         onClear={props.onClearBreakpoints}
       />
       <ScopeSection step={step} prevStep={props.prevStep} stepIndex={props.stepIndex} />
-      <CallStackSection frames={step.callStack ?? [problem.functionName]} line={step.line} />
+      <CallStackSection
+        frames={step.callStack ?? [problem.functionName]}
+        file={solutionFile(problem)}
+        line={step.line}
+      />
     </aside>
   );
 }

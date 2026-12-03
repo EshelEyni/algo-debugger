@@ -12,9 +12,11 @@ const warnings = results.filter((r) => r.issue.level === 'warning');
 
 for (const p of problems) {
   const mine = results.filter((r) => r.problem === p.id);
-  const steps = p.cases.reduce((n, c) => n + c.steps.length, 0);
+  const cases = p.solutions.flatMap((s) => s.cases);
+  const steps = cases.reduce((n, c) => n + c.steps.length, 0);
   const mark = mine.some((r) => r.issue.level === 'error') ? '✗' : mine.length ? '!' : '✓';
-  console.log(`${mark} ${p.id}  (${p.cases.length} cases, ${steps} steps)`);
+  const sols = p.solutions.length === 1 ? '1 solution' : `${p.solutions.length} solutions`;
+  console.log(`${mark} ${p.id}  (${sols}, ${cases.length} cases, ${steps} steps)`);
   for (const { issue } of mine) {
     console.log(`    ${issue.level === 'error' ? 'ERROR' : 'warn '}  ${issue.where}: ${issue.message}`);
   }

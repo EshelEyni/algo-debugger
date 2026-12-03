@@ -1,18 +1,25 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getProblem, problems } from '../problems';
+import { ROADMAP } from '../problems/roadmap';
 import { clamp, executedLines, nextBreakpointStep } from '../engine/player';
 import { openChannel, type Channel, type StateMessage } from '../engine/sync';
 import { validateProblem } from '../engine/validate';
 import { tokenizeC } from '../engine/c-tokens';
 import { cls } from '../engine/format';
+import { solutionFile, viewOf } from '../types/trace';
 import { useStoredList } from './storage';
 import { SPEEDS, Toolbar, type ToolbarActions } from './Toolbar';
 import { CodeView } from './CodeView';
 import { Sidebar } from './Sidebar';
 import { ProblemPanel } from './ProblemPanel';
 import { ConsolePanel, IterationsPanel } from './BottomPanels';
-import { IconExternal } from './icons';
+import { IconChevronDown, IconChevronLeft, IconChevronRight, IconExternal, IconSearch } from './icons';
 import { Rail, Splitter } from './Splitter';
+import { buildCatalog, neighbor } from './catalog';
+import { solutionKey, useProgress } from './progress';
+import { Explorer, type Reveal } from './Explorer';
+import { LeftPanel, useLeftTab } from './LeftPanel';
+import { CommandPalette } from './CommandPalette';
 import {
   DEFAULT_LAYOUT,
   LIMITS,
@@ -31,11 +38,24 @@ import {
 /** Height of the paused banner plus the file tab above the code. */
 const CODE_HEADER_HEIGHT = 80;
 
-/** URL hash: #/<problem-id>/<case-index> */
+/** Every roadmap problem, joined with the problem files that exist. */
+const catalog = buildCatalog(problems);
+const RECENT_LIMIT = 6;
+
+/**
+ * URL hash: #/<problem-id>/<case-index>/<solution-index>.
+ * The solution part is left out for the first solution, so older links still work.
+ */
 function readHash() {
-  const [, id = '', c = '0'] = location.hash.split('/');
+  const [, id = '', c = '0', s = '0'] = location.hash.split('/');
   const p = getProblem(id) ?? problems[0];
-  return { problemId: p.id, caseIndex: clamp(Number(c) || 0, 0, p.cases.length - 1) };
+  const solutionIndex = clamp(Number(s) || 0, 0, p.solutions.length - 1);
+  const cases = p.solutions[solutionIndex].cases;
+  return { problemId: p.id, solutionIndex, caseIndex: clamp(Number(c) || 0, 0, cases.length - 1) };
+}
+
+function writeHash(problemId: string, caseIndex: number, solutionIndex: number) {
+  return `#/${problemId}/${caseIndex}${solutionIndex > 0 ? `/${solutionIndex}` : ''}`;
 }
 
 function isTyping(target: EventTarget | null) {
@@ -47,13 +67,15 @@ function isTyping(target: EventTarget | null) {
 export function App() {
   const initial = useMemo(readHash, []);
   const [problemId, setProblemId] = useState(initial.problemId);
+  const [solutionIndex, setSolutionIndex] = useState(initial.solutionIndex);
   const [caseIndex, setCaseIndex] = useState(initial.caseIndex);
   const [stepIndex, setStepIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [animConnected, setAnimConnected] = useState(false);
 
-  const problem = getProblem(problemId) ?? problems[0];
+  // The problem with the chosen solution joined in. Panels read code, watch and cases from it.
+  const problem = viewOf(getProblem(problemId) ?? problems[0], solutionIndex);
   const testCase = problem.cases[caseIndex] ?? problem.cases[0];
   const steps = testCase.steps;
   const last = steps.length - 1;
@@ -61,25 +83,61 @@ export function App() {
   const prevStep = stepIndex > 0 ? steps[stepIndex - 1] : undefined;
   const finished = step.returned !== undefined;
 
-  const [bpList, setBpList] = useStoredList<number>(`algo-debugger:bp:${problem.id}`);
+  // Each solution has its own code, so breakpoints and watches are kept per solution.
+  const solKey = solutionKey(problem.id, problem.solutionIndex);
+  const [bpList, setBpList] = useStoredList<number>(`algo-debugger:bp:${solKey}`);
   const breakpoints = useMemo(() => new Set(bpList), [bpList]);
-  const [userWatch, setUserWatch] = useStoredList<string>(`algo-debugger:watch:${problem.id}`);
+  const [userWatch, setUserWatch] = useStoredList<string>(`algo-debugger:watch:${solKey}`);
 
   const codeLines = useMemo(() => tokenizeC(problem.code), [problem.code]);
   const executed = useMemo(() => executedLines(steps, stepIndex), [steps, stepIndex]);
   const issues = useMemo(() => validateProblem(problem), [problem]);
 
   useEffect(() => {
-    history.replaceState(null, '', `#/${problem.id}/${caseIndex}`);
+    history.replaceState(null, '', writeHash(problem.id, caseIndex, problem.solutionIndex));
     document.title = `${problem.title} · Algo Debugger`;
-  }, [problem.id, problem.title, caseIndex]);
+  }, [problem.id, problem.title, caseIndex, problem.solutionIndex]);
 
-  const select = (id: string, ci: number) => {
+  const select = (id: string, ci: number, si = 0) => {
     setProblemId(id);
+    setSolutionIndex(si);
     setCaseIndex(ci);
     setStepIndex(0);
     setPlaying(false);
   };
+
+  /** Switches to another solution of this problem. Keeps the same test case when that solution has it. */
+  const selectSolution = (si: number) => {
+    if (si === problem.solutionIndex) return;
+    const cases = problem.solutions[si].cases;
+    const sameName = cases.findIndex((c) => c.name === testCase.name);
+    select(problem.id, sameName >= 0 ? sameName : clamp(caseIndex, 0, cases.length - 1), si);
+  };
+
+  // ── Problem picker: explorer, command palette, previous / next ──
+  const { studied, markDone } = useProgress(problems);
+  const [recent, setRecent] = useStoredList<string>('algo-debugger:recent');
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [leftTab, setLeftTab] = useLeftTab();
+  const [reveal, setReveal] = useState<Reveal | null>(null);
+  const entry = catalog.byId.get(problem.id);
+  const prevEntry = neighbor(catalog, problem.id, -1);
+  const nextEntry = neighbor(catalog, problem.id, 1);
+
+  /** Opens a problem from the explorer or the palette. Problems without a file are ignored. */
+  const openProblem = (id: string) => {
+    setPaletteOpen(false);
+    if (id !== problem.id && catalog.byId.get(id)?.problem) select(id, 0);
+  };
+
+  useEffect(() => {
+    setRecent((list) => [problem.id, ...list.filter((id) => id !== problem.id)].slice(0, RECENT_LIMIT));
+  }, [problem.id, setRecent]);
+
+  // Reaching the last step marks the test case as done. All cases done = studied.
+  useEffect(() => {
+    if (stepIndex >= last) markDone(solKey, caseIndex);
+  }, [stepIndex, last, solKey, caseIndex, markDone]);
 
   const toggleBreakpoint = useCallback(
     (line: number) =>
@@ -88,7 +146,16 @@ export function App() {
   );
 
   // ── Step actions ──
-  const actions: ToolbarActions & { play: () => void; pause: () => void } = {
+  const actions: ToolbarActions & {
+    play: () => void;
+    pause: () => void;
+    prevProblem: () => void;
+    nextProblem: () => void;
+    togglePalette: () => void;
+  } = {
+    prevProblem: () => prevEntry && select(prevEntry.id, 0),
+    nextProblem: () => nextEntry && select(nextEntry.id, 0),
+    togglePalette: () => setPaletteOpen((open) => !open),
     step: () => {
       setPlaying(false);
       setStepIndex((i) => clamp(i + 1, 0, last));
@@ -141,10 +208,31 @@ export function App() {
   }, [playing, stepIndex, last, speed, steps, breakpoints]);
 
   // ── Keyboard shortcuts ──
+  const paletteOpenRef = useRef(paletteOpen);
+  useLayoutEffect(() => {
+    paletteOpenRef.current = paletteOpen;
+  });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       const a = actionsRef.current;
+      // Ctrl K or Ctrl P opens the palette, even while typing. `code` works with any keyboard layout.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyK' || e.code === 'KeyP')) {
+        e.preventDefault();
+        a.togglePalette();
+        return;
+      }
+      if (paletteOpenRef.current || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === '/' || e.code === 'Slash') {
+        e.preventDefault();
+        a.togglePalette();
+        return;
+      }
+      if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
+        e.preventDefault();
+        if (e.code === 'BracketLeft') a.prevProblem();
+        else a.nextProblem();
+        return;
+      }
       switch (e.key) {
         case 'F8':
           a.resume();
@@ -180,7 +268,14 @@ export function App() {
   }, []);
 
   // ── Sync with the animation window ──
-  const stateMsg: StateMessage = { type: 'state', problemId: problem.id, caseIndex, stepIndex, playing };
+  const stateMsg: StateMessage = {
+    type: 'state',
+    problemId: problem.id,
+    solutionIndex: problem.solutionIndex,
+    caseIndex,
+    stepIndex,
+    playing,
+  };
   const stateRef = useRef(stateMsg);
   useLayoutEffect(() => {
     stateRef.current = stateMsg;
@@ -210,8 +305,15 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    channelRef.current?.send({ type: 'state', problemId: problem.id, caseIndex, stepIndex, playing });
-  }, [problem.id, caseIndex, stepIndex, playing]);
+    channelRef.current?.send({
+      type: 'state',
+      problemId: problem.id,
+      solutionIndex: problem.solutionIndex,
+      caseIndex,
+      stepIndex,
+      playing,
+    });
+  }, [problem.id, problem.solutionIndex, caseIndex, stepIndex, playing]);
 
   // ── Resizable panels ──
   const [layout, setLayout] = useLayout();
@@ -268,35 +370,70 @@ export function App() {
   const toggle = (panel: 'left' | 'right' | 'bottom') =>
     setLayout((l) => ({ ...l, [panel]: { ...l[panel], collapsed: !l[panel].collapsed } }));
 
+  /** Breadcrumb click: open the Problems tab and jump to a topic (or the top). */
+  const revealInExplorer = (category: string | null) => {
+    setLeftTab('problems');
+    if (layout.left.collapsed) toggle('left');
+    setReveal((r) => ({ category, n: (r?.n ?? 0) + 1 }));
+  };
+
   const openAnimation = () => {
     const w = window.open(`${import.meta.env.BASE_URL}animation.html`, 'algo-animation', 'popup,width=1100,height=700');
     w?.focus();
   };
 
-  // Group the problem list by NeetCode category.
-  const categories = [...new Set(problems.map((p) => p.category))];
-
   return (
     <div className="app">
       <header className="topbar">
         <div className="brand">
-          <span className="logo">{'{·}'}</span> Algo Debugger
+          <span className="logo">{'{·}'}</span> <span className="brand-name">Algo Debugger</span>
         </div>
-        <select className="problem-select" value={problem.id} onChange={(e) => select(e.target.value, 0)}>
-          {categories.map((cat) => (
-            <optgroup key={cat} label={cat}>
-              {problems
-                .filter((p) => p.category === cat)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </select>
-        <span className="case-chip">{testCase.name}</span>
-        <div className="spacer" />
+        <nav className="crumbs" aria-label="Where you are in the roadmap">
+          <button className="crumb path" onClick={() => revealInExplorer(null)} title="Show the whole roadmap">
+            NeetCode 150
+          </button>
+          <span className="crumb-sep">›</span>
+          <button
+            className="crumb path"
+            onClick={() => revealInExplorer(problem.category)}
+            title={`Show ${problem.category} in the explorer`}
+          >
+            {problem.category}
+          </button>
+          <span className="crumb-sep">›</span>
+          <button className="crumb current" onClick={() => setPaletteOpen(true)} title="Search problems (Ctrl K)">
+            <span className="crumb-text">{problem.title}</span>
+            <IconChevronDown />
+          </button>
+        </nav>
+        <div className="pnav">
+          <button
+            className="pnav-btn"
+            onClick={actions.prevProblem}
+            disabled={!prevEntry}
+            title={prevEntry ? `Previous: ${prevEntry.title}  ( [ )` : 'No earlier problem is added yet'}
+            aria-label="Previous problem"
+          >
+            <IconChevronLeft />
+          </button>
+          <span className="pnav-pos" title="Position in the NeetCode 150 roadmap">
+            {entry?.num ?? '–'} / {ROADMAP.length}
+          </span>
+          <button
+            className="pnav-btn"
+            onClick={actions.nextProblem}
+            disabled={!nextEntry}
+            title={nextEntry ? `Next: ${nextEntry.title}  ( ] )` : 'No later problem is added yet'}
+            aria-label="Next problem"
+          >
+            <IconChevronRight />
+          </button>
+        </div>
+        <button className="search-trigger" onClick={() => setPaletteOpen(true)} aria-label="Search problems">
+          <IconSearch />
+          <span className="search-text">Search problems…</span>
+          <kbd>Ctrl K</kbd>
+        </button>
         <span className={cls('conn', animConnected && 'on')}>
           <span className="conn-dot" />
           {animConnected ? 'Animation connected' : 'Animation closed'}
@@ -317,6 +454,9 @@ export function App() {
         onSpeed={setSpeed}
         breakpoints={breakpoints}
         actions={actions}
+        cases={problem.cases}
+        caseIndex={caseIndex}
+        onSelectCase={(ci) => select(problem.id, ci, problem.solutionIndex)}
       />
 
       <div
@@ -325,13 +465,36 @@ export function App() {
         style={{ gridTemplateColumns: `${leftShown}px ${SPLITTER}px minmax(0, 1fr) ${SPLITTER}px ${rightShown}px` }}
       >
         {layout.left.collapsed ? (
-          <Rail side="left" label="Problem" onOpen={() => toggle('left')} />
+          <Rail side="left" label={leftTab === 'problems' ? 'Problems' : 'Description'} onOpen={() => toggle('left')} />
         ) : (
-          <ProblemPanel problem={problem} caseIndex={caseIndex} onSelectCase={(ci) => select(problem.id, ci)} issues={issues} />
+          <LeftPanel
+            tab={leftTab}
+            onTab={setLeftTab}
+            descriptionHasIssues={issues.length > 0}
+            problems={
+              <Explorer
+                catalog={catalog}
+                currentId={problem.id}
+                studied={studied}
+                onOpen={openProblem}
+                reveal={reveal}
+                visible={leftTab === 'problems'}
+              />
+            }
+            description={
+              <ProblemPanel
+                problem={problem}
+                caseIndex={caseIndex}
+                onSelectCase={(ci) => select(problem.id, ci, problem.solutionIndex)}
+                onSelectSolution={selectSolution}
+                issues={issues}
+              />
+            }
+          />
         )}
         <Splitter
           orientation="vertical"
-          label="the problem panel"
+          label="the left panel"
           onDragStart={beginDrag}
           onDrag={dragLeft}
           onToggle={() => toggle('left')}
@@ -348,8 +511,19 @@ export function App() {
             <span className="pb-line">line {step.line}</span>
             <span className="pb-note">{step.note}</span>
           </div>
-          <div className="file-tab">
-            <span className="file-name">solution.c</span>
+          <div className="file-tab" role="tablist" aria-label="Solutions">
+            {problem.solutions.map((sol, si) => (
+              <button
+                key={si}
+                role="tab"
+                aria-selected={si === problem.solutionIndex}
+                className={cls('file-name', si === problem.solutionIndex && 'on')}
+                onClick={() => selectSolution(si)}
+                title={sol.complexity ? `${sol.name} · time ${sol.complexity.time} · space ${sol.complexity.space}` : sol.name}
+              >
+                {solutionFile(sol)}
+              </button>
+            ))}
           </div>
           <CodeView
             lines={codeLines}
@@ -417,6 +591,17 @@ export function App() {
           />
         )}
       </div>
+
+      {paletteOpen && (
+        <CommandPalette
+          catalog={catalog}
+          studied={studied}
+          currentId={problem.id}
+          recent={recent}
+          onOpen={openProblem}
+          onClose={() => setPaletteOpen(false)}
+        />
+      )}
     </div>
   );
 }

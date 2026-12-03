@@ -2,6 +2,7 @@
  * Data model for one problem.
  *
  * Every file in src/problems exports one object of type Problem.
+ * A problem has one or more solutions. Each solution has its own code and test-case runs.
  * The app runs no code. Each Step is a full snapshot of the program at one
  * moment, so the debugger can jump to any step, forward or back.
  */
@@ -22,6 +23,17 @@ export interface Problem {
   description: string;
   /** Link to the problem page (optional). */
   url?: string;
+  /**
+   * One or more ways to solve the problem, e.g. "Sorting" and "Hash set".
+   * The first one opens by default. Each one has its own code and its own recorded runs.
+   */
+  solutions: Solution[];
+}
+
+/** One way to solve a problem: its C code and a recorded run for each test case. */
+export interface Solution {
+  /** Short name shown on the solution tab, e.g. "Hash set". Unique within the problem. */
+  name: string;
   /** A short explanation of the approach, in plain text (optional). */
   approach?: string;
   complexity?: { time: string; space: string };
@@ -34,6 +46,24 @@ export interface Problem {
   /** Expressions for the Iterations table columns. Evaluated against Step.vars. */
   iterationColumns: string[];
   cases: TestCase[];
+}
+
+/**
+ * A problem with one of its solutions picked. The debugger works on this shape,
+ * so a panel can read `problem.title` and `problem.code` from one object.
+ */
+export type ProblemView = Problem & Solution & { solutionIndex: number };
+
+/** Joins a problem with one of its solutions. An out-of-range index falls back to the first solution. */
+export function viewOf(problem: Problem, solutionIndex: number): ProblemView {
+  const i = solutionIndex >= 0 && solutionIndex < problem.solutions.length ? solutionIndex : 0;
+  return { ...problem, ...problem.solutions[i], solutionIndex: i };
+}
+
+/** File name shown on the code tab, e.g. "Hash set" → "hash_set.c". */
+export function solutionFile(s: Solution): string {
+  const base = s.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  return `${base || 'solution'}.c`;
 }
 
 export interface TestCase {

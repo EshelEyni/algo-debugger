@@ -65,3 +65,57 @@ export const IconExternal = () =>
       <path d="M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </>,
   );
+
+// ── Problem picker ──
+
+const stroke = (d: string, width = 1.6) => (
+  <path d={d} fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" />
+);
+
+export const IconChevronLeft = () => svg(stroke('M10 3 5 8l5 5', 1.8));
+export const IconChevronRight = () => svg(stroke('m6 3 5 5-5 5', 1.8));
+export const IconChevronDown = () => svg(stroke('m4 6 4 4 4-4', 2));
+export const IconChevronUp = () => svg(stroke('m4 10 4-4 4 4', 2));
+
+export const IconSearch = () =>
+  svg(
+    <>
+      <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      {stroke('m10.5 10.5 3 3')}
+    </>,
+  );
+
+/** 20×20 icons for the activity bar on the left. */
+const svg20 = (children: ReactNode) => (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 20 20"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.6"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {children}
+  </svg>
+);
+
+export const IconProblems = () =>
+  svg20(
+    <>
+      <path d="M7 5h10M7 10h10M7 15h10" />
+      <circle cx="3.5" cy="5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="3.5" cy="10" r="1" fill="currentColor" stroke="none" />
+      <circle cx="3.5" cy="15" r="1" fill="currentColor" stroke="none" />
+    </>,
+  );
+
+export const IconDescription = () =>
+  svg20(
+    <>
+      <path d="M5 2.5h7l4 4V17a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 5 17z" />
+      <path d="M12 2.5v4h4M8 10h5M8 13h5" />
+    </>,
+  );

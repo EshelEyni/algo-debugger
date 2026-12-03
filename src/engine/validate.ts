@@ -1,4 +1,5 @@
-import type { Problem } from '../types/trace';
+import { solutionFile, type Problem, type Solution } from '../types/trace';
+import { ROADMAP } from '../problems/roadmap';
 import { evalExpr, syntaxError } from './evaluate';
 import { formatValue, sameValue } from './format';
 
@@ -18,11 +19,49 @@ export function validateProblem(p: Problem): Issue[] {
   const issues: Issue[] = [];
   const err = (where: string, message: string) => issues.push({ level: 'error', where, message });
   const warn = (where: string, message: string) => issues.push({ level: 'warning', where, message });
-  const lines = p.code.split('\n');
 
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p.id)) {
     err('id', `"${p.id}" must be lowercase words joined by dashes.`);
   }
+  // The explorer finds a problem by its roadmap id. A different id lists it at the end, under its own topic.
+  const planned = ROADMAP.find((r) => r.id === p.id);
+  if (!planned) {
+    warn('id', `"${p.id}" is not a NeetCode 150 id. Copy the id from src/problems/roadmap.ts.`);
+  } else {
+    if (p.title !== planned.title) warn('title', `The roadmap calls it "${planned.title}".`);
+    if (p.category !== planned.category) warn('category', `The roadmap lists it under "${planned.category}".`);
+    if (p.difficulty !== planned.difficulty) warn('difficulty', `The roadmap says ${planned.difficulty}.`);
+  }
+
+  if (!Array.isArray(p.solutions) || p.solutions.length === 0) {
+    err('solutions', 'Add at least one solution.');
+    return issues;
+  }
+  const files = new Set<string>();
+  p.solutions.forEach((s, i) => {
+    // With one solution the messages read as before. With several, each one names its solution.
+    const prefix = p.solutions.length > 1 ? `solution "${s.name}", ` : '';
+    if (!s.name || !s.name.trim()) {
+      err(`solution ${i + 1}`, 'name is empty.');
+    } else {
+      const file = solutionFile(s);
+      if (files.has(file)) err(`solution "${s.name}"`, `Another solution has the same file name (${file}). Pick a different name.`);
+      files.add(file);
+    }
+    validateSolution(s, prefix, err, warn);
+  });
+
+  return issues;
+}
+
+type Report = (where: string, message: string) => void;
+
+/** Checks one solution: its code, expressions and every recorded step. */
+function validateSolution(p: Solution, prefix: string, rawErr: Report, rawWarn: Report) {
+  const err: Report = (where, message) => rawErr(prefix + where, message);
+  const warn: Report = (where, message) => rawWarn(prefix + where, message);
+  const lines = p.code.split('\n');
+
   if (!p.code.includes(p.functionName)) {
     err('functionName', `"${p.functionName}" does not appear in the code.`);
   }
@@ -106,8 +145,6 @@ export function validateProblem(p: Problem): Issue[] {
       }
     }
   });
-
-  return issues;
 }
 
 export function validateAll(problems: Problem[]): { problem: string; issue: Issue }[] {

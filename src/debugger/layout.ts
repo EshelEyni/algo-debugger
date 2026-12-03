@@ -43,7 +43,7 @@ export const MIN_CODE_HEIGHT = 160;
 export const SPLIT_RANGE = { min: 0.15, max: 0.85 };
 
 export const DEFAULT_LAYOUT: Layout = {
-  left: { size: 280, collapsed: false },
+  left: { size: 320, collapsed: false },
   right: { size: 340, collapsed: false },
   bottom: { size: 250, collapsed: false },
   split: 0.5,

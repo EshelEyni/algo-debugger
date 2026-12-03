@@ -5,6 +5,7 @@ import { openChannel, type Channel, type Command, type StateMessage } from '../e
 import { tokenizeC } from '../engine/c-tokens';
 import { ValueView } from '../shared/ValueView';
 import { ArrayView } from './ArrayView';
+import { solutionFile, viewOf } from '../types/trace';
 
 type Status = 'waiting' | 'live' | 'closed';
 
@@ -58,14 +59,18 @@ export function AnimationApp() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const problem = state ? getProblem(state.problemId) : undefined;
+  const base = state ? getProblem(state.problemId) : undefined;
+  // `?? 0` keeps an older debugger window (no solutionIndex in its message) working.
+  const problem = base && state ? viewOf(base, state.solutionIndex ?? 0) : undefined;
   const testCase = problem && state ? problem.cases[state.caseIndex] : undefined;
   const step = testCase && state ? testCase.steps[Math.min(state.stepIndex, testCase.steps.length - 1)] : undefined;
-  const codeLines = useMemo(() => (problem ? tokenizeC(problem.code) : []), [problem]);
+  const code = problem?.code;
+  const codeLines = useMemo(() => (code ? tokenizeC(code) : []), [code]);
 
+  const title = problem?.title;
   useEffect(() => {
-    document.title = problem ? `Animation · ${problem.title}` : 'Animation · Algo Debugger';
-  }, [problem]);
+    document.title = title ? `Animation · ${title}` : 'Animation · Algo Debugger';
+  }, [title]);
 
   if (!state || !problem || !testCase || !step) {
     return (
@@ -90,6 +95,7 @@ export function AnimationApp() {
         <div>
           <div className="anim-title">{problem.title}</div>
           <div className="anim-sub">
+            {problem.solutions.length > 1 && <>{solutionFile(problem)} · </>}
             {testCase.name} · <code>{testCase.input}</code>
           </div>
         </div>

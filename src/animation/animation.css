@@ -93,7 +93,8 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  /* "safe" keeps the top reachable by scrolling when the arrays are taller than the window. */
+  justify-content: safe center;
   gap: 26px;
   padding: 20px;
   overflow: auto;
@@ -173,6 +174,16 @@ body {
     color 0.3s,
     box-shadow 0.3s,
     opacity 0.3s;
+}
+/* Longer values, like true and false, use a smaller font so they fit in the box. */
+.cell.len-4 {
+  font-size: 19px;
+}
+.cell.len-5 {
+  font-size: 16px;
+}
+.cell.len-6 {
+  font-size: 13px;
 }
 .cell-active {
   border-color: var(--accent);

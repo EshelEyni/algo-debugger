@@ -9,6 +9,8 @@ export type Command = 'step' | 'back' | 'play' | 'pause' | 'restart';
 export interface StateMessage {
   type: 'state';
   problemId: string;
+  /** Which solution of the problem is open (0 = the first). */
+  solutionIndex: number;
   caseIndex: number;
   stepIndex: number;
   playing: boolean;

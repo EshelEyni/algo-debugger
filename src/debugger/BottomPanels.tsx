@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { Problem, Step, TestCase } from '../types/trace';
+import type { ProblemView, Step, TestCase } from '../types/trace';
 import { iterationRows } from '../engine/player';
 import { cls, formatValue, sameValue } from '../engine/format';
 import { ResultView, ValueView } from '../shared/ValueView';
@@ -10,7 +10,7 @@ export function IterationsPanel({
   stepIndex,
   onJump,
 }: {
-  problem: Problem;
+  problem: ProblemView;
   steps: Step[];
   stepIndex: number;
   onJump: (step: number) => void;
@@ -72,7 +72,7 @@ export function ConsolePanel({
   stepIndex,
   onJump,
 }: {
-  problem: Problem;
+  problem: ProblemView;
   testCase: TestCase;
   stepIndex: number;
   onJump: (step: number) => void;

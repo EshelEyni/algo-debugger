@@ -182,22 +182,11 @@ body.resizing-y * {
   border-radius: 6px;
   padding: 1px 6px;
 }
-.problem-select,
 .speed {
   background: var(--panel-2);
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 4px 8px;
-}
-.problem-select {
-  min-width: 220px;
-}
-.case-chip {
-  color: var(--muted);
-  font-size: 12px;
-}
-.spacer {
-  flex: 1;
 }
 .conn {
   display: flex;
@@ -361,11 +350,28 @@ body.resizing-y * {
   background: var(--panel);
   border-bottom: 1px solid var(--border);
 }
+/* One tab per solution. The open one is underlined, like an editor tab. */
 .file-name {
   padding: 5px 14px;
+  font: inherit;
   font-size: 12px;
-  border-bottom: 2px solid var(--accent-strong);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.file-name:hover {
   color: var(--text);
+  background: var(--panel-2);
+}
+.file-name.on {
+  border-bottom-color: var(--accent-strong);
+  color: var(--text);
+}
+.file-name:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: -2px;
 }
 
 /* ───────────────────────── Code ───────────────────────── */
@@ -826,6 +832,54 @@ body.resizing-y * {
 .case.selected {
   border-color: var(--accent-strong);
   background: rgba(76, 141, 246, 0.12);
+}
+/* Solution picker in the Description panel. Same look as the test-case cards. */
+.solutions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.solution {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.solution:hover {
+  border-color: #555a63;
+}
+.solution.selected {
+  border-color: var(--accent-strong);
+  background: rgba(76, 141, 246, 0.12);
+}
+.solution:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 1px;
+}
+.solution-name {
+  font-weight: 600;
+}
+.solution-file {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--faint);
+  align-self: center;
+}
+.solution-cx {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--muted);
+}
+.solution-cx code {
+  font-family: var(--mono);
+  color: var(--text);
 }
 .case-name {
   font-weight: 600;

@@ -8,8 +8,11 @@ Each problem is one TypeScript file in `src/problems/`. You generate it with an 
 2. Copy the prompt below into the chat.
 3. Attach (or paste) these two files from this project:
    - `src/types/trace.ts` — the data format
-   - `src/problems/contains-duplicate.ts` — a complete example
-4. Paste the problem statement and examples where the prompt says so.
+   - `src/problems/contains-duplicate.ts` — a complete example with two solutions (sorting and a hash set)
+4. Paste the problem statement and examples where the prompt says so. Fill in the roadmap line too. Copy the
+   title, topic and difficulty from `src/problems/roadmap.ts`. The id is the title in lowercase with dashes:
+   "Two Sum" → `two-sum`, "Pow(x, n)" → `pow-x-n`. The explorer lists all 150 problems by this id,
+   and a problem turns clickable once a file with the same id exists.
 5. Save the AI's answer as `src/problems/<problem-id>.ts`.
 6. Register it in `src/problems/index.ts`:
    ```ts
@@ -37,13 +40,16 @@ You are writing a data file for an algorithm debugger app. The app runs no code.
 
 I attached two files:
 - `trace.ts` — the TypeScript types. Your file must match them exactly.
-- `contains-duplicate.ts` — a complete, correct example. Follow its style.
+- `contains-duplicate.ts` — a complete, correct example with two solutions. Follow its style.
 
 **The problem:**
 
 ```
 <PASTE THE PROBLEM TITLE, STATEMENT, EXAMPLES AND CONSTRAINTS HERE>
 ```
+
+Use exactly these values. They come from the app's roadmap:
+`id: "<ID>"`, `title: "<TITLE>"`, `category: "<TOPIC>"`, `difficulty: "<Easy | Medium | Hard>"`
 
 **Write `src/problems/<problem-id>.ts`.** Follow these rules.
 
@@ -73,11 +79,27 @@ The animation (`visual`):
 19. If an array changes in `vars`, the visual `values` must change the same way.
 
 The problem object:
-20. `watch`: 2 to 4 expressions that help most while stepping (e.g. `nums[i]`, `target - nums[i]`). Allowed syntax: variables, numbers, `a[b]`, `+ - * / %`, comparisons, `== !=`, `&& || !`, parentheses.
-21. `iterationColumns`: the loop variable first, then the values that change each iteration.
-22. Test cases: include every official example. Add one more case if the examples miss an interesting path (for example, unsorted input, an empty array, or an early return).
+20. The problem object holds `id`, `title`, `difficulty`, `category`, `url`, `description` and `solutions`. Each item in `solutions` is a `Solution`: `name`, `approach`, `complexity`, `code`, `functionName`, `watch`, `iterationColumns` and `cases`. Write one solution unless I ask for more. Name it after its idea, e.g. `"Hash set"` or `"Two pointers"`. The code tab shows it as a file name (`hash_set.c`).
+21. `watch`: 2 to 4 expressions that help most while stepping (e.g. `nums[i]`, `target - nums[i]`). Allowed syntax: variables, numbers, `a[b]`, `+ - * / %`, comparisons, `== !=`, `&& || !`, parentheses.
+22. `iterationColumns`: the loop variable first, then the values that change each iteration.
+23. Test cases: include every official example. Add one more case if the examples miss an interesting path (for example, unsorted input, an empty array, or an early return).
 
 Output only the TypeScript file, in one code block. No extra explanation.
+
+---
+
+## Adding another solution to a problem
+
+A problem can have several solutions, for example sorting and a hash set. The debugger shows one code tab per solution, and the Description tab lists them with their complexity. Each solution has its own steps, so give it its own test cases. Use the same test-case names as the first solution where you can. Then switching tabs keeps you on the same case.
+
+1. Use the same prompt, but replace the line "Write `src/problems/<problem-id>.ts`" with:
+   "Here is my current `src/problems/<problem-id>.ts`. Add a second solution: **<the idea, e.g. a hash set>**. Keep the existing solution unchanged. Add the new `Solution` object and append it to `solutions`."
+2. Attach the current problem file as well.
+3. Run `npm run check`. With several solutions, every message starts with the solution name, e.g. `solution "Hash set", case 2 "Example 2", step 7`.
+
+Breakpoints, Watch expressions and progress are kept per solution. A problem gets its ✓ in the list once you stepped every test case of every solution to the end.
+
+**Tip: generate long runs with a script.** A hash table or a long loop makes many steps. Hand-written steps then get error-prone. You can instead write a short script that runs the algorithm in JavaScript and prints the steps. The hash-set steps in `contains-duplicate.ts` were made this way. Unit tests in `src/engine/engine.test.ts` then check them against the real algorithm.
 
 ---
 
@@ -86,4 +108,5 @@ Output only the TypeScript file, in one code block. No extra explanation.
 - **Big inputs make long files.** Keep test inputs small (4 to 8 elements). That is enough to see the algorithm.
 - **Ask for a self-check.** After the AI answers, send: "Re-check every step: are `line`, `vars`, and `visual` consistent with the code? Fix any mistake."
 - **Validator errors are precise.** Paste the output of `npm run check` back to the AI and ask it to fix exactly those steps.
-- **New visual types.** The animation currently draws arrays and pointers. Problems that need a hash map, stack, linked list, tree or graph will need a new visual block in `src/types/trace.ts` and `src/animation/`. Add that once, and every later problem of that kind can use it.
+- **Hash tables as arrays.** A hash table in C is just arrays. Draw them with the array visual, like the hash-set solution of Contains Duplicate: a `keys` array and a `used` array with the same size, and an `h` pointer for the slot being probed. Dim the empty slots.
+- **New visual types.** The animation currently draws arrays and pointers. Problems that need a stack, linked list, tree or graph will need a new visual block in `src/types/trace.ts` and `src/animation/`. Add that once, and every later problem of that kind can use it.
