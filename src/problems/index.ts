@@ -19,6 +19,13 @@ import { longestRepeatingCharacterReplacement } from './longest-repeating-charac
 import { permutationInString } from './permutation-in-string';
 import { minimumWindowSubstring } from './minimum-window-substring';
 import { slidingWindowMaximum } from './sliding-window-maximum';
+import { validParentheses } from './valid-parentheses';
+import { minStack } from './min-stack';
+import { evaluateReversePolishNotation } from './evaluate-reverse-polish-notation';
+import { generateParentheses } from './generate-parentheses';
+import { dailyTemperatures } from './daily-temperatures';
+import { carFleet } from './car-fleet';
+import { largestRectangleInHistogram } from './largest-rectangle-in-histogram';
 
 /**
  * All problems in the app, in NeetCode 150 order.
@@ -45,6 +52,13 @@ export const problems: Problem[] = [
   permutationInString,
   minimumWindowSubstring,
   slidingWindowMaximum,
+  validParentheses,
+  minStack,
+  evaluateReversePolishNotation,
+  generateParentheses,
+  dailyTemperatures,
+  carFleet,
+  largestRectangleInHistogram,
 ];
 
 export function getProblem(id: string): Problem | undefined {
