@@ -76,7 +76,9 @@ The steps:
 6. Make one step for each line that runs, in order. Treat library calls (like `qsort`) as one step.
 7. A `for` loop line gets its own step each time its condition is checked. The first check says "loop starts with i = …". Later checks say "i++ makes i = …".
 8. `vars` lists **every** variable in scope at that moment. A loop variable appears only after its loop starts, and disappears after the loop ends.
-9. C arrays are JSON arrays in `vars`. Use the same name as in the code.
+9. C arrays are JSON arrays in `vars`. Use the same name as in the code. A C string is an array of one-letter
+   strings: `s = "jar"` is `['j', 'a', 'r']`. Watch expressions treat a one-letter string as a C char, so
+   `s[i] - 'a'` works.
 10. Set `iteration` (1, 2, 3, …) on every step inside a loop iteration, including the condition check that starts it. Leave it out for the final failed condition check and for steps outside the loop.
 11. The last step is the function's closing brace `}` and sets `returned`. It must equal the test case's `expected`. Variables that went out of scope are gone.
 12. `note` is one or two short, plain sentences. Say what happens and the concrete values, e.g. "Compare nums[2] = 3 with nums[1] = 2. They are not equal."
@@ -92,7 +94,7 @@ The animation (`visual`):
 
 The problem object:
 20. The problem object holds `id`, `title`, `difficulty`, `category`, `url`, `description` and `solutions`. Each item in `solutions` is a `Solution`: `name`, `approach`, `complexity`, `code`, `functionName`, `watch`, `iterationColumns` and `cases`. Write one solution unless I ask for more. Name it after its idea, e.g. `"Hash set"` or `"Two pointers"`. The code tab shows it as a file name (`hash_set.c`).
-21. `watch`: 2 to 4 expressions that help most while stepping (e.g. `nums[i]`, `target - nums[i]`). Allowed syntax: variables, numbers, `a[b]`, `+ - * / %`, comparisons, `== !=`, `&& || !`, parentheses.
+21. `watch`: 2 to 4 expressions that help most while stepping (e.g. `nums[i]`, `target - nums[i]`). Allowed syntax: variables, numbers, char literals like `'a'`, `a[b]`, `+ - * / %`, comparisons, `== !=`, `&& || !`, parentheses.
 22. `iterationColumns`: the loop variable first, then the values that change each iteration.
 23. Test cases: include every official example. Add one more case if the examples miss an interesting path (for example, unsorted input, an empty array, or an early return).
 
@@ -123,4 +125,6 @@ Breakpoints, Watch expressions and progress are kept per solution. A problem get
 - **Ask for a self-check.** After the AI answers, send: "Re-check every step: are `line`, `vars`, and `visual` consistent with the code? Fix any mistake."
 - **Validator errors are precise.** Paste the output of `npm run check` back to the AI and ask it to fix exactly those steps.
 - **Hash tables as arrays.** A hash table in C is just arrays. Draw them with the array visual, like the hash-set solution of Contains Duplicate: a `keys` array and a `used` array with the same size, and an `h` pointer for the slot being probed. Dim the empty slots.
+- **Long arrays and letter indexes.** Arrays with 13 or more cells use small cells, so a 26-letter count array
+  fits. Set `indexLabels` to show text under the cells instead of 0, 1, 2, like `a` to `z` in Valid Anagram.
 - **New visual types.** The animation currently draws arrays and pointers. Problems that need a stack, linked list, tree or graph will need a new visual block in `src/types/trace.ts` and `src/animation/`. Add that once, and every later problem of that kind can use it.

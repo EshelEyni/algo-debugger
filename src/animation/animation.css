@@ -92,9 +92,10 @@ body {
 .stage {
   display: flex;
   flex-direction: column;
-  align-items: center;
   /* "safe" keeps the top reachable by scrolling when the arrays are taller than the window. */
   justify-content: safe center;
+  /* "safe" also keeps the left edge reachable when an array is wider than the window. */
+  align-items: safe center;
   gap: 26px;
   padding: 20px;
   overflow: auto;
@@ -370,4 +371,31 @@ body {
   height: 100%;
   background: var(--accent-strong);
   transition: width 0.3s;
+}
+
+/* ── Compact arrays (13 cells or more), e.g. a count array for the letters a to z ── */
+.arr.compact .arr-cells,
+.arr.compact .arr-indexes {
+  gap: 3px;
+}
+.arr.compact .cell-slot,
+.arr.compact .cell,
+.arr.compact .idx {
+  width: 34px;
+}
+.arr.compact .cell-slot,
+.arr.compact .cell {
+  height: 34px;
+  border-radius: 8px;
+}
+.arr.compact .cell {
+  font-size: 15px;
+}
+.arr.compact .cell.len-4,
+.arr.compact .cell.len-5,
+.arr.compact .cell.len-6 {
+  font-size: 10px;
+}
+.arr.compact .arr-body {
+  padding-top: 24px;
 }

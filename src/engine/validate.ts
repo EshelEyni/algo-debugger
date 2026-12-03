@@ -119,6 +119,9 @@ function validateSolution(p: Solution, prefix: string, rawErr: Report, rawWarn: 
         for (const cell of a.cells ?? []) {
           if (cell.index < 0 || cell.index >= n) err(w, `cells has index ${cell.index}, outside 0 to ${n - 1}.`);
         }
+        if (a.indexLabels && a.indexLabels.length !== n) {
+          err(w, `indexLabels has ${a.indexLabels.length} items but values has ${n}.`);
+        }
         for (const li of a.lifted ?? []) {
           if (li < 0 || li >= n) err(w, `lifted has index ${li}, outside 0 to ${n - 1}.`);
         }

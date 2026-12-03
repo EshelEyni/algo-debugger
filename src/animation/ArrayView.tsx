@@ -2,10 +2,14 @@ import { motion } from 'motion/react';
 import type { ArrayVisual, PointerColor } from '../types/trace';
 import { formatValue } from '../engine/format';
 
-const CELL = 68;
-const GAP = 14;
-const PITCH = CELL + GAP;
 const POINTER_ROW = 34;
+
+/** Arrays longer than this use small cells, so a 26-letter count array fits on screen. */
+const COMPACT_FROM = 13;
+const SIZES = {
+  normal: { cell: 68, gap: 14, lift: -30 },
+  compact: { cell: 34, gap: 3, lift: -18 },
+};
 
 const POINTER_COLORS: PointerColor[] = ['blue', 'purple', 'orange', 'green', 'pink'];
 
@@ -18,6 +22,9 @@ const spring = { type: 'spring', stiffness: 300, damping: 26 } as const;
  */
 export function ArrayView({ arr }: { arr: ArrayVisual }) {
   const n = arr.values.length;
+  const compact = n >= COMPACT_FROM;
+  const { cell: CELL, gap: GAP, lift } = compact ? SIZES.compact : SIZES.normal;
+  const PITCH = CELL + GAP;
   const ids = arr.ids ?? arr.values.map((_, i) => i);
   const states = new Map((arr.cells ?? []).map((c) => [c.index, c.state]));
   const lifted = new Set(arr.lifted ?? []);
@@ -40,7 +47,7 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
   const width = Math.max(n, 1) * PITCH - GAP + offset + (hasAfter ? PITCH : 0);
 
   return (
-    <div className="arr">
+    <div className={compact ? 'arr compact' : 'arr'}>
       <div className="arr-label">{arr.label}</div>
       <div className="arr-body" style={{ width }}>
         {n === 0 ? (
@@ -63,7 +70,7 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
                   <motion.div
                     className={`cell cell-${states.get(i) ?? 'idle'}${len}`}
                     initial={false}
-                    animate={{ y: lifted.has(i) ? -30 : 0, scale: lifted.has(i) ? 1.06 : 1 }}
+                    animate={{ y: lifted.has(i) ? lift : 0, scale: lifted.has(i) ? 1.06 : 1 }}
                     transition={spring}
                   >
                     {text}
@@ -76,7 +83,7 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
         <div className="arr-indexes" style={{ marginLeft: offset }}>
           {arr.values.map((_, i) => (
             <div key={i} className="idx">
-              {i}
+              {arr.indexLabels?.[i] ?? i}
             </div>
           ))}
         </div>

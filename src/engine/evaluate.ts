@@ -5,8 +5,11 @@ import type { Value } from '../types/trace';
  * "nums[i] == nums[i - 1]". It reads variable values from Step.vars.
  * The debugger uses it for hover, the Watch panel and the Iterations table.
  *
- * Supported: integers, true/false, variables, indexing a[b],
+ * Supported: integers, true/false, char literals like 'a', variables, indexing a[b],
  * unary ! and -, * / %, + -, < <= > >=, == !=, &&, ||, parentheses.
+ *
+ * A C char is a one-letter string in Step.vars, e.g. "r". Like in C, arithmetic
+ * uses its character code, so "s[i] - 'a'" gives 17 when s[i] is "r".
  */
 
 export type EvalErrorKind = 'syntax' | 'not-in-scope' | 'out-of-bounds' | 'type';
@@ -23,11 +26,12 @@ class EvalError extends Error {
   }
 }
 
-type Token = { t: 'num'; v: number } | { t: 'id'; v: string } | { t: 'op'; v: string };
+type Token = { t: 'num'; v: number } | { t: 'chr'; v: string } | { t: 'id'; v: string } | { t: 'op'; v: string };
 
 type Node =
   | { k: 'num'; v: number }
   | { k: 'bool'; v: boolean }
+  | { k: 'chr'; v: string }
   | { k: 'id'; name: string }
   | { k: 'index'; obj: Node; idx: Node }
   | { k: 'unary'; op: string; arg: Node }
@@ -68,6 +72,15 @@ function tokenize(src: string): Token[] {
       i = j;
       continue;
     }
+    if (c === "'") {
+      // A char literal: 'a'. Escapes like '\n' are not supported.
+      if (src[i + 1] === undefined || src[i + 2] !== "'") {
+        throw new EvalError('syntax', "A char literal holds one character, like 'a'");
+      }
+      out.push({ t: 'chr', v: src[i + 1] });
+      i += 3;
+      continue;
+    }
     if (/[A-Za-z_]/.test(c)) {
       let j = i;
       while (j < src.length && /\w/.test(src[j])) j++;
@@ -100,6 +113,7 @@ function parse(src: string): Node {
     if (!tk) throw new EvalError('syntax', 'Unexpected end of expression');
     let node: Node;
     if (tk.t === 'num') node = { k: 'num', v: tk.v };
+    else if (tk.t === 'chr') node = { k: 'chr', v: tk.v };
     else if (tk.t === 'id') {
       if (tk.v === 'true' || tk.v === 'false') node = { k: 'bool', v: tk.v === 'true' };
       else node = { k: 'id', name: tk.v };
@@ -142,13 +156,16 @@ function toNumber(v: Value): number {
   if (typeof v === 'number') return v;
   if (typeof v === 'boolean') return v ? 1 : 0;
   if (v === null) return 0;
+  // A C char: arithmetic and comparisons use its character code.
+  if (typeof v === 'string' && v.length === 1) return v.charCodeAt(0);
   throw new EvalError('type', 'Not a number');
 }
 
 const truthy = (v: Value) => toNumber(v) !== 0;
 
 function equal(a: Value, b: Value): boolean {
-  if (typeof a === 'string' || typeof b === 'string') return a === b;
+  if (typeof a === 'string' && typeof b === 'string') return a === b;
+  if ((typeof a === 'string' && a.length !== 1) || (typeof b === 'string' && b.length !== 1)) return false;
   return toNumber(a) === toNumber(b);
 }
 
@@ -156,6 +173,7 @@ function run(node: Node, vars: Record<string, Value>): Value {
   switch (node.k) {
     case 'num':
     case 'bool':
+    case 'chr':
       return node.v;
     case 'id':
       if (!Object.prototype.hasOwnProperty.call(vars, node.name)) {

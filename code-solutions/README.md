@@ -46,3 +46,5 @@ The exit code is 0 when all cases pass.
 | --- | --- | --- | --- |
 | Arrays & Hashing | Contains Duplicate | Sorting | [sorting](arrays-and-hashing/contains-duplicate/sorting) |
 | Arrays & Hashing | Contains Duplicate | Hash Set | [hash-set](arrays-and-hashing/contains-duplicate/hash-set) |
+| Arrays & Hashing | Valid Anagram | Sorting | [sorting](arrays-and-hashing/valid-anagram/sorting) |
+| Arrays & Hashing | Valid Anagram | Count Array | [count-array](arrays-and-hashing/valid-anagram/count-array) |

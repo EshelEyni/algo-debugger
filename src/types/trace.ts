@@ -133,4 +133,9 @@ export interface ArrayVisual {
   cells?: { index: number; state: CellState }[];
   /** Indexes of cells that rise up, e.g. the ones being compared. */
   lifted?: number[];
+  /**
+   * Text under each cell instead of its index, parallel to `values`.
+   * E.g. the letters "a" to "z" under a count array, where count[0] counts 'a'.
+   */
+  indexLabels?: string[];
 }

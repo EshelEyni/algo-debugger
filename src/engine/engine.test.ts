@@ -5,6 +5,7 @@ import { tokenizeC } from './c-tokens';
 import { validateAll, validateProblem } from './validate';
 import { problems } from '../problems';
 import { containsDuplicate } from '../problems/contains-duplicate';
+import { validAnagram } from '../problems/valid-anagram';
 import { solutionFile, viewOf, type Problem } from '../types/trace';
 import { solutionKey } from '../debugger/progress';
 import { LIMITS, fitColumns, resizePanel } from '../debugger/layout';
@@ -26,6 +27,16 @@ describe('evalExpr', () => {
     expect(evalExpr('i < numsSize && nums[0] != 1', vars)).toEqual({ ok: true, value: false });
     expect(evalExpr('7 / 2', vars)).toEqual({ ok: true, value: 3 });
     expect(evalExpr('-(1 + 2)', vars)).toEqual({ ok: true, value: -3 });
+  });
+
+  it('treats one-letter strings as C chars', () => {
+    const chars = { s: ['r', 'a'], t: ['a', 'r'], i: 0, count: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2] };
+    expect(evalExpr("s[i] - 'a'", chars)).toEqual({ ok: true, value: 17 });
+    expect(evalExpr("count[s[i] - 'a']", chars)).toEqual({ ok: true, value: 2 });
+    expect(evalExpr("s[i] == 'r'", chars)).toEqual({ ok: true, value: true });
+    expect(evalExpr('s[i] == t[i]', chars)).toEqual({ ok: true, value: false });
+    expect(evalExpr("s[1] < 'b'", chars)).toEqual({ ok: true, value: true });
+    expect(syntaxError("s[i] - 'ab'")).not.toBeNull();
   });
 
   it('reports scope, bounds and syntax errors', () => {
@@ -124,8 +135,10 @@ describe('catalog', () => {
   });
 
   it('skips problems without a file for previous / next', () => {
-    expect(neighbor(catalog, 'contains-duplicate', 1)).toBeUndefined();
-    expect(neighbor(catalog, 'contains-duplicate', -1)).toBeUndefined();
+    const alone = buildCatalog([containsDuplicate]);
+    expect(neighbor(alone, 'contains-duplicate', 1)).toBeUndefined();
+    expect(neighbor(alone, 'contains-duplicate', -1)).toBeUndefined();
+    expect(neighbor(catalog, 'contains-duplicate', 1)?.id).toBe('valid-anagram');
     const c = buildCatalog([containsDuplicate, { ...structuredClone(containsDuplicate), id: 'reverse-linked-list' }]);
     expect(neighbor(c, 'contains-duplicate', 1)?.id).toBe('reverse-linked-list');
     expect(neighbor(c, 'reverse-linked-list', -1)?.id).toBe('contains-duplicate');
@@ -258,5 +271,67 @@ describe('solutions', () => {
       { ok: true, value: 3 },
       { ok: true, value: true },
     ]);
+  });
+});
+
+describe('valid-anagram', () => {
+  const [sorting, countArray] = validAnagram.solutions;
+  const sorted = (a: string[]) => [...a].sort().join('');
+
+  it('has a sorting and a count-array solution with no warnings', () => {
+    expect(validAnagram.solutions.map((s) => s.name)).toEqual(['Sorting', 'Count array']);
+    expect(validateProblem(validAnagram)).toEqual([]);
+  });
+
+  it('every solution returns the right answer for its inputs', () => {
+    for (const s of validAnagram.solutions) {
+      for (const c of s.cases) {
+        const { s: a, t: b } = c.steps[0].vars as { s: string[]; t: string[] };
+        expect(c.expected).toBe(sorted(a) === sorted(b));
+        expect(c.steps[c.steps.length - 1].returned).toBe(c.expected);
+      }
+    }
+  });
+
+  it('the sorting run sorts both strings before the loop', () => {
+    for (const c of sorting.cases) {
+      const { s: a, t: b } = c.steps[0].vars as { s: string[]; t: string[] };
+      for (const st of c.steps.filter((x) => x.line >= 16)) {
+        expect((st.vars.s as string[]).join('')).toBe(sorted(a));
+        expect((st.vars.t as string[]).join('')).toBe(sorted(b));
+      }
+    }
+  });
+
+  it('the count-array run counts letters like the C code', () => {
+    for (const c of countArray.cases) {
+      const { s: a, t: b } = c.steps[0].vars as { s: string[]; t: string[] };
+      for (const st of c.steps) {
+        const { count, i } = st.vars as { count?: number[]; i?: number };
+        if (!count) continue;
+        expect(count).toHaveLength(26);
+        // Before line 11 runs, count holds the letters s[0] .. s[i - 1].
+        if (st.line === 10 || st.line === 11) {
+          const want = Array(26).fill(0);
+          for (const ch of a.slice(0, i)) want[ch.charCodeAt(0) - 97]++;
+          expect(count).toEqual(want);
+        }
+        // Before line 14 runs, the letters t[0] .. t[i - 1] are already subtracted.
+        if (st.line === 14) {
+          const want = Array(26).fill(0);
+          for (const ch of a) want[ch.charCodeAt(0) - 97]++;
+          for (const ch of b.slice(0, i)) want[ch.charCodeAt(0) - 97]--;
+          expect(count).toEqual(want);
+        }
+        // The visual count array always matches vars, with letters under the cells.
+        const visual = st.visual.arrays.find((x) => x.id === 'count')!;
+        expect(visual.values).toEqual(count);
+        expect(visual.indexLabels?.join('')).toBe('abcdefghijklmnopqrstuvwxyz');
+      }
+    }
+    // Example 2 stops early: 'm' is in t but not in s.
+    const ex2 = countArray.cases.find((c) => c.name === 'Example 2')!;
+    const last = ex2.steps[ex2.steps.length - 1].vars.count as number[];
+    expect(last[12]).toBe(-1);
   });
 });

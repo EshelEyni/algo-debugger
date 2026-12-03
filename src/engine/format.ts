@@ -20,7 +20,8 @@ export function kindOf(v: Value): ValueKind {
 export function formatValue(v: Value): string {
   if (v === null) return 'NULL';
   if (Array.isArray(v)) return `[${v.map(formatValue).join(', ')}]`;
-  if (typeof v === 'string') return JSON.stringify(v);
+  // A one-letter string is a C char, so it prints like C: 'a'. Longer strings print as "text".
+  if (typeof v === 'string') return v.length === 1 ? `'${v}'` : JSON.stringify(v);
   if (typeof v === 'object') {
     return `{${Object.entries(v)
       .map(([k, x]) => `${k}: ${formatValue(x)}`)

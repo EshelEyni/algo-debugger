@@ -1,5 +1,6 @@
 import type { Problem } from '../types/trace';
 import { containsDuplicate } from './contains-duplicate';
+import { validAnagram } from './valid-anagram';
 
 /**
  * All problems in the app, in NeetCode 150 order.
@@ -7,6 +8,7 @@ import { containsDuplicate } from './contains-duplicate';
  */
 export const problems: Problem[] = [
   containsDuplicate,
+  validAnagram,
 ];
 
 export function getProblem(id: string): Problem | undefined {
