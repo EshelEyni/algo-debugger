@@ -5,3 +5,4 @@ release
 *.log
 user-data.json
 user-data.json.tmp
+.vscode
