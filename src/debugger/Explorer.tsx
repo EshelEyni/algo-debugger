@@ -35,6 +35,8 @@ interface Props {
   catalog: Catalog;
   currentId: string;
   studied: ReadonlySet<string>;
+  /** Removes every studied mark (after asking). */
+  onResetStudied: () => void;
   onOpen: (id: string) => void;
   /** Double-click on a problem: open it and show its Description tab. */
   onOpenDescription: (id: string) => void;
@@ -43,7 +45,7 @@ interface Props {
   visible: boolean;
 }
 
-export function Explorer({ catalog, currentId, studied, onOpen, onOpenDescription, reveal, visible }: Props) {
+export function Explorer({ catalog, currentId, studied, onResetStudied, onOpen, onOpenDescription, reveal, visible }: Props) {
   const [query, setQuery] = useState('');
   const [diff, setDiff] = useState<Difficulty | 'all'>('all');
   const [readyOnly, setReadyOnly] = useState(false);
@@ -158,6 +160,17 @@ export function Explorer({ catalog, currentId, studied, onOpen, onOpenDescriptio
       <div className="ex-summary">
         <div className="ex-summary-text">
           {totalDone} studied · {totalReady} ready · {total - totalDone - totalReady} to add
+          {totalDone > 0 && (
+            <button
+              className="ex-reset"
+              onClick={() => {
+                if (window.confirm(totalDone === 1 ? 'Remove the studied mark from 1 problem?' : `Remove the studied mark from all ${totalDone} problems?`)) onResetStudied();
+              }}
+              title="Remove the studied mark from every problem"
+            >
+              Reset
+            </button>
+          )}
         </div>
         <ProgressBar studied={totalDone} ready={totalReady} total={total} />
       </div>

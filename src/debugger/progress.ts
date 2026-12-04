@@ -1,54 +1,50 @@
-import { useCallback, useMemo, useState } from 'react';
-import type { Problem } from '../types/trace';
+import { useCallback, useState } from 'react';
 import { getUserData, setUserData } from './userData';
 
 /**
- * Which test cases you have stepped through to the end, per solution.
- * A problem counts as "studied" when every test case of every solution is done.
- * Saved in the user data file, so it survives restarts.
+ * The problems you marked as studied. You mark them yourself (the button in the top bar),
+ * and you can clear all marks (Reset in the explorer). Saved in the user data file, so it survives restarts.
  */
 
-const KEY = 'progress:v1';
-
-type Done = Record<string, number[]>;
+const KEY = 'studied:v1';
+/** Older versions marked a problem studied by itself, once every test case was stepped to the end. */
+const OLD_KEY = 'progress:v1';
 
 /**
- * Storage key for one solution of a problem. The first solution uses the bare problem id,
- * so progress, breakpoints and watches saved before solutions existed still load.
+ * Storage key for one solution of a problem, used for breakpoints and watches. The first solution
+ * uses the bare problem id, so data saved before solutions existed still loads.
  */
 export function solutionKey(problemId: string, solutionIndex: number): string {
   return solutionIndex === 0 ? problemId : `${problemId}/${solutionIndex}`;
 }
 
-function load(): Done {
+function load(): Set<string> {
+  // The old automatic marks are not carried over: marking is manual now.
+  setUserData(OLD_KEY, undefined);
   const value = getUserData(KEY);
-  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Done) : {};
+  return new Set(Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string') : []);
 }
 
-export function useProgress(problems: Problem[]) {
-  const [done, setDone] = useState<Done>(load);
+export function useProgress() {
+  const [studied, setStudied] = useState<ReadonlySet<string>>(load);
 
-  /** `key` comes from solutionKey(). */
-  const markDone = useCallback((key: string, caseIndex: number) => {
-    setDone((prev) => {
-      if (prev[key]?.includes(caseIndex)) return prev;
-      const next = { ...prev, [key]: [...(prev[key] ?? []), caseIndex].sort((a, b) => a - b) };
-      setUserData(KEY, next);
-      return next;
+  const save = (next: Set<string>) => {
+    setUserData(KEY, [...next].sort());
+    return next;
+  };
+
+  /** Marks a problem as studied, or removes the mark. */
+  const toggleStudied = useCallback((id: string) => {
+    setStudied((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return save(next);
     });
   }, []);
 
-  const studied = useMemo(
-    () =>
-      new Set(
-        problems
-          .filter((p) =>
-            p.solutions.every((s, si) => s.cases.every((_, ci) => done[solutionKey(p.id, si)]?.includes(ci))),
-          )
-          .map((p) => p.id),
-      ),
-    [problems, done],
-  );
+  /** Removes every mark. */
+  const resetStudied = useCallback(() => setStudied(save(new Set())), []);
 
-  return { done, studied, markDone };
+  return { studied, toggleStudied, resetStudied };
 }

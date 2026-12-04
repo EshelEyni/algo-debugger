@@ -139,7 +139,7 @@ export function App() {
   };
 
   // ── Problem picker: explorer, command palette, previous / next ──
-  const { studied, markDone } = useProgress(problems);
+  const { studied, toggleStudied, resetStudied } = useProgress();
   const [recent, setRecent] = useStoredList<string>('recent');
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [leftTab, setLeftTab] = useLeftTab();
@@ -157,11 +157,6 @@ export function App() {
   useEffect(() => {
     setRecent((list) => [problem.id, ...list.filter((id) => id !== problem.id)].slice(0, RECENT_LIMIT));
   }, [problem.id, setRecent]);
-
-  // Reaching the last step marks the test case as done. All cases done = studied.
-  useEffect(() => {
-    if (stepIndex >= last) markDone(solKey, caseIndex);
-  }, [stepIndex, last, solKey, caseIndex, markDone]);
 
   const toggleBreakpoint = useCallback(
     (line: number) =>
@@ -430,6 +425,15 @@ export function App() {
             <IconChevronDown />
           </button>
         </nav>
+        <button
+          className={cls('study-toggle', studied.has(problem.id) && 'on')}
+          aria-pressed={studied.has(problem.id)}
+          onClick={() => toggleStudied(problem.id)}
+          title={studied.has(problem.id) ? 'You marked this problem as studied. Click to remove the mark.' : 'Mark this problem as studied'}
+        >
+          <span className="study-box">{studied.has(problem.id) ? '✓' : ''}</span>
+          {studied.has(problem.id) ? 'Studied' : 'Mark as studied'}
+        </button>
         <div className="pnav">
           <button
             className="pnav-btn"
@@ -500,6 +504,7 @@ export function App() {
                 catalog={catalog}
                 currentId={problem.id}
                 studied={studied}
+                onResetStudied={resetStudied}
                 onOpen={openProblem}
                 onOpenDescription={(id) => {
                   openProblem(id);
