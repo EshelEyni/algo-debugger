@@ -425,15 +425,6 @@ export function App() {
             <IconChevronDown />
           </button>
         </nav>
-        <button
-          className={cls('study-toggle', studied.has(problem.id) && 'on')}
-          aria-pressed={studied.has(problem.id)}
-          onClick={() => toggleStudied(problem.id)}
-          title={studied.has(problem.id) ? 'You marked this problem as studied. Click to remove the mark.' : 'Mark this problem as studied'}
-        >
-          <span className="study-box">{studied.has(problem.id) ? '✓' : ''}</span>
-          {studied.has(problem.id) ? 'Studied' : 'Mark as studied'}
-        </button>
         <div className="pnav">
           <button
             className="pnav-btn"
@@ -521,6 +512,9 @@ export function App() {
                 onSelectCase={(ci) => select(problem.id, ci, problem.solutionIndex)}
                 onSelectSolution={selectSolution}
                 issues={issues}
+                studied={studied.has(problem.id)}
+                onToggleStudied={() => toggleStudied(problem.id)}
+                onBack={() => setLeftTab('problems')}
               />
             }
           />

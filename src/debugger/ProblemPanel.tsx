@@ -1,6 +1,7 @@
 import { solutionFile, type ProblemView } from '../types/trace';
 import type { Issue } from '../engine/validate';
 import { cls, formatValue } from '../engine/format';
+import { IconChevronLeft } from './icons';
 
 const SHORTCUTS: [string, string][] = [
   ['F10  /  →', 'Step'],
@@ -19,16 +20,29 @@ export function ProblemPanel({
   onSelectCase,
   onSelectSolution,
   issues,
+  studied,
+  onToggleStudied,
+  onBack,
 }: {
   problem: ProblemView;
   caseIndex: number;
   onSelectCase: (i: number) => void;
   onSelectSolution: (i: number) => void;
   issues: Issue[];
+  /** Whether you marked this problem as studied. */
+  studied: boolean;
+  onToggleStudied: () => void;
+  /** Goes back to the problem list. */
+  onBack: () => void;
 }) {
   return (
     <div className="pp">
-      <h1 className="pp-title">{problem.title}</h1>
+      <div className="pp-head">
+        <button className="pp-back" onClick={onBack} title="Back to the problem list" aria-label="Back to the problem list">
+          <IconChevronLeft />
+        </button>
+        <h1 className="pp-title">{problem.title}</h1>
+      </div>
       <div className="pp-tags">
         <span className={`diff diff-${problem.difficulty.toLowerCase()}`}>{problem.difficulty}</span>
         <span className="tag">{problem.category}</span>
@@ -112,6 +126,16 @@ export function ProblemPanel({
           </div>
         </>
       )}
+
+      <button
+        className={cls('study-toggle', studied && 'on')}
+        aria-pressed={studied}
+        onClick={onToggleStudied}
+        title={studied ? 'You marked this problem as studied. Click to remove the mark.' : 'Mark this problem as studied'}
+      >
+        <span className="study-box">{studied ? '✓' : ''}</span>
+        {studied ? 'Studied' : 'Mark as studied'}
+      </button>
 
       <h3>Shortcuts</h3>
       <div className="shortcuts">

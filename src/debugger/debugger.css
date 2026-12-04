@@ -762,9 +762,37 @@ body.resizing-y * {
 .pp {
   padding: 14px 16px 24px;
 }
+.pp-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px -6px;
+}
 .pp-title {
   font-size: var(--fs-xl);
-  margin: 0 0 8px;
+  margin: 0;
+}
+/* Back to the problem list. */
+.pp-back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.pp-back:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+.pp-back svg {
+  width: 16px;
+  height: 16px;
 }
 .pp-tags {
   display: flex;
@@ -956,12 +984,14 @@ kbd {
   color: var(--bad);
 }
 
-/* "Mark as studied" in the top bar. Green when the problem is marked. */
+/* "Mark as studied" in the problem panel, above the shortcuts. Green when the problem is marked. */
 .study-toggle {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
-  gap: 7px;
-  padding: 4px 10px;
+  gap: 8px;
+  margin: 20px 0 0 auto;
+  padding: 7px 14px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: transparent;
