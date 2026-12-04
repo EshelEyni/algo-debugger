@@ -5,14 +5,41 @@ import { openChannel, type Channel, type Command, type StateMessage } from '../e
 import { tokenizeJs } from '../engine/js-tokens';
 import { ValueView } from '../shared/ValueView';
 import { ArrayView } from './ArrayView';
+import { SCENE_NAMES, SceneView } from './scenes/SceneView';
 import { solutionFile, viewOf } from '../types/trace';
 
 type Status = 'waiting' | 'live' | 'closed';
+
+/** Which view the stage shows: the main one (the arrays) or the problem's extra animation (Visual.scene). */
+type View = 'main' | 'scene';
+
+/** localStorage key for the chosen view tab. */
+const VIEW_KEY = 'algo-debugger.anim-view';
+
+function useViewTab(): [View, (v: View) => void] {
+  const [view, setView] = useState<View>(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === 'scene' ? 'scene' : 'main';
+    } catch {
+      return 'main';
+    }
+  });
+  const choose = (v: View) => {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      // Storage can be blocked. The tab still works for this window.
+    }
+  };
+  return [view, choose];
+}
 
 export function AnimationApp() {
   const [state, setState] = useState<StateMessage | null>(null);
   const [status, setStatus] = useState<Status>('waiting');
   const channelRef = useRef<Channel | null>(null);
+  const [view, setView] = useViewTab();
 
   useEffect(() => {
     const ch = openChannel((msg) => {
@@ -88,6 +115,9 @@ export function AnimationApp() {
   const scalars = Object.entries(step.vars).filter(([, v]) => v === null || typeof v !== 'object');
   const lineToks = codeLines[step.line - 1] ?? [];
   const finished = step.returned !== undefined;
+  // The tabs show when any step of this run has an extra animation, so they don't jump in and out.
+  const sceneKind = testCase.steps.find((s) => s.visual.scene)?.visual.scene?.kind;
+  const showScene = sceneKind !== undefined && view === 'scene';
 
   return (
     <div className="anim">
@@ -101,6 +131,26 @@ export function AnimationApp() {
         </div>
         <div className="anim-right">
           {status === 'closed' && <span className="anim-closed">Debugger closed</span>}
+          {sceneKind && (
+            <div className="view-tabs" role="tablist" aria-label="Animation view">
+              {(
+                [
+                  ['main', 'Steps'],
+                  ['scene', SCENE_NAMES[sceneKind]],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  role="tab"
+                  aria-selected={view === v}
+                  className={view === v ? 'view-tab on' : 'view-tab'}
+                  onClick={() => setView(v)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           <span className="anim-step">
             Step <b>{state.stepIndex + 1}</b> / {total}
           </span>
@@ -136,9 +186,15 @@ export function AnimationApp() {
           </AnimatePresence>
         </div>
 
-        {step.visual.arrays.map((a) => (
-          <ArrayView key={a.id} arr={a} />
-        ))}
+        {showScene ? (
+          step.visual.scene && <SceneView scene={step.visual.scene} />
+        ) : (
+          <>
+            {step.visual.arrays.map((a) => (
+              <ArrayView key={a.id} arr={a} />
+            ))}
+          </>
+        )}
 
         <div className="vars-strip">
           {scalars.map(([k, v]) => (

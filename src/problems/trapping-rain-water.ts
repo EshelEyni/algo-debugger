@@ -1,4 +1,4 @@
-import type { SolutionSource, Visual } from '../types/trace';
+import type { RainScene, SolutionSource, Visual } from '../types/trace';
 import { defineProblem } from '../engine/runner';
 import { array, lift, mark, pointer, range, visual } from './draw';
 
@@ -17,6 +17,20 @@ const CASES = [
   { name: 'Example 1', args: [[0, 2, 0, 3, 1, 0, 1, 3, 2, 1]], expected: 9 },
   { name: 'Deep pool', args: [[4, 2, 0, 3, 2, 5]], expected: 9 },
 ];
+
+/*
+ * The rain scene (the optional extra animation). It shows only the water the code has added so far.
+ * The water of a column is what the code adds for it: the lower wall minus the bar.
+ */
+function rainScene(height: number[], filled: (k: number) => number | undefined, extra: Partial<RainScene>): RainScene {
+  const water = height.map((_, k) => Math.max(0, filled(k) ?? 0));
+  return { kind: 'rain', heights: height, water, ...extra };
+}
+
+/** The tallest bar from 0 to k: the left wall the two-pointer code used for column k. */
+const maxUpTo = (h: number[], k: number) => Math.max(...h.slice(0, k + 1));
+/** The tallest bar from k to the end: the right wall the two-pointer code used for column k. */
+const maxFrom = (h: number[], k: number) => Math.max(...h.slice(k));
 
 // ════════════════════════════ Solution 1: Prefix and suffix max ════════════════════════════
 const prefixSuffix: SolutionSource = {
@@ -77,7 +91,32 @@ const prefixSuffix: SolutionSource = {
         }
       }
     }
-    return visual(ctx, [h, left, right], message);
+    // Water is added in the last loop: columns before i are done, and line 15 adds column i.
+    const lm = ctx.vars.leftMax as number[] | undefined;
+    const rm = ctx.vars.rightMax as number[] | undefined;
+    const summing = loop === 14 || ctx.line === 17 || ctx.done;
+    const doneUpTo = ctx.line === 17 || ctx.done ? height.length : summing && i !== undefined ? i : 0;
+    const level = (k: number) => (lm && rm ? Math.min(lm[k], rm[k]) - height[k] : undefined);
+    const scene = rainScene(height, (k) => (k < doneUpTo ? level(k) : undefined), {
+      total: (ctx.done ? ctx.returned : ctx.vars.water) as number | undefined,
+      pointers: at !== undefined ? [{ name: 'i', index: at, color: 'blue' }] : [],
+    });
+    if (summing && ctx.line === 15 && at !== undefined) {
+      scene.water[at] = Math.max(0, level(at) ?? 0);
+      scene.filling = [at];
+      // The two walls of this column, drawn over it.
+      if (lm && rm) {
+        scene.levels = [
+          { name: 'leftMax', value: lm[at], from: at, to: at, color: 'green' },
+          { name: 'rightMax', value: rm[at], from: at, to: at, color: 'orange' },
+        ];
+      }
+    } else if (loop === 6 && at !== undefined && lm) {
+      scene.levels = [{ name: 'leftMax', value: lm[at - 1], from: 0, to: at - 1, color: 'green' }];
+    } else if (loop === 10 && at !== undefined && rm) {
+      scene.levels = [{ name: 'rightMax', value: rm[at + 1], from: at + 1, to: height.length - 1, color: 'orange' }];
+    }
+    return visual(ctx, [h, left, right], message, scene);
   },
 };
 
@@ -136,9 +175,47 @@ const twoPointers: SolutionSource = {
         message = { text: ctx.cond ? 'leftMax is lower: move l' : 'rightMax is lower or equal: move r', tone: 'info' };
       }
     }
-    return visual(ctx, [h], message);
+    return visual(ctx, [h], message, twoPointerRain(ctx.line, height, l, r, ctx.vars, ctx.done ? (ctx.returned as number) : undefined));
   },
 };
+
+/**
+ * Rain for the two-pointer solution. Columns 0..l and r..n-1 are done, except the column that
+ * lines 10-11 (left) or 14-15 (right) are adding right now: that one fills on line 11 or 15.
+ */
+function twoPointerRain(
+  line: number,
+  height: number[],
+  l: number | undefined,
+  r: number | undefined,
+  vars: Record<string, unknown>,
+  returned: number | undefined,
+): RainScene {
+  if (l === undefined || r === undefined) return rainScene(height, () => undefined, {});
+  const leftBusy = line === 10 || line === 11;
+  const rightBusy = line === 14 || line === 15;
+  const filled = (k: number) => {
+    if (k < l || (k === l && !leftBusy)) return maxUpTo(height, k) - height[k];
+    if (k > r || (k === r && !rightBusy)) return maxFrom(height, k) - height[k];
+    if (k === l && line === 11) return (vars.leftMax as number) - height[k];
+    if (k === r && line === 15) return (vars.rightMax as number) - height[k];
+    return undefined;
+  };
+  const scene = rainScene(height, filled, {
+    total: returned ?? (vars.water as number | undefined),
+    pointers: [
+      { name: 'l', index: l, color: 'blue' },
+      { name: 'r', index: r, color: 'orange' },
+    ],
+  });
+  if (line === 11) scene.filling = [l];
+  if (line === 15) scene.filling = [r];
+  const levels: NonNullable<RainScene['levels']> = [];
+  if (typeof vars.leftMax === 'number') levels.push({ name: 'leftMax', value: vars.leftMax, from: 0, to: l, color: 'blue' });
+  if (typeof vars.rightMax === 'number') levels.push({ name: 'rightMax', value: vars.rightMax, from: r, to: height.length - 1, color: 'orange' });
+  scene.levels = levels;
+  return scene;
+}
 
 // ════════════════════════════════ The problem ════════════════════════════════
 export const trappingRainWater = defineProblem({

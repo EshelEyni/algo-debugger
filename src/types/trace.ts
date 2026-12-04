@@ -169,6 +169,34 @@ export interface Visual {
   arrays: ArrayVisual[];
   /** A short status pill above the arrays, e.g. "Duplicate found: 3". */
   message?: { text: string; tone: Tone };
+  /**
+   * Optional extra animation for this problem, e.g. rain filling an elevation map.
+   * The animation window then shows header tabs to switch between the arrays and this view. Most problems leave it out.
+   */
+  scene?: Scene;
+}
+
+/** An extra animation. Add a new kind here, and a view for it in src/animation/scenes/. */
+export type Scene = RainScene;
+
+/**
+ * Rain falling on bars, with water filling the gaps (Trapping Rain Water).
+ * Like the arrays, it only draws what the code has done so far.
+ */
+export interface RainScene {
+  kind: 'rain';
+  /** The bar heights. */
+  heights: number[];
+  /** The water drawn above each bar, parallel to `heights`. 0 means no water (yet). */
+  water: number[];
+  /** Columns whose water is being added at this step. They are drawn brighter. */
+  filling?: number[];
+  /** Arrows under columns, like an array's pointers. */
+  pointers?: { name: string; index: number; color?: PointerColor }[];
+  /** Dashed lines that show a wall height over some columns, e.g. leftMax over columns 0 to l. */
+  levels?: { name: string; value: number; from: number; to: number; color?: PointerColor }[];
+  /** The water added so far, shown as "Water trapped: N". */
+  total?: number;
 }
 
 /**

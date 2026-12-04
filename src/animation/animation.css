@@ -420,3 +420,135 @@ body {
 .arr.compact .arr-body {
   padding-top: 24px;
 }
+
+/* ── Extra animation (Visual.scene) ── */
+.view-tabs {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.2);
+}
+.view-tab {
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.view-tab:hover {
+  color: var(--text);
+}
+.view-tab.on {
+  color: var(--text);
+  background: rgba(76, 141, 246, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(76, 141, 246, 0.5);
+}
+
+/* Rain */
+.rain {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  flex-shrink: 0;
+  /* Room for the wall labels beside the outer columns. */
+  padding: 0 84px;
+}
+.rain-total {
+  font: 13px var(--mono);
+  color: var(--muted);
+}
+.rain-total b {
+  display: inline-block;
+  color: var(--accent);
+  font-weight: 600;
+}
+.rain-svg {
+  overflow: visible;
+  display: block;
+}
+.rain-ground {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.rain-bar {
+  stroke: #6b707b;
+  stroke-width: 1;
+}
+.rain-bar-label {
+  font: 600 13px var(--mono);
+  fill: var(--text);
+}
+.rain-index {
+  font: 11.5px var(--mono);
+  fill: var(--faint);
+}
+.rain-water.hot {
+  filter: drop-shadow(0 0 6px rgba(138, 180, 248, 0.75));
+}
+.rain-water-label {
+  font: 600 12px var(--mono);
+  fill: #e8f1ff;
+}
+.rain-level {
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.rain-level-label,
+.rain-ptr {
+  font: 600 11.5px var(--mono);
+}
+.rain-drop {
+  stroke: rgba(170, 200, 255, 0.55);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  animation: rain-fall linear infinite;
+}
+.rain-splash {
+  fill: rgba(190, 215, 255, 0.85);
+  opacity: 0;
+  animation: rain-splash linear infinite;
+}
+/* The drop falls during the first 85% of its cycle. The splash shows in the last 15%. */
+@keyframes rain-fall {
+  0% {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  85% {
+    transform: translateY(var(--fall));
+    opacity: 1;
+  }
+  86%,
+  100% {
+    transform: translateY(var(--fall));
+    opacity: 0;
+  }
+}
+@keyframes rain-splash {
+  0%,
+  84% {
+    transform: translateY(var(--fall)) scale(0.4);
+    opacity: 0;
+  }
+  88% {
+    transform: translateY(var(--fall)) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--fall)) scale(1.8);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rain-drops {
+    display: none;
+  }
+}

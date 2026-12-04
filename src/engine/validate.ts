@@ -133,6 +133,22 @@ function validateSolution(p: Solution, prefix: string, rawErr: Report, rawWarn: 
           warn(w, `visual values ${formatValue(a.values)} differ from vars.${a.id} = ${formatValue(v)}.`);
         }
       }
+
+      const scene = s.visual.scene;
+      if (scene?.kind === 'rain') {
+        const w = `${at}, rain scene`;
+        const n = scene.heights.length;
+        if (scene.water.length !== n) err(w, `water has ${scene.water.length} items but heights has ${n}.`);
+        if (scene.water.some((x) => !(x >= 0))) err(w, 'water must be 0 or more in every column.');
+        for (const k of scene.filling ?? []) {
+          if (k < 0 || k >= n) err(w, `filling has index ${k}, outside 0 to ${n - 1}.`);
+        }
+        for (const pt of scene.pointers ?? []) {
+          if (!Number.isInteger(pt.index) || pt.index < -1 || pt.index > n) {
+            err(w, `pointer "${pt.name}" has index ${pt.index}. Allowed: -1 to ${n}.`);
+          }
+        }
+      }
     });
 
     const lastIndex = c.steps.length - 1;

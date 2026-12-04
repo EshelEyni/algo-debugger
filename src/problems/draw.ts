@@ -1,4 +1,4 @@
-import type { ArrayVisual, CellState, PointerColor, StepContext, Value, Visual } from '../types/trace';
+import type { ArrayVisual, CellState, PointerColor, Scene, StepContext, Value, Visual } from '../types/trace';
 import { formatValue, listNodes } from '../engine/format';
 import { objectId } from '../engine/tracer';
 
@@ -10,6 +10,7 @@ import { objectId } from '../engine/tracer';
  *   mark(a, range(l, r + 1, 'compare'));   // later marks win over earlier ones
  *   lift(a, l, r);
  *   return visual([a], message);
+ *   return visual([a], message, scene);   // optional extra animation (see Scene in trace.ts)
  */
 
 /** A cell color for one index. */
@@ -55,10 +56,17 @@ export function returnedMessage(ctx: StepContext): Visual['message'] {
 }
 
 /** Builds the Visual. Leaves out missing arrays, and ends with "Returned …" on the last step. */
-export function visual(ctx: StepContext, arrays: (ArrayVisual | undefined)[], message?: Visual['message']): Visual {
+export function visual(
+  ctx: StepContext,
+  arrays: (ArrayVisual | undefined)[],
+  message?: Visual['message'],
+  scene?: Scene,
+): Visual {
   const list = arrays.filter((a): a is ArrayVisual => a !== undefined);
   const msg = ctx.done ? returnedMessage(ctx) : message;
-  return msg ? { arrays: list, message: msg } : { arrays: list };
+  const v: Visual = msg ? { arrays: list, message: msg } : { arrays: list };
+  if (scene) v.scene = scene;
+  return v;
 }
 
 /** A Map drawn as its values, with its keys under the cells. */

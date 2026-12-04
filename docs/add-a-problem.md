@@ -132,5 +132,9 @@ stepped every test case of every solution to the end.
 - **New visual types.** The animation currently draws arrays and pointers. Problems that need a stack, linked list,
   tree or graph will need a new visual block in `src/types/trace.ts` and `src/animation/`. Add that once, and every
   later problem of that kind can use it.
+- **Extra animations.** A problem can add an optional extra animation view, like the rain in
+  Trapping Rain Water. Pass a `scene` as the 4th argument of `visual(ctx, arrays, message, scene)`. The animation
+  window then shows tabs in its header to switch between the steps and this view. To add a new kind, add it to `Scene` in `src/types/trace.ts` and a view
+  in `src/animation/scenes/`. Like the arrays, a scene only draws what the code has done so far.
 - **Practicing C.** The app is for algorithm logic in JavaScript. To practice C, write the solution as a separate
   program in `code-solutions/` and run it with a real compiler (see `code-solutions/README.md`).
