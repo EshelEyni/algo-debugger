@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 
-/** Small 16×16 icons in the style of Chrome DevTools. */
+/** Small icons (16×16 drawing, shown at 18px) in the style of Chrome DevTools. */
 
 const svg = (children: ReactNode) => (
-  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+  <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
     {children}
   </svg>
 );
@@ -85,11 +85,11 @@ export const IconSearch = () =>
     </>,
   );
 
-/** 20×20 icons for the activity bar on the left. */
+/** Icons for the activity bar (20×20 drawing, shown at 22px) on the left. */
 const svg20 = (children: ReactNode) => (
   <svg
-    width="20"
-    height="20"
+    width="22"
+    height="22"
     viewBox="0 0 20 20"
     fill="none"
     stroke="currentColor"

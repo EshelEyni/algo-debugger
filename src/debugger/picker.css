@@ -63,8 +63,8 @@
 }
 .crumb.current svg {
   flex: none;
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   color: var(--muted);
 }
 .crumb-sep {
@@ -89,8 +89,8 @@
   cursor: pointer;
 }
 .pnav-btn svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 .pnav-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.08);
@@ -127,8 +127,8 @@
 }
 .search-trigger svg {
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 .search-text {
   flex: 1;
@@ -250,8 +250,8 @@
   cursor: pointer;
 }
 .ex-icon-btn svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 .ex-icon-btn:hover {
   background: rgba(255, 255, 255, 0.08);
@@ -446,8 +446,8 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   font-size: var(--fs-xs);
   line-height: 1;
 }
@@ -458,8 +458,8 @@
 .st-ready::after,
 .st-missing::after {
   content: '';
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
 }
 .st-ready::after {

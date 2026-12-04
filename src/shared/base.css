@@ -24,15 +24,15 @@
   --sans: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 
   /* ── Font sizes ── */
-  --fs-2xs: 10px; /* tiny badges and tags */
-  --fs-xs: 11px; /* section labels, hints, meta text */
-  --fs-sm: 12px; /* secondary text, small controls */
-  --fs-base: 13px; /* default body and code text */
-  --fs-md: 14px; /* editor code, panel titles */
-  --fs-lg: 16px; /* headings, icons */
-  --fs-xl: 18px; /* large headings, big values */
-  --fs-2xl: 22px; /* animation display values */
-  --fs-3xl: 26px; /* animation hero value */
+  --fs-2xs: 12px; /* tiny badges and tags */
+  --fs-xs: 13px; /* section labels, hints, meta text */
+  --fs-sm: 14px; /* secondary text, small controls */
+  --fs-base: 15px; /* default body and code text */
+  --fs-md: 16px; /* editor code, panel titles */
+  --fs-lg: 18px; /* headings, icons */
+  --fs-xl: 20px; /* large headings, big values */
+  --fs-2xl: 24px; /* animation display values */
+  --fs-3xl: 28px; /* animation hero value */
 }
 
 * {
