@@ -36,12 +36,14 @@ interface Props {
   currentId: string;
   studied: ReadonlySet<string>;
   onOpen: (id: string) => void;
+  /** Double-click on a problem: open it and show its Description tab. */
+  onOpenDescription: (id: string) => void;
   reveal: Reveal | null;
   /** False while the Description tab is showing. */
   visible: boolean;
 }
 
-export function Explorer({ catalog, currentId, studied, onOpen, reveal, visible }: Props) {
+export function Explorer({ catalog, currentId, studied, onOpen, onOpenDescription, reveal, visible }: Props) {
   const [query, setQuery] = useState('');
   const [diff, setDiff] = useState<Difficulty | 'all'>('all');
   const [readyOnly, setReadyOnly] = useState(false);
@@ -227,7 +229,12 @@ export function Explorer({ catalog, currentId, studied, onOpen, reveal, visible 
                       disabled={!entry.problem}
                       aria-current={current ? 'true' : undefined}
                       onClick={() => onOpen(entry.id)}
-                      title={entry.problem ? entry.title : `${entry.title}: not added yet`}
+                      onDoubleClick={() => onOpenDescription(entry.id)}
+                      title={
+                        entry.problem
+                          ? `${entry.title} (double-click to show the description)`
+                          : `${entry.title}: not added yet`
+                      }
                     >
                       <span className="ex-num">{entry.num ?? '·'}</span>
                       <StatusIcon status={status} />

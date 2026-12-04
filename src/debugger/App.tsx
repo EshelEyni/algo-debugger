@@ -501,6 +501,10 @@ export function App() {
                 currentId={problem.id}
                 studied={studied}
                 onOpen={openProblem}
+                onOpenDescription={(id) => {
+                  openProblem(id);
+                  setLeftTab('description');
+                }}
                 reveal={reveal}
                 visible={leftTab === 'problems'}
               />
