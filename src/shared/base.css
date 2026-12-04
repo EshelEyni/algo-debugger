@@ -39,7 +39,8 @@
   --icon-sm: var(--fs-sm); /* problem status marks */
   --icon-md: var(--fs-md); /* small icon buttons */
   --icon-lg: var(--fs-lg); /* default icon */
-  --icon-xl: calc(var(--fs-xl) + 2px); /* activity bar */
+  --icon-xl: var(--fs-xl); /* expand-all chevron */
+  --icon-2xl: calc(var(--fs-2xl) + 2px); /* activity bar */
 }
 
 * {
@@ -76,9 +77,9 @@ code {
   width: var(--icon-lg);
   height: var(--icon-lg);
 }
-.icon-xl {
-  width: var(--icon-xl);
-  height: var(--icon-xl);
+.icon-2xl {
+  width: var(--icon-2xl);
+  height: var(--icon-2xl);
 }
 
 /* ── Values (Chrome DevTools style) ── */

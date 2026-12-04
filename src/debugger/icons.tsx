@@ -91,7 +91,7 @@ export const IconSearch = () =>
 /** Icons for the activity bar on the left, drawn on a 20×20 grid. */
 const svg20 = (children: ReactNode) => (
   <svg
-    className="icon icon-xl"
+    className="icon icon-2xl"
     viewBox="0 0 20 20"
     fill="none"
     stroke="currentColor"

@@ -156,7 +156,7 @@
 /* ───────── Left panel with its activity bar ───────── */
 .left.left-panel {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-columns: 46px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
 }
@@ -173,8 +173,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border: 0;
   border-radius: 6px;
   background: none;
@@ -241,8 +241,8 @@
 .ex-icon-btn {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 22px;
+  width: 28px;
+  height: 26px;
   border: 0;
   border-radius: 5px;
   background: none;
@@ -250,8 +250,8 @@
   cursor: pointer;
 }
 .ex-icon-btn svg {
-  width: var(--icon-md);
-  height: var(--icon-md);
+  width: var(--icon-xl);
+  height: var(--icon-xl);
 }
 .ex-icon-btn:hover {
   background: rgba(255, 255, 255, 0.08);
