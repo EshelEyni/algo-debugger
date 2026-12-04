@@ -22,6 +22,17 @@
 
   --mono: 'Cascadia Code', 'JetBrains Mono', Consolas, Menlo, monospace;
   --sans: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+
+  /* ── Font sizes ── */
+  --fs-2xs: 10px; /* tiny badges and tags */
+  --fs-xs: 11px; /* section labels, hints, meta text */
+  --fs-sm: 12px; /* secondary text, small controls */
+  --fs-base: 13px; /* default body and code text */
+  --fs-md: 14px; /* editor code, panel titles */
+  --fs-lg: 16px; /* headings, icons */
+  --fs-xl: 18px; /* large headings, big values */
+  --fs-2xl: 22px; /* animation display values */
+  --fs-3xl: 26px; /* animation hero value */
 }
 
 * {
@@ -38,7 +49,7 @@ body,
 body {
   background: var(--bg);
   color: var(--text);
-  font: 13px/1.45 var(--sans);
+  font: var(--fs-base)/1.45 var(--sans);
 }
 
 button,

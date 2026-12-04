@@ -47,12 +47,12 @@ body {
   background: rgba(0, 0, 0, 0.15);
 }
 .anim-title {
-  font-size: 16px;
+  font-size: var(--fs-lg);
   font-weight: 600;
 }
 .anim-sub {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--fs-base);
 }
 .anim-right {
   display: flex;
@@ -61,14 +61,14 @@ body {
 }
 .anim-step {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--fs-base);
 }
 .anim-step b {
   color: var(--text);
 }
 .anim-closed {
   color: var(--bad);
-  font-size: 12px;
+  font-size: var(--fs-sm);
 }
 
 .anim-code {
@@ -76,7 +76,7 @@ body {
   gap: 14px;
   align-items: center;
   padding: 8px 22px;
-  font: 14px var(--mono);
+  font: var(--fs-md) var(--mono);
   background: rgba(76, 141, 246, 0.1);
   border-bottom: 1px solid var(--border);
   white-space: pre;
@@ -110,7 +110,7 @@ body {
   padding: 6px 16px;
   border-radius: 999px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--fs-md);
   border: 1px solid;
 }
 .tone-info {
@@ -142,7 +142,7 @@ body {
   gap: 8px;
 }
 .arr-label {
-  font: 600 13px var(--mono);
+  font: 600 var(--fs-base) var(--mono);
   color: var(--v-name);
   align-self: flex-start;
 }
@@ -168,17 +168,17 @@ body {
   transform: translateY(-50%);
   text-align: center;
   color: var(--muted);
-  font: 600 18px var(--mono);
+  font: 600 var(--fs-xl) var(--mono);
   pointer-events: none;
 }
 .link-tail {
   width: 50px;
-  font-size: 13px;
+  font-size: var(--fs-base);
   color: var(--faint);
 }
 .link-tail.cycle {
   color: #fdd663;
-  font-size: 15px;
+  font-size: var(--fs-lg);
 }
 .cell {
   width: 68px;
@@ -186,7 +186,7 @@ body {
   display: grid;
   place-items: center;
   border-radius: 12px;
-  font: 600 26px var(--mono);
+  font: 600 var(--fs-3xl) var(--mono);
   color: #e8eaed;
   background: #2a2c33;
   border: 2px solid #41444d;
@@ -199,13 +199,13 @@ body {
 }
 /* Longer values, like true and false, use a smaller font so they fit in the box. */
 .cell.len-4 {
-  font-size: 19px;
+  font-size: var(--fs-xl);
 }
 .cell.len-5 {
-  font-size: 16px;
+  font-size: var(--fs-lg);
 }
 .cell.len-6 {
-  font-size: 13px;
+  font-size: var(--fs-base);
 }
 .cell-active {
   border-color: var(--accent);
@@ -247,7 +247,7 @@ body {
 .idx {
   width: 68px;
   text-align: center;
-  font: 12px var(--mono);
+  font: var(--fs-sm) var(--mono);
   color: var(--faint);
 }
 
@@ -275,7 +275,7 @@ body {
   margin-top: 2px;
   padding: 1px 9px;
   border-radius: 10px;
-  font: 700 12px var(--mono);
+  font: 700 var(--fs-sm) var(--mono);
   color: #15161a;
   background: var(--pc);
   white-space: nowrap;
@@ -315,7 +315,7 @@ body {
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
-  font: 14px var(--mono);
+  font: var(--fs-md) var(--mono);
 }
 .chip-k {
   color: var(--v-name);
@@ -329,7 +329,7 @@ body {
 .returned {
   padding: 10px 26px;
   border-radius: 12px;
-  font: 600 22px var(--mono);
+  font: 600 var(--fs-2xl) var(--mono);
   background: rgba(129, 201, 149, 0.12);
   border: 1px solid rgba(129, 201, 149, 0.5);
 }
@@ -342,7 +342,7 @@ body {
   margin: 0;
   padding: 12px 40px 16px;
   text-align: center;
-  font-size: 18px;
+  font-size: var(--fs-xl);
   line-height: 1.45;
   min-height: 3.4em;
 }
@@ -364,7 +364,7 @@ body {
   background: var(--panel-2);
   color: var(--text);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--fs-base);
 }
 .anim-controls button:hover {
   border-color: var(--accent);
@@ -410,12 +410,12 @@ body {
   border-radius: 8px;
 }
 .arr.compact .cell {
-  font-size: 15px;
+  font-size: var(--fs-lg);
 }
 .arr.compact .cell.len-4,
 .arr.compact .cell.len-5,
 .arr.compact .cell.len-6 {
-  font-size: 10px;
+  font-size: var(--fs-2xs);
 }
 .arr.compact .arr-body {
   padding-top: 24px;
@@ -436,7 +436,7 @@ body {
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--fs-base);
   cursor: pointer;
 }
 .view-tab:hover {
@@ -459,7 +459,7 @@ body {
   padding: 0 84px;
 }
 .rain-total {
-  font: 13px var(--mono);
+  font: var(--fs-base) var(--mono);
   color: var(--muted);
 }
 .rain-total b {
@@ -480,18 +480,18 @@ body {
   stroke-width: 1;
 }
 .rain-bar-label {
-  font: 600 13px var(--mono);
+  font: 600 var(--fs-base) var(--mono);
   fill: var(--text);
 }
 .rain-index {
-  font: 11.5px var(--mono);
+  font: var(--fs-sm) var(--mono);
   fill: var(--faint);
 }
 .rain-water.hot {
   filter: drop-shadow(0 0 6px rgba(138, 180, 248, 0.75));
 }
 .rain-water-label {
-  font: 600 12px var(--mono);
+  font: 600 var(--fs-sm) var(--mono);
   fill: #e8f1ff;
 }
 .rain-level {
@@ -500,7 +500,7 @@ body {
 }
 .rain-level-label,
 .rain-ptr {
-  font: 600 11.5px var(--mono);
+  font: 600 var(--fs-sm) var(--mono);
 }
 .rain-drop {
   stroke: rgba(170, 200, 255, 0.55);
@@ -571,16 +571,16 @@ body {
 }
 .gnode text {
   fill: #e8eaed;
-  font: 600 15px var(--mono);
+  font: 600 var(--fs-lg) var(--mono);
   text-anchor: middle;
   dominant-baseline: central;
 }
 .gnode text.small {
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .gnode text.gnote {
   fill: var(--faint);
-  font: 11px var(--mono);
+  font: var(--fs-xs) var(--mono);
 }
 .gnode-active circle {
   stroke: var(--accent);
@@ -663,7 +663,7 @@ body {
 }
 .gtag text {
   fill: #15161a;
-  font: 700 12px var(--mono);
+  font: 700 var(--fs-sm) var(--mono);
   text-anchor: middle;
   dominant-baseline: central;
 }
@@ -684,7 +684,7 @@ body {
   height: 16px;
   line-height: 16px;
   text-align: center;
-  font: 11px var(--mono);
+  font: var(--fs-xs) var(--mono);
   color: var(--faint);
 }
 .grid-idx.row {
@@ -697,7 +697,7 @@ body {
   display: grid;
   place-items: center;
   border-radius: 8px;
-  font: 600 16px var(--mono);
+  font: 600 var(--fs-lg) var(--mono);
   color: #e8eaed;
   background: #2a2c33;
   border: 2px solid #41444d;
@@ -708,7 +708,7 @@ body {
     opacity 0.3s;
 }
 .gcell.long {
-  font-size: 11px;
+  font-size: var(--fs-xs);
 }
 .gtag-cell {
   position: absolute;
@@ -724,7 +724,7 @@ body {
   transform: translateX(-50%);
   padding: 0 6px;
   border-radius: 7px;
-  font: 700 10px/14px var(--mono);
+  font: 700 var(--fs-2xs)/14px var(--mono);
   color: #15161a;
   background: var(--pc);
   white-space: nowrap;
