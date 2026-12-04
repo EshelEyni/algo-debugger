@@ -33,6 +33,13 @@
   --fs-xl: 20px; /* large headings, big values */
   --fs-2xl: 24px; /* animation display values */
   --fs-3xl: 28px; /* animation hero value */
+
+  /* ── Icon sizes (follow the font sizes) ── */
+  --icon-xs: var(--fs-2xs); /* breadcrumb chevron */
+  --icon-sm: var(--fs-sm); /* problem status marks */
+  --icon-md: var(--fs-md); /* small icon buttons */
+  --icon-lg: var(--fs-lg); /* default icon */
+  --icon-xl: calc(var(--fs-xl) + 2px); /* activity bar */
 }
 
 * {
@@ -61,6 +68,17 @@ input {
 
 code {
   font-family: var(--mono);
+}
+
+/* Icons from icons.tsx. Context rules such as `.pnav-btn svg` override these. */
+.icon {
+  flex: none;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
+}
+.icon-xl {
+  width: var(--icon-xl);
+  height: var(--icon-xl);
 }
 
 /* ── Values (Chrome DevTools style) ── */

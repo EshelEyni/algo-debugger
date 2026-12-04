@@ -791,8 +791,8 @@ body.resizing-y * {
   background: rgba(255, 255, 255, 0.08);
 }
 .pp-back svg {
-  width: 18px;
-  height: 18px;
+  width: var(--icon-lg);
+  height: var(--icon-lg);
 }
 .pp-tags {
   display: flex;
