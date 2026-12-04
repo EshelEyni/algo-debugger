@@ -64,6 +64,11 @@ export interface SolutionSource {
   watch: string[];
   /** Expressions for the Iterations table columns. Real JS, evaluated against Step.vars. */
   iterationColumns: string[];
+  /**
+   * For in-place problems (the function returns nothing, like Reorder List): the parameter that holds the
+   * answer. Its value after the call is checked against `expected` and shown as the result.
+   */
+  output?: string;
   /** Test inputs. `args` are passed to the function in order. The run's return value must equal `expected`. */
   cases: { name: string; args: Value[]; expected: Value }[];
   /** Draws the animation for one step from the real values. */
@@ -208,4 +213,11 @@ export interface ArrayVisual {
    * Set it for short arrays that come in groups, like the 9 rows of a Sudoku board.
    */
   compact?: boolean;
+  /**
+   * Draw it as a linked list: an arrow from each cell to the next, and "null" after the last one.
+   * Use `ids` from objectId(node), so a node keeps its id when the list is rewired.
+   */
+  linked?: boolean;
+  /** For a linked list with a cycle: the index the last node points back to. Drawn as "↺ index" instead of "null". */
+  cycleTo?: number;
 }

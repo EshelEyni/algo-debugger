@@ -1,5 +1,6 @@
 import type { ArrayVisual, CellState, PointerColor, StepContext, Value, Visual } from '../types/trace';
-import { formatValue } from '../engine/format';
+import { formatValue, listNodes } from '../engine/format';
+import { objectId } from '../engine/tracer';
 
 /*
  * Small helpers for visualize(). They only draw values. They never compute an answer.
@@ -81,6 +82,57 @@ export function searchRange(a: ArrayVisual, l: number | undefined, r: number | u
     lift(a, m);
   }
   return a;
+}
+
+/** A linked list drawn as cells with arrows, plus a way to point at its nodes. */
+export interface DrawnList {
+  a: ArrayVisual;
+  nodes: Record<string, Value>[];
+  /** The index of a node in this list: null → the "null" spot after the last node, unknown → undefined. */
+  at: (node: Value | undefined) => number | undefined;
+  /** Puts a pointer on a node (or on "null"). Does nothing if the node is not in this list. */
+  point: (name: string, node: Value | undefined, color: PointerColor) => DrawnList;
+  /** Colors a node's cell. Does nothing if the node is not in this list. */
+  paint: (node: Value | undefined, state: CellState) => DrawnList;
+}
+
+/**
+ * Draws the list that starts at `head`: one cell per node, arrows between them, and "null" at the end
+ * (or "↺ i" for a cycle). Cell ids are the node ids, so a node keeps its place in the animation when
+ * the list is rewired.
+ */
+export function linkedList(id: string, head: Value | undefined, label = id): DrawnList {
+  const { nodes, cycleTo } = head === undefined ? { nodes: [] as Record<string, Value>[], cycleTo: undefined } : listNodes(head);
+  const a: ArrayVisual = {
+    id,
+    label,
+    values: nodes.map((n) => n.val),
+    ids: nodes.map((n, i) => objectId(n) ?? `${id}-${i}`),
+    linked: true,
+  };
+  if (cycleTo !== undefined) a.cycleTo = cycleTo;
+  // Nodes with a key (LRU Cache) show the value in the cell and the key under it.
+  if (nodes.some((n) => 'key' in n)) a.indexLabels = nodes.map((n) => `key ${formatValue(n.key)}`);
+  const indexOf = (node: Value | undefined) => {
+    if (node === null) return nodes.length;
+    const k = nodes.indexOf(node as Record<string, Value>);
+    return k >= 0 ? k : undefined;
+  };
+  const drawn: DrawnList = {
+    a,
+    nodes,
+    at: indexOf,
+    point: (name, node, color) => {
+      pointer(a, name, indexOf(node), color);
+      return drawn;
+    },
+    paint: (node, state) => {
+      const k = indexOf(node);
+      if (k !== undefined) mark(a, [[k, state]]);
+      return drawn;
+    },
+  };
+  return drawn;
 }
 
 export const LETTERS ='abcdefghijklmnopqrstuvwxyz'.split('');

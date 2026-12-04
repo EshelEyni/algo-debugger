@@ -67,6 +67,10 @@ code {
 .v-type {
   color: #4ec9b0;
 }
+/* A linked list node, shown as its chain: 1 → 2 → 3 → null */
+.v-list {
+  color: var(--v-num);
+}
 .v-punct {
   color: var(--muted);
 }

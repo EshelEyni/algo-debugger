@@ -104,7 +104,7 @@ export function ConsolePanel({
         {finished && (
           <>
             <div className="log-return">
-              ← returned <ValueView value={step.returned!} />
+              ← {problem.output ? `${problem.output} is now` : 'returned'} <ValueView value={step.returned!} />
             </div>
             <div className={cls('log-verdict', passed ? 'pass' : 'fail')}>
               {passed ? '✓' : '✗'} Expected {formatValue(testCase.expected)}

@@ -11,6 +11,11 @@ const SIZES = {
   compact: { cell: 34, gap: 3, lift: -18 },
 };
 
+/** Linked lists need room for the arrow between two nodes. */
+const LINK_GAP = 34;
+/** Room after the last node for "null" or "↺ 2". */
+const TAIL = 50;
+
 const POINTER_COLORS: PointerColor[] = ['blue', 'purple', 'orange', 'green', 'pink'];
 
 const spring = { type: 'spring', stiffness: 300, damping: 26 } as const;
@@ -23,7 +28,10 @@ const spring = { type: 'spring', stiffness: 300, damping: 26 } as const;
 export function ArrayView({ arr }: { arr: ArrayVisual }) {
   const n = arr.values.length;
   const compact = arr.compact ?? n >= COMPACT_FROM;
-  const { cell: CELL, gap: GAP, lift } = compact ? SIZES.compact : SIZES.normal;
+  const size = compact ? SIZES.compact : SIZES.normal;
+  const { cell: CELL, lift } = size;
+  const linked = arr.linked === true;
+  const GAP = linked ? LINK_GAP : size.gap;
   const PITCH = CELL + GAP;
   const ids = arr.ids ?? arr.values.map((_, i) => i);
   const states = new Map((arr.cells ?? []).map((c) => [c.index, c.state]));
@@ -44,7 +52,10 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
   const hasBefore = pointers.some((p) => p.index < 0);
   const hasAfter = pointers.some((p) => p.index >= n);
   const offset = hasBefore ? PITCH : 0;
-  const width = Math.max(n, 1) * PITCH - GAP + offset + (hasAfter ? PITCH : 0);
+  // A linked list ends with an arrow and "null" (or "↺ 2"). A pointer at index n points at that null.
+  const width = Math.max(n, 1) * PITCH - GAP + offset + (linked && n > 0 ? GAP + TAIL : hasAfter ? PITCH : 0);
+  const tail = arr.cycleTo === undefined ? 'null' : `↺ ${arr.cycleTo}`;
+  const gapStyle = linked ? { gap: GAP } : undefined;
 
   return (
     <div className={compact ? 'arr compact' : 'arr'}>
@@ -55,7 +66,7 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
             empty
           </div>
         ) : (
-          <div className="arr-cells" style={{ marginLeft: offset }}>
+          <div className="arr-cells" style={{ marginLeft: offset, ...gapStyle }}>
             {arr.values.map((v, i) => {
               const text = formatValue(v);
               // 1 to 3 characters use the full size. Longer text gets a smaller font class.
@@ -75,12 +86,22 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
                   >
                     {text}
                   </motion.div>
+                  {linked && (
+                    <span className="link-arrow" style={{ left: CELL, width: GAP }}>
+                      →
+                    </span>
+                  )}
+                  {linked && i === n - 1 && (
+                    <span className={arr.cycleTo === undefined ? 'link-tail' : 'link-tail cycle'} style={{ left: CELL + GAP }}>
+                      {tail}
+                    </span>
+                  )}
                 </motion.div>
               );
             })}
           </div>
         )}
-        <div className="arr-indexes" style={{ marginLeft: offset }}>
+        <div className="arr-indexes" style={{ marginLeft: offset, ...gapStyle }}>
           {arr.values.map((_, i) => (
             <div key={i} className="idx">
               {arr.indexLabels?.[i] ?? i}

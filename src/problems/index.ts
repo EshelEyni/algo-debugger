@@ -33,6 +33,17 @@ import { findMinimumInRotatedSortedArray } from './find-minimum-in-rotated-sorte
 import { searchInRotatedSortedArray } from './search-in-rotated-sorted-array';
 import { timeBasedKeyValueStore } from './time-based-key-value-store';
 import { medianOfTwoSortedArrays } from './median-of-two-sorted-arrays';
+import { reverseLinkedList } from './reverse-linked-list';
+import { mergeTwoSortedLists } from './merge-two-sorted-lists';
+import { linkedListCycle } from './linked-list-cycle';
+import { reorderList } from './reorder-list';
+import { removeNthNodeFromEndOfList } from './remove-nth-node-from-end-of-list';
+import { copyListWithRandomPointer } from './copy-list-with-random-pointer';
+import { addTwoNumbers } from './add-two-numbers';
+import { findTheDuplicateNumber } from './find-the-duplicate-number';
+import { lruCache } from './lru-cache';
+import { mergeKSortedLists } from './merge-k-sorted-lists';
+import { reverseNodesInKGroup } from './reverse-nodes-in-k-group';
 
 /**
  * All problems in the app, in NeetCode 150 order.
@@ -73,6 +84,17 @@ export const problems: Problem[] = [
   searchInRotatedSortedArray,
   timeBasedKeyValueStore,
   medianOfTwoSortedArrays,
+  reverseLinkedList,
+  mergeTwoSortedLists,
+  linkedListCycle,
+  reorderList,
+  removeNthNodeFromEndOfList,
+  copyListWithRandomPointer,
+  addTwoNumbers,
+  findTheDuplicateNumber,
+  lruCache,
+  mergeKSortedLists,
+  reverseNodesInKGroup,
 ];
 
 export function getProblem(id: string): Problem | undefined {

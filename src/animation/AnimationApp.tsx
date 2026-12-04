@@ -159,7 +159,7 @@ export function AnimationApp() {
             animate={{ opacity: 1, scale: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 18 }}
           >
-            <span>return</span> <ValueView value={step.returned!} />
+            <span>{problem.output ?? 'return'}</span> <ValueView value={step.returned!} />
           </motion.div>
         )}
       </main>

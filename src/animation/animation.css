@@ -156,8 +156,29 @@ body {
   gap: 14px;
 }
 .cell-slot {
+  position: relative;
   width: 68px;
   height: 68px;
+}
+/* Linked lists: the arrow to the next node, and "null" (or "↺ 2" for a cycle) after the last node. */
+.link-arrow,
+.link-tail {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: center;
+  color: var(--muted);
+  font: 600 18px var(--mono);
+  pointer-events: none;
+}
+.link-tail {
+  width: 50px;
+  font-size: 13px;
+  color: var(--faint);
+}
+.link-tail.cycle {
+  color: #fdd663;
+  font-size: 15px;
 }
 .cell {
   width: 68px;

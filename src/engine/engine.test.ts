@@ -3,7 +3,7 @@ import { evalExpr, syntaxError } from './evaluate';
 import { executedLines, iterationRows, nextBreakpointStep } from './player';
 import { tokenizeJs } from './js-tokens';
 import { formatValue, sameValue } from './format';
-import { instrument, trace, MAX_STEPS } from './tracer';
+import { instrument, objectId, trace, MAX_STEPS } from './tracer';
 import { defineProblem, describeChanges, occurrenceIds } from './runner';
 import { validateAll, validateProblem } from './validate';
 import { problems } from '../problems';
@@ -14,6 +14,10 @@ import { groupAnagrams } from '../problems/group-anagrams';
 import { productOfArrayExceptSelf } from '../problems/product-of-array-except-self';
 import { validSudoku } from '../problems/valid-sudoku';
 import { encodeAndDecodeStrings } from '../problems/encode-and-decode-strings';
+import { reverseLinkedList } from '../problems/reverse-linked-list';
+import { reorderList } from '../problems/reorder-list';
+import { copyListWithRandomPointer } from '../problems/copy-list-with-random-pointer';
+import { list, randomList, toArray } from '../problems/linked';
 import { solutionFile, viewOf, type Problem, type SolutionSource } from '../types/trace';
 import { solutionKey } from '../debugger/progress';
 import { LIMITS, fitColumns, resizePanel } from '../debugger/layout';
@@ -236,7 +240,8 @@ describe('catalog', () => {
     expect(statusOf(byTitle('Contains Duplicate'), new Set(['contains-duplicate']))).toBe('studied');
     expect(statusOf(byTitle('Two Sum'), new Set())).toBe('ready');
     expect(statusOf(byTitle('Group Anagrams'), new Set())).toBe('ready');
-    expect(statusOf(byTitle('Reverse Linked List'), new Set())).toBe('missing');
+    expect(statusOf(byTitle('Reverse Linked List'), new Set())).toBe('ready');
+    expect(statusOf(byTitle('Invert Binary Tree'), new Set())).toBe('missing');
   });
 
   it('every problem file matches its roadmap entry: id, category and difficulty', () => {
@@ -432,5 +437,50 @@ describe('solutions', () => {
     const [encode, decode] = encodeAndDecodeStrings.solutions;
     expect(encode.cases[2].steps.at(-1)!.returned).toBe('3#a#b2#12');
     expect(decode.cases[2].steps.at(-1)!.returned).toEqual(['a#b', '12']);
+  });
+
+  it('linked lists: printed with arrows, cycles and random pointers are safe', () => {
+    expect(formatValue(list([1, 2, 3]))).toBe('1 → 2 → 3 → null');
+    expect(formatValue(list([]))).toBe('null');
+    expect(formatValue(list([1, 2, 3], 1))).toContain('↺');
+    expect(sameValue(list([1, 2, 3], 1), list([1, 2, 3], 1))).toBe(true);
+    expect(sameValue(list([1, 2, 3], 1), list([1, 2, 3], 0))).toBe(false);
+    expect(sameValue(randomList([[1, null], [2, 0]]), randomList([[1, null], [2, 1]]))).toBe(false);
+    expect(describeChanges({ curr: list([1, 2]) }, { curr: list([2]) })).toEqual(['curr = 2 → null']);
+  });
+
+  it('reverse-linked-list: a node keeps its id, and variables share one copy per step', () => {
+    const [, iterative] = reverseLinkedList.solutions;
+    const steps = iterative.cases[0].steps;
+    expect(toArray(steps.at(-1)!.returned!)).toEqual([3, 2, 1, 0]);
+    const first = steps[0].vars.head as Record<string, unknown>;
+    const last = steps.at(-1)!.vars;
+    // Node 0 is the same node at the start and at the end (now the tail).
+    const tail = (steps.at(-1)!.returned as Record<string, unknown>);
+    let t = tail;
+    while (t.next !== null) t = t.next as Record<string, unknown>;
+    expect(objectId(t)).toBe(objectId(first));
+    // head and prev point into the same copy, so following prev reaches the very object head is.
+    expect(last.head).toBeDefined();
+    let n = last.prev as Record<string, unknown>;
+    while (n.next !== null) n = n.next as Record<string, unknown>;
+    expect(n).toBe(last.head);
+  });
+
+  it('reorder-list: in place, so the answer is head after the call', () => {
+    for (const s of reorderList.solutions) {
+      expect(s.output).toBe('head');
+      expect(toArray(s.cases[1].steps.at(-1)!.returned!)).toEqual([2, 10, 4, 8, 6]);
+      expect(s.cases[1].steps.at(-1)!.note).toContain('head is now 2 → 10');
+    }
+  });
+
+  it('copy-list-with-random-pointer: the copy has new nodes with the same structure', () => {
+    for (const s of copyListWithRandomPointer.solutions) {
+      const steps = s.cases[0].steps;
+      const copy = steps.at(-1)!.returned!;
+      expect(sameValue(copy, randomList([[3, null], [7, 3], [4, 0], [5, 1]]))).toBe(true);
+      expect(objectId(copy)).not.toBe(objectId(steps.at(-1)!.vars.head));
+    }
   });
 });

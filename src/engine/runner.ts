@@ -1,6 +1,6 @@
 import type { Problem, Solution, SolutionSource, Step, StepContext, TestCase, Value, Visual } from '../types/trace';
-import { instrument, trace, type Instrumented, type RawStep } from './tracer';
-import { formatValue, sameValue } from './format';
+import { instrument, objectId, trace, type Instrumented, type RawStep } from './tracer';
+import { formatValue, isListNode, sameValue } from './format';
 
 /**
  * Turns a problem file into the Problem the debugger shows.
@@ -37,6 +37,8 @@ export function runSolution(src: SolutionSource): Solution {
 function runCase(src: SolutionSource, inst: Instrumented, c: SolutionSource['cases'][number]): TestCase {
   const result = trace(inst, c.args);
   const raw = result.steps;
+  // In-place problems: the answer is a parameter's final value, not the return value.
+  if (src.output && !result.error && raw.length) result.returned = raw[raw.length - 1].vars[src.output];
   const input: Record<string, Value> = {};
   inst.params.forEach((name, i) => (input[name] = c.args[i]));
   const errors: string[] = result.error ? [result.error] : [];
@@ -141,7 +143,18 @@ export function describeChanges(
       for (const k of a.keys()) if (!b.has(k)) out.push(`${name}: deleted ${short(k)}`);
       continue;
     }
-    out.push(`${name}: ${short(a)} → ${short(b)}`);
+    if (isListNode(a) && isListNode(b) && objectId(a) !== undefined && objectId(a) === objectId(b)) {
+      // Still the same node, but some link in the list changed. Report only the node whose own link
+      // or value changed: after curr.next = prev, say curr.next, not every list that shares the node.
+      const na = a as Record<string, Value>;
+      const nb = b as Record<string, Value>;
+      if (objectId(na.next) !== objectId(nb.next)) out.push(`${name}.next = ${short(nb.next)}`);
+      if (!sameValue(na.val, nb.val)) out.push(`${name}.val: ${short(na.val)} → ${short(nb.val)}`);
+      continue;
+    }
+    // Lists already print with arrows (1 → 2 → null), so show only the new value.
+    if (isListNode(a) || isListNode(b)) out.push(`${name} = ${short(b)}`);
+    else out.push(`${name}: ${short(a)} → ${short(b)}`);
   }
   return out;
 }
@@ -170,6 +183,7 @@ function autoNote(
       return `Call ${inst.functionName}(${describeInput(inst.params, inst.params.map((p) => s.vars[p]))}).`;
     case 'end':
       if (error) return `The run stopped with an error. ${error}`;
+      if (src.output) return `${inst.functionName} is done. ${src.output} is now ${short(returned)}.`;
       return `${inst.functionName} returns ${short(returned)}.`;
     case 'test':
       return `Check ${site?.text}: ${s.cond}.`;

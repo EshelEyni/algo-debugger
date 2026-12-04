@@ -224,12 +224,60 @@ type Getters = Record<string, () => unknown>;
 
 class StepLimit extends Error {}
 
-/** Deep copy of a value, so later changes don't reach older steps. Functions become a short label. */
-export function snapshot(v: unknown): Value {
+/*
+ * Object ids. Every step stores copies, so the same linked list node is a different object in each step.
+ * To keep track of it, each live object gets a number the first time it is copied, and every copy of it
+ * gets the same number. objectId(copy) returns it. The animation uses it as the node's id, so a node
+ * keeps its place (and slides) when the list is rewired.
+ */
+const liveIds = new WeakMap<object, number>();
+const copyIds = new WeakMap<object, number>();
+let nextId = 1;
+
+/** The id of the live object this value is a copy of. Same object in two steps → same id. */
+export function objectId(v: unknown): number | undefined {
+  return v !== null && typeof v === 'object' ? copyIds.get(v) : undefined;
+}
+
+/** Walks a value and its copy side by side, and gives each copy the id of its original. */
+function tagCopies(orig: unknown, copy: unknown, seen: Set<object>) {
+  if (orig === null || typeof orig !== 'object' || copy === null || typeof copy !== 'object') return;
+  if (seen.has(orig)) return;
+  seen.add(orig);
+  let id = liveIds.get(orig);
+  if (id === undefined) {
+    id = nextId++;
+    liveIds.set(orig, id);
+  }
+  copyIds.set(copy, id);
+  if (orig instanceof Map && copy instanceof Map) {
+    const b = [...copy];
+    [...orig].forEach(([k, x], i) => {
+      tagCopies(k, b[i]?.[0], seen);
+      tagCopies(x, b[i]?.[1], seen);
+    });
+  } else if (orig instanceof Set && copy instanceof Set) {
+    const b = [...copy];
+    [...orig].forEach((x, i) => tagCopies(x, b[i], seen));
+  } else {
+    for (const k of Object.keys(orig)) tagCopies((orig as Record<string, unknown>)[k], (copy as Record<string, unknown>)[k], seen);
+  }
+}
+
+/** A value that structuredClone can copy: functions, symbols and bigints become short labels. */
+function cloneable(v: unknown): unknown {
   if (typeof v === 'function') return `ƒ ${v.name || 'anonymous'}`;
   if (typeof v === 'symbol' || typeof v === 'bigint') return String(v);
+  return v;
+}
+
+/** Deep copy of a value, so later changes don't reach older steps. Functions become a short label. */
+export function snapshot(v: unknown): Value {
+  const raw = cloneable(v);
   try {
-    return structuredClone(v) as Value;
+    const copy = structuredClone(raw) as Value;
+    tagCopies(raw, copy, new Set());
+    return copy;
   } catch {
     return String(v);
   }
@@ -244,15 +292,25 @@ class Recorder {
   private final: Getters = {};
 
   private read(g: Getters): Record<string, Value> {
-    const out: Record<string, Value> = {};
+    const raw: Record<string, unknown> = {};
     for (const [name, get] of Object.entries(g)) {
       try {
-        out[name] = snapshot(get());
+        raw[name] = cloneable(get());
       } catch {
         // Not declared yet (let/const before its line). It is not in scope.
       }
     }
-    return out;
+    // Copy all variables in one go, so two variables that point to the same object (head and curr)
+    // still point to the same copy.
+    try {
+      const copy = structuredClone(raw) as Record<string, Value>;
+      tagCopies(raw, copy, new Set());
+      return copy;
+    } catch {
+      const out: Record<string, Value> = {};
+      for (const [name, v] of Object.entries(raw)) out[name] = snapshot(v);
+      return out;
+    }
   }
 
   private loopInfo() {

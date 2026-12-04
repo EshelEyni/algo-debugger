@@ -248,13 +248,13 @@ function VarRow({
   );
 }
 
-function ScopeSection({ step, prevStep, stepIndex }: { step: Step; prevStep?: Step; stepIndex: number }) {
+function ScopeSection({ step, prevStep, stepIndex, output }: { step: Step; prevStep?: Step; stepIndex: number; output?: string }) {
   const entries = Object.entries(step.vars);
   return (
     <Section title="Scope">
       <div className="scope-label">Local</div>
       {step.returned !== undefined && (
-        <VarRow name="Return value" value={step.returned} prev={undefined} depth={0} flashKey={stepIndex} nameClass="var-name ret" />
+        <VarRow name={output ? `Result (${output})` : 'Return value'} value={step.returned} prev={undefined} depth={0} flashKey={stepIndex} nameClass="var-name ret" />
       )}
       {entries.map(([name, v]) => (
         <VarRow
@@ -325,7 +325,7 @@ export function Sidebar(props: {
         onToggle={props.onToggleBreakpoint}
         onClear={props.onClearBreakpoints}
       />
-      <ScopeSection step={step} prevStep={props.prevStep} stepIndex={props.stepIndex} />
+      <ScopeSection step={step} prevStep={props.prevStep} stepIndex={props.stepIndex} output={props.problem.output} />
       <CallStackSection
         frames={step.callStack ?? [problem.functionName]}
         file={solutionFile(problem)}
