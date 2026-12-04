@@ -104,6 +104,27 @@ function validateSolution(p: Solution, prefix: string, rawErr: Report, rawWarn: 
       }
 
       const arrayIds = new Set<string>();
+      for (const g of s.visual.grids ?? []) {
+        const w = `${at}, grid "${g.id}"`;
+        if (arrayIds.has(g.id)) err(w, 'Two visuals in one step share this id.');
+        arrayIds.add(g.id);
+        const inside = (r: number, c: number) => Number.isInteger(r) && Number.isInteger(c) && r >= 0 && r < g.rows.length && c >= 0 && c < (g.rows[r]?.length ?? 0);
+        for (const x of [...(g.cells ?? []), ...(g.lifted ?? [])]) if (!inside(x.r, x.c)) err(w, `cell (${x.r}, ${x.c}) is outside the grid.`);
+        for (const pt of g.pointers ?? []) if (!inside(pt.r, pt.c)) err(w, `pointer "${pt.name}" is at (${pt.r}, ${pt.c}), outside the grid.`);
+      }
+      for (const g of s.visual.graphs ?? []) {
+        const w = `${at}, graph "${g.id}"`;
+        if (arrayIds.has(g.id)) err(w, 'Two visuals in one step share this id.');
+        arrayIds.add(g.id);
+        const ids = new Set(g.nodes.map((nd) => String(nd.id)));
+        if (ids.size !== g.nodes.length) err(w, 'node ids must be unique.');
+        for (const e of g.edges) {
+          if (!ids.has(String(e.from)) || !ids.has(String(e.to))) err(w, `edge ${e.from} - ${e.to} uses a node that is not in nodes.`);
+        }
+        for (const pt of g.pointers ?? []) {
+          if (!ids.has(String(pt.node))) err(w, `pointer "${pt.name}" is on node ${pt.node}, which is not in nodes.`);
+        }
+      }
       for (const a of s.visual.arrays) {
         const w = `${at}, array "${a.id}"`;
         const n = a.values.length;

@@ -44,6 +44,19 @@ import { findTheDuplicateNumber } from './find-the-duplicate-number';
 import { lruCache } from './lru-cache';
 import { mergeKSortedLists } from './merge-k-sorted-lists';
 import { reverseNodesInKGroup } from './reverse-nodes-in-k-group';
+import { numberOfIslands } from './number-of-islands';
+import { maxAreaOfIsland } from './max-area-of-island';
+import { wallsAndGates } from './walls-and-gates';
+import { rottingOranges } from './rotting-oranges';
+import { pacificAtlanticWaterFlow } from './pacific-atlantic-water-flow';
+import { surroundedRegions } from './surrounded-regions';
+import { cloneGraph } from './clone-graph';
+import { courseSchedule } from './course-schedule';
+import { courseScheduleII } from './course-schedule-ii';
+import { graphValidTree } from './graph-valid-tree';
+import { numberOfConnectedComponentsInAnUndirectedGraph } from './number-of-connected-components-in-an-undirected-graph';
+import { redundantConnection } from './redundant-connection';
+import { wordLadder } from './word-ladder';
 
 /**
  * All problems in the app, in NeetCode 150 order.
@@ -95,6 +108,19 @@ export const problems: Problem[] = [
   lruCache,
   mergeKSortedLists,
   reverseNodesInKGroup,
+  numberOfIslands,
+  maxAreaOfIsland,
+  wallsAndGates,
+  rottingOranges,
+  pacificAtlanticWaterFlow,
+  surroundedRegions,
+  cloneGraph,
+  courseSchedule,
+  courseScheduleII,
+  graphValidTree,
+  numberOfConnectedComponentsInAnUndirectedGraph,
+  redundantConnection,
+  wordLadder,
 ];
 
 export function getProblem(id: string): Problem | undefined {

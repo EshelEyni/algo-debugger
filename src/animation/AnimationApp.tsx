@@ -5,12 +5,14 @@ import { openChannel, type Channel, type Command, type StateMessage } from '../e
 import { tokenizeJs } from '../engine/js-tokens';
 import { ValueView } from '../shared/ValueView';
 import { ArrayView } from './ArrayView';
+import { GraphView } from './GraphView';
+import { GridView } from './GridView';
 import { SCENE_NAMES, SceneView } from './scenes/SceneView';
 import { solutionFile, viewOf } from '../types/trace';
 
 type Status = 'waiting' | 'live' | 'closed';
 
-/** Which view the stage shows: the main one (the arrays) or the problem's extra animation (Visual.scene). */
+/** Which view the stage shows: the main one (arrays, grids, graphs) or the problem's extra animation (Visual.scene). */
 type View = 'main' | 'scene';
 
 /** localStorage key for the chosen view tab. */
@@ -190,6 +192,10 @@ export function AnimationApp() {
           step.visual.scene && <SceneView scene={step.visual.scene} />
         ) : (
           <>
+            {step.visual.graphs?.map((g) => <GraphView key={g.id} g={g} />)}
+
+            {step.visual.grids?.map((g) => <GridView key={g.id} g={g} />)}
+
             {step.visual.arrays.map((a) => (
               <ArrayView key={a.id} arr={a} />
             ))}

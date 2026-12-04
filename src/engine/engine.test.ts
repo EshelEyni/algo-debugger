@@ -18,6 +18,10 @@ import { reverseLinkedList } from '../problems/reverse-linked-list';
 import { reorderList } from '../problems/reorder-list';
 import { copyListWithRandomPointer } from '../problems/copy-list-with-random-pointer';
 import { list, randomList, toArray } from '../problems/linked';
+import { adjGraph } from '../problems/graphs';
+import { cloneGraph } from '../problems/clone-graph';
+import { wallsAndGates } from '../problems/walls-and-gates';
+import { courseScheduleII } from '../problems/course-schedule-ii';
 import { solutionFile, viewOf, type Problem, type SolutionSource } from '../types/trace';
 import { solutionKey } from '../debugger/progress';
 import { LIMITS, fitColumns, resizePanel } from '../debugger/layout';
@@ -481,6 +485,38 @@ describe('solutions', () => {
       const copy = steps.at(-1)!.returned!;
       expect(sameValue(copy, randomList([[3, null], [7, 3], [4, 0], [5, 1]]))).toBe(true);
       expect(objectId(copy)).not.toBe(objectId(steps.at(-1)!.vars.head));
+    }
+  });
+
+  it('graph nodes print as the node and its neighbors', () => {
+    expect(formatValue(adjGraph([[2, 3], [1], [1]]))).toBe('Node 1 (2, 3)');
+    expect(sameValue(adjGraph([[2], [1]]), adjGraph([[2], [1]]))).toBe(true);
+    expect(sameValue(adjGraph([[2], [1, 3], [2]]), adjGraph([[2], [1], []]))).toBe(false);
+  });
+
+  it('clone-graph: Map captions follow node keys across steps', () => {
+    const [, oneBfs] = cloneGraph.solutions;
+    const notes = oneBfs.cases[0].steps.map((s) => s.note);
+    expect(notes.some((n) => n.includes('copies: node 1 → Node 1 (2)'))).toBe(true);
+    expect(notes.some((n) => n.includes('deleted'))).toBe(false);
+  });
+
+  it('walls-and-gates: the grid after the call is the answer', () => {
+    for (const s of wallsAndGates.solutions) {
+      expect(s.output).toBe('grid');
+      expect(s.cases[1].steps.at(-1)!.returned).toEqual([[0, -1], [1, 2]]);
+    }
+  });
+
+  it('course-schedule-ii: every order puts each prerequisite first', () => {
+    for (const s of courseScheduleII.solutions) {
+      for (const c of s.cases) {
+        const order = c.steps.at(-1)!.returned as number[];
+        if (!order.length) continue;
+        const [n, pairs] = [c.steps[0].vars.numCourses as number, c.steps[0].vars.prerequisites as number[][]];
+        expect(order.length).toBe(n);
+        for (const [course, pre] of pairs) expect(order.indexOf(pre)).toBeLessThan(order.indexOf(course));
+      }
     }
   });
 });

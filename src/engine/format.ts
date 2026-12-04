@@ -30,6 +30,12 @@ export function isListNode(v: Value): boolean {
   return 'val' in v && 'next' in v && (next === null || (typeof next === 'object' && !Array.isArray(next)));
 }
 
+/** A graph node (Clone Graph): a plain object with `val` and a `neighbors` array. */
+export function isGraphNode(v: Value): boolean {
+  if (v === null || typeof v !== 'object' || Array.isArray(v) || v instanceof Set || v instanceof Map) return false;
+  return 'val' in v && Array.isArray((v as Record<string, Value>).neighbors);
+}
+
 /** The nodes of a list, following next. Stops at a repeated node; cycleTo is that node's index. */
 export function listNodes(head: Value): { nodes: Record<string, Value>[]; cycleTo?: number } {
   const nodes: Record<string, Value>[] = [];
@@ -63,6 +69,11 @@ export function formatValue(v: Value, seen: Set<object> = new Set()): string {
   if (v === undefined) return 'undefined';
   if (typeof v === 'object') {
     if (isListNode(v)) return formatList(v as Record<string, Value>);
+    // "Node 1 (2, 4)": the node and its neighbors' values. Neighbors link back, so the whole graph is not printed.
+    if (isGraphNode(v)) {
+      const n = v as Record<string, Value>;
+      return `Node ${formatValue(n.val)} (${(n.neighbors as Record<string, Value>[]).map((x) => formatValue(x?.val)).join(', ')})`;
+    }
     if (seen.has(v)) return '[Circular]';
     seen = new Set(seen).add(v);
   }

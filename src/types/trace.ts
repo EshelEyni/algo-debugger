@@ -174,6 +174,42 @@ export interface Visual {
    * The animation window then shows header tabs to switch between the arrays and this view. Most problems leave it out.
    */
   scene?: Scene;
+  /** Graphs (nodes and edges), drawn above the arrays. */
+  graphs?: GraphVisual[];
+  /** 2D grids, drawn above the arrays (and below the graphs). */
+  grids?: GridVisual[];
+}
+
+/** A 2D grid of cells with row and column numbers, e.g. the map in Number of Islands. */
+export interface GridVisual {
+  id: string;
+  label: string;
+  /** The cell values, row by row. Strings are shown without quotes. */
+  rows: Value[][];
+  /** Cell colors. Cells not listed use the default color. */
+  cells?: { r: number; c: number; state: CellState }[];
+  /** Cells that are bigger, e.g. the cell being explored now. */
+  lifted?: { r: number; c: number }[];
+  /** Named tags on cells, like an array's pointers. */
+  pointers?: { name: string; r: number; c: number; color?: PointerColor }[];
+}
+
+/**
+ * A graph: nodes on a circle, edges as lines (arrows when directed).
+ * Node and edge states use the same colors as array cells.
+ */
+export interface GraphVisual {
+  /** Stable id for this graph. */
+  id: string;
+  label: string;
+  /** The nodes, in circle order. A node keeps its place as long as the node list stays the same. */
+  nodes: { id: string | number; label: string; state?: CellState; note?: string }[];
+  /** Edges between node ids. An undirected edge is listed once. */
+  edges: { from: string | number; to: string | number; state?: CellState }[];
+  /** Draw arrows from `from` to `to`. */
+  directed?: boolean;
+  /** Named tags on nodes, like an array's pointers. */
+  pointers?: { name: string; node: string | number; color?: PointerColor }[];
 }
 
 /** An extra animation. Add a new kind here, and a view for it in src/animation/scenes/. */

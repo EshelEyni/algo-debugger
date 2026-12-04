@@ -552,3 +552,199 @@ body {
     display: none;
   }
 }
+
+/* ── Graphs ── */
+.graph {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.graph-svg {
+  overflow: visible;
+}
+.gnode circle {
+  fill: #2a2c33;
+  stroke: #41444d;
+  stroke-width: 2;
+  transition: fill 0.3s, stroke 0.3s, opacity 0.3s;
+}
+.gnode text {
+  fill: #e8eaed;
+  font: 600 15px var(--mono);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.gnode text.small {
+  font-size: 11px;
+}
+.gnode text.gnote {
+  fill: var(--faint);
+  font: 11px var(--mono);
+}
+.gnode-active circle {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.gnode-compare circle {
+  fill: #3d3520;
+  stroke: #fdd663;
+}
+.gnode-compare text {
+  fill: #fde293;
+}
+.gnode-match circle {
+  fill: #1e3a29;
+  stroke: #81c995;
+}
+.gnode-match text {
+  fill: #c4f1d2;
+}
+.gnode-mismatch circle {
+  fill: #3d2222;
+  stroke: #f28b82;
+}
+.gnode-mismatch text {
+  fill: #f6aea9;
+}
+.gnode-done {
+  opacity: 0.45;
+}
+.gnode-dim {
+  opacity: 0.22;
+}
+.gedge path {
+  fill: none;
+  stroke: #5f6368;
+  stroke-width: 2;
+  transition: stroke 0.3s, opacity 0.3s;
+}
+.gedge polygon {
+  fill: #5f6368;
+  transition: fill 0.3s;
+}
+.gedge-active path {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.gedge-active polygon {
+  fill: var(--accent);
+}
+.gedge-compare path {
+  stroke: #fdd663;
+  stroke-width: 3;
+}
+.gedge-compare polygon {
+  fill: #fdd663;
+}
+.gedge-match path {
+  stroke: #81c995;
+  stroke-width: 3;
+}
+.gedge-match polygon {
+  fill: #81c995;
+}
+.gedge-mismatch path {
+  stroke: #f28b82;
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+}
+.gedge-mismatch polygon {
+  fill: #f28b82;
+}
+.gedge-done {
+  opacity: 0.5;
+}
+.gedge-dim {
+  opacity: 0.18;
+}
+.gtag rect {
+  fill: var(--pc);
+}
+.gtag text {
+  fill: #15161a;
+  font: 700 12px var(--mono);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* ── Grids ── */
+.grid-vis {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.grid-body {
+  position: relative;
+  display: grid;
+  align-items: center;
+}
+.grid-idx {
+  height: 16px;
+  line-height: 16px;
+  text-align: center;
+  font: 11px var(--mono);
+  color: var(--faint);
+}
+.grid-idx.row {
+  text-align: right;
+  padding-right: 4px;
+}
+.gcell {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  font: 600 16px var(--mono);
+  color: #e8eaed;
+  background: #2a2c33;
+  border: 2px solid #41444d;
+  transition:
+    background-color 0.3s,
+    border-color 0.3s,
+    color 0.3s,
+    opacity 0.3s;
+}
+.gcell.long {
+  font-size: 11px;
+}
+.gtag-cell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 2px solid var(--pc);
+  border-radius: 9px;
+  pointer-events: none;
+}
+.gtag-name {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 6px;
+  border-radius: 7px;
+  font: 700 10px/14px var(--mono);
+  color: #15161a;
+  background: var(--pc);
+  white-space: nowrap;
+}
+/* The shared cell colors, again for grid cells (.gcell sets its own base colors above). */
+.gcell.cell-active {
+  border-color: var(--accent);
+}
+.gcell.cell-compare {
+  background: #3d3520;
+  border-color: #fdd663;
+  color: #fde293;
+}
+.gcell.cell-match {
+  background: #1e3a29;
+  border-color: #81c995;
+  color: #c4f1d2;
+}
+.gcell.cell-mismatch {
+  background: #3d2222;
+  border-color: #f28b82;
+  color: #f6aea9;
+}

@@ -1,4 +1,4 @@
-import type { ArrayVisual, CellState, PointerColor, Scene, StepContext, Value, Visual } from '../types/trace';
+import type { ArrayVisual, CellState, GraphVisual, GridVisual, PointerColor, Scene, StepContext, Value, Visual } from '../types/trace';
 import { formatValue, listNodes } from '../engine/format';
 import { objectId } from '../engine/tracer';
 
@@ -55,16 +55,20 @@ export function returnedMessage(ctx: StepContext): Visual['message'] {
   return { text: `Returned ${formatValue(ctx.returned)}`, tone: 'success' };
 }
 
-/** Builds the Visual. Leaves out missing arrays, and ends with "Returned …" on the last step. */
+/** Builds the Visual from arrays and graphs. Leaves out missing ones, and ends with "Returned …" on the last step. */
 export function visual(
   ctx: StepContext,
-  arrays: (ArrayVisual | undefined)[],
+  items: (ArrayVisual | GraphVisual | GridVisual | undefined)[],
   message?: Visual['message'],
   scene?: Scene,
 ): Visual {
-  const list = arrays.filter((a): a is ArrayVisual => a !== undefined);
+  const list = items.filter((a): a is ArrayVisual => a !== undefined && 'values' in a);
+  const graphs = items.filter((a): a is GraphVisual => a !== undefined && 'nodes' in a);
+  const grids = items.filter((a): a is GridVisual => a !== undefined && 'rows' in a);
   const msg = ctx.done ? returnedMessage(ctx) : message;
   const v: Visual = msg ? { arrays: list, message: msg } : { arrays: list };
+  if (graphs.length) v.graphs = graphs;
+  if (grids.length) v.grids = grids;
   if (scene) v.scene = scene;
   return v;
 }
@@ -144,3 +148,101 @@ export function linkedList(id: string, head: Value | undefined, label = id): Dra
 }
 
 export const LETTERS ='abcdefghijklmnopqrstuvwxyz'.split('');
+
+/**
+ * A 2D grid. `at` is the current cell (r, c): it is lifted and gets a ring named `atName`.
+ * `state` colors cells; `show` changes how a value is written (e.g. 2147483647 as ∞).
+ */
+export function gridView(
+  id: string,
+  grid: Value[][],
+  opts: {
+    label?: string;
+    at?: { r: number | undefined; c: number | undefined };
+    atName?: string;
+    state?: (r: number, c: number, v: Value) => CellState | undefined;
+    show?: (v: Value) => Value;
+  } = {},
+): GridVisual {
+  const g: GridVisual = { id, label: opts.label ?? id, rows: opts.show ? grid.map((row) => row.map(opts.show!)) : grid };
+  if (opts.state) {
+    const cells: GridVisual['cells'] = [];
+    grid.forEach((row, r) =>
+      row.forEach((v, c) => {
+        const st = opts.state!(r, c, v);
+        if (st) cells.push({ r, c, state: st });
+      }),
+    );
+    if (cells.length) g.cells = cells;
+  }
+  const r = opts.at?.r;
+  const c = opts.at?.c;
+  if (r !== undefined && c !== undefined && r >= 0 && c >= 0 && r < grid.length && c < (grid[r]?.length ?? 0)) {
+    g.lifted = [{ r, c }];
+    g.pointers = [{ name: opts.atName ?? `${r},${c}`, r, c, color: 'blue' }];
+  }
+  return g;
+}
+
+/** Colors one grid cell (a later call wins). Cells outside the grid are ignored. */
+export function markCell(g: GridVisual, r: number | undefined, c: number | undefined, state: CellState): GridVisual {
+  if (r === undefined || c === undefined || r < 0 || c < 0 || r >= g.rows.length || c >= (g.rows[r]?.length ?? 0)) return g;
+  g.cells = [...(g.cells ?? []).filter((x) => x.r !== r || x.c !== c), { r, c, state }];
+  return g;
+}
+
+/** Adds a named ring on a grid cell. Cells outside the grid are ignored. */
+export function pointCell(g: GridVisual, name: string, r: number | undefined, c: number | undefined, color: PointerColor): GridVisual {
+  if (r === undefined || c === undefined || r < 0 || c < 0 || r >= g.rows.length || c >= (g.rows[r]?.length ?? 0)) return g;
+  (g.pointers ??= []).push({ name, r, c, color });
+  return g;
+}
+
+/** A graph to draw, plus ways to color it and put tags on it. */
+export interface DrawnGraph {
+  g: GraphVisual;
+  /** Colors a node. Unknown nodes are ignored. */
+  paint: (node: Value | undefined, state: CellState) => DrawnGraph;
+  /** Colors the edge a - b (either direction for an undirected graph). */
+  paintEdge: (a: Value | undefined, b: Value | undefined, state: CellState) => DrawnGraph;
+  /** Puts a tag on a node. Does nothing for an unknown node. */
+  point: (name: string, node: Value | undefined, color: PointerColor) => DrawnGraph;
+  /** Small text next to a node, e.g. "in 2". */
+  note: (node: Value | undefined, text: string) => DrawnGraph;
+}
+
+/** A graph with these nodes and edges. Nodes are drawn on a circle in the order given. */
+export function graph(id: string, label: string, nodes: Value[], edges: [Value, Value][], directed = false): DrawnGraph {
+  const g: GraphVisual = {
+    id,
+    label,
+    nodes: nodes.map((nd) => ({ id: nd as string | number, label: String(nd) })),
+    edges: edges.map(([from, to]) => ({ from: from as string | number, to: to as string | number })),
+  };
+  if (directed) g.directed = true;
+  const node = (x: Value | undefined) => g.nodes.find((nd) => nd.id === x);
+  const drawn: DrawnGraph = {
+    g,
+    paint: (x, state) => {
+      const nd = node(x);
+      if (nd) nd.state = state;
+      return drawn;
+    },
+    paintEdge: (a, b, state) => {
+      for (const e of g.edges) {
+        if ((e.from === a && e.to === b) || (!directed && e.from === b && e.to === a)) e.state = state;
+      }
+      return drawn;
+    },
+    point: (name, x, color) => {
+      if (node(x)) (g.pointers ??= []).push({ name, node: x as string | number, color });
+      return drawn;
+    },
+    note: (x, text) => {
+      const nd = node(x);
+      if (nd) nd.note = text;
+      return drawn;
+    },
+  };
+  return drawn;
+}

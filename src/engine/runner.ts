@@ -1,6 +1,6 @@
 import type { Problem, Solution, SolutionSource, Step, StepContext, TestCase, Value, Visual } from '../types/trace';
 import { instrument, objectId, trace, type Instrumented, type RawStep } from './tracer';
-import { formatValue, isListNode, sameValue } from './format';
+import { formatValue, isGraphNode, isListNode, sameValue } from './format';
 
 /**
  * Turns a problem file into the Problem the debugger shows.
@@ -136,11 +136,21 @@ export function describeChanges(
       continue;
     }
     if (a instanceof Map && b instanceof Map) {
+      // Object keys (graph nodes in Clone Graph) are new copies at every step, so match them by node id.
+      const keyOf = (k: Value) => (k !== null && typeof k === 'object' && objectId(k) !== undefined ? `#${objectId(k)}` : k);
+      const before = new Map([...a].map(([k, v]) => [keyOf(k), v]));
+      const after = new Set([...b.keys()].map(keyOf));
+      // A node key is named by its value: "node 1".
+      const label = (k: Value) => (isGraphNode(k) || isListNode(k) ? `node ${short((k as Record<string, Value>).val)}` : short(k));
       for (const [k, v] of b) {
-        if (!a.has(k)) out.push(`${name}: ${short(k)} → ${short(v)}`);
-        else if (!sameValue(a.get(k), v)) out.push(`${name}: ${short(k)} ${short(a.get(k))} → ${short(v)}`);
+        const kk = keyOf(k);
+        if (!before.has(kk)) out.push(`${name}: ${label(k)} → ${short(v)}`);
+        else if (!sameValue(before.get(kk), v)) {
+          const node = isGraphNode(v) || isListNode(v);
+          out.push(node ? `${name}: ${label(k)} → ${short(v)}` : `${name}: ${label(k)} ${short(before.get(kk))} → ${short(v)}`);
+        }
       }
-      for (const k of a.keys()) if (!b.has(k)) out.push(`${name}: deleted ${short(k)}`);
+      for (const k of a.keys()) if (!after.has(keyOf(k))) out.push(`${name}: deleted ${label(k)}`);
       continue;
     }
     if (isListNode(a) && isListNode(b) && objectId(a) !== undefined && objectId(a) === objectId(b)) {

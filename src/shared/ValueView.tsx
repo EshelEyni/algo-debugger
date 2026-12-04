@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import type { Value } from '../types/trace';
 import type { EvalResult } from '../engine/evaluate';
-import { formatValue, isListNode, kindOf } from '../engine/format';
+import { formatValue, isGraphNode, isListNode, kindOf } from '../engine/format';
 
 /** Renders a value with Chrome-like colors. `highlight` marks one array index. */
 export function ValueView({ value, highlight }: { value: Value; highlight?: number }) {
@@ -43,8 +43,8 @@ export function ValueView({ value, highlight }: { value: Value; highlight?: numb
       </span>
     );
   }
-  if (value !== null && typeof value === 'object' && isListNode(value)) {
-    // A linked list node: show the chain it starts, "1 → 2 → 3 → null".
+  if (value !== null && typeof value === 'object' && (isListNode(value) || isGraphNode(value))) {
+    // A linked list node: show the chain it starts, "1 → 2 → 3 → null". A graph node: "Node 1 (2, 4)".
     return <span className="v-list">{formatValue(value)}</span>;
   }
   if (value !== null && typeof value === 'object') {
