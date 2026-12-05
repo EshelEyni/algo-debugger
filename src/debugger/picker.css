@@ -327,9 +327,6 @@
   border-color: var(--accent-strong);
   color: var(--text);
 }
-.ex-chip.push {
-  margin-left: auto;
-}
 
 .ex-tree {
   min-height: 0;

@@ -48,7 +48,6 @@ interface Props {
 export function Explorer({ catalog, currentId, studied, onResetStudied, onOpen, onOpenDescription, reveal, visible }: Props) {
   const [query, setQuery] = useState('');
   const [diff, setDiff] = useState<Difficulty | 'all'>('all');
-  const [readyOnly, setReadyOnly] = useState(false);
   // Topics that are expanded. By default: the topics that have at least one problem file.
   const [open, setOpen] = useState(() =>
     loadOpen(() => catalog.categories.filter((c) => catalog.entries.some((e) => e.category === c && e.problem))),
@@ -77,7 +76,6 @@ export function Explorer({ catalog, currentId, studied, onResetStudied, onOpen, 
     if (!reveal) return;
     setQuery('');
     setDiff('all');
-    setReadyOnly(false);
     const c = reveal.category;
     if (c) {
       setOpen((prev) => withOpen(prev, c));
@@ -112,21 +110,25 @@ export function Explorer({ catalog, currentId, studied, onResetStudied, onOpen, 
     }
   });
 
-  const filtering = q !== '' || diff !== 'all' || readyOnly;
+  const filtering = q !== '' || diff !== 'all';
 
   const groups = useMemo(
     () =>
       catalog.categories.map((category) => {
         const all = catalog.entries.filter((e) => e.category === category);
         const rows = all
-          .filter((e) => (diff === 'all' || e.difficulty === diff) && (!readyOnly || e.problem))
+          .filter((e) => diff === 'all' || e.difficulty === diff)
           .map((entry) => ({ entry, match: q ? matchEntry(entry, q) : NO_FILTER }))
           .filter((x): x is { entry: Entry; match: Match } => x.match !== null);
         const done = all.filter((e) => e.problem && studied.has(e.id)).length;
         const ready = all.filter((e) => e.problem).length - done;
-        return { category, all, rows, done, ready };
+        // The group's count follows the filters: only the problems shown in it.
+        const shownEntries = rows.map((x) => x.entry);
+        const shownDone = shownEntries.filter((e) => e.problem && studied.has(e.id)).length;
+        const shownReady = shownEntries.filter((e) => e.problem).length - shownDone;
+        return { category, all, rows, done, ready, shownDone, shownReady };
       }),
-    [catalog, q, diff, readyOnly, studied],
+    [catalog, q, diff, studied],
   );
   const shown = filtering ? groups.filter((g) => g.rows.length > 0) : groups;
 
@@ -198,14 +200,6 @@ export function Explorer({ catalog, currentId, studied, onResetStudied, onOpen, 
               {d === 'all' ? 'All' : d}
             </button>
           ))}
-          <button
-            className="ex-chip push"
-            aria-pressed={readyOnly}
-            onClick={() => setReadyOnly((r) => !r)}
-            title="Hide problems that are not added yet"
-          >
-            Ready only
-          </button>
         </div>
       </div>
 
@@ -222,13 +216,13 @@ export function Explorer({ catalog, currentId, studied, onResetStudied, onOpen, 
                 data-group={g.category}
                 aria-expanded={isOpen}
                 onClick={() => toggleGroup(g.category)}
-                title={`${g.done + g.ready} of ${g.all.length} problems added`}
+                title={`${g.shownDone} of ${g.rows.length} problems studied`}
               >
                 <span className="ex-chev">▾</span>
                 <span className="ex-group-name">{g.category}</span>
                 <span className="ex-group-count">
-                  {g.done + g.ready}/{g.all.length}
-                  <ProgressBar studied={g.done} ready={g.ready} total={g.all.length} />
+                  {g.shownDone}/{g.rows.length}
+                  <ProgressBar studied={g.shownDone} ready={g.shownReady} total={g.rows.length} />
                 </span>
               </button>
               {isOpen &&
