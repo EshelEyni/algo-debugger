@@ -49,3 +49,19 @@ The exit code is 0 when all cases pass.
 | Arrays & Hashing | Contains Duplicate | Hash Set | [hash-set](arrays-and-hashing/contains-duplicate/hash-set) |
 | Arrays & Hashing | Valid Anagram | Sorting | [sorting](arrays-and-hashing/valid-anagram/sorting) |
 | Arrays & Hashing | Valid Anagram | Count Array | [count-array](arrays-and-hashing/valid-anagram/count-array) |
+
+## JavaScript solutions
+
+Some folders hold a JavaScript solution to debug live in Chrome:
+
+```
+<category>/<problem>/<solution>/
+  solution.js   the solution plus small helpers
+  index.html    loads solution.js and has a Run button
+```
+
+Open `index.html` in Chrome, press F12, set a breakpoint in `solution.js` under Sources, and click Run.
+
+| Category | Problem | Solution | Folder |
+| --- | --- | --- | --- |
+| Linked List | Reverse Linked List | Iterative | [iterative](linked-list/reverse-linked-list/iterative) |

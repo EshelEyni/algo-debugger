@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Reverse Linked List — Iterative</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; line-height: 1.5; }
+    label { display: block; margin: 12px 0 4px; font-weight: 600; }
+    input[type="text"] { width: 100%; padding: 8px; font: inherit; font-family: ui-monospace, monospace; box-sizing: border-box; }
+    .row { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+    button { padding: 8px 20px; font: inherit; cursor: pointer; }
+    pre { background: #f4f4f4; padding: 12px; border-radius: 6px; white-space: pre-wrap; }
+    .hint { color: #555; font-size: 0.9em; }
+  </style>
+</head>
+<body>
+  <h1>Reverse Linked List</h1>
+  <p class="hint">
+    Open DevTools with F12. Go to <b>Sources</b> and open <b>solution.js</b>.
+    Click a line number to set a breakpoint, then click <b>Run</b>.
+    Or tick "Pause at start" to stop at the first line of <code>reverseList</code>.
+  </p>
+
+  <label for="input">Input values (comma separated)</label>
+  <input id="input" type="text" value="0, 1, 2, 3">
+
+  <div class="row">
+    <button id="run">Run</button>
+    <label style="margin:0;font-weight:normal"><input id="pause" type="checkbox"> Pause at start</label>
+  </div>
+
+  <label>Output</label>
+  <pre id="output">Click Run.</pre>
+
+  <!-- A classic script (not a module), so the page also works when opened straight from disk. -->
+  <script src="solution.js"></script>
+  <script>
+    document.getElementById('run').addEventListener('click', () => {
+      const text = document.getElementById('input').value.trim();
+      const values = text === '' ? [] : text.split(',').map((s) => Number(s.trim()));
+      const head = buildList(values);
+      const before = listToString(head);
+
+      // "debugger" stops here only while DevTools is open. Press F11 to step into reverseList.
+      if (document.getElementById('pause').checked) debugger;
+      const result = reverseList(head);
+
+      const after = listToString(result);
+      document.getElementById('output').textContent = `Before: ${before}\nAfter:  ${after}`;
+      console.log('reverseList', { before, after, result });
+    });
+  </script>
+</body>
+</html>
