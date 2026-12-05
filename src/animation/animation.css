@@ -578,6 +578,14 @@ body {
 .gnode text.small {
   font-size: var(--fs-xs);
 }
+/* An edge's weight, on the middle of the edge. */
+.gedge text.gweight {
+  fill: var(--faint);
+  stroke: none;
+  font: var(--fs-xs) var(--mono);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
 .gnode text.gnote {
   fill: var(--faint);
   font: var(--fs-xs) var(--mono);

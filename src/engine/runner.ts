@@ -1,6 +1,6 @@
 import type { Problem, Solution, SolutionSource, Step, StepContext, TestCase, Value, Visual } from '../types/trace';
 import { instrument, objectId, trace, type Instrumented, type RawStep } from './tracer';
-import { formatValue, isGraphNode, isListNode, sameValue } from './format';
+import { formatValue, isGraphNode, isListNode, isTreeNode, sameValue } from './format';
 
 /**
  * Turns a problem file into the Problem the debugger shows.
@@ -113,6 +113,7 @@ export function describeChanges(
   include: (name: string) => boolean = () => true,
 ): string[] {
   const out: string[] = [];
+  const deep: string[] = [];
   for (const [name, b] of Object.entries(after)) {
     if (!include(name)) continue;
     if (!(name in before)) {
@@ -141,7 +142,7 @@ export function describeChanges(
       const before = new Map([...a].map(([k, v]) => [keyOf(k), v]));
       const after = new Set([...b.keys()].map(keyOf));
       // A node key is named by its value: "node 1".
-      const label = (k: Value) => (isGraphNode(k) || isListNode(k) ? `node ${short((k as Record<string, Value>).val)}` : short(k));
+      const label = (k: Value) => (isGraphNode(k) || isListNode(k) || isTreeNode(k) ? `node ${short((k as Record<string, Value>).val)}` : short(k));
       for (const [k, v] of b) {
         const kk = keyOf(k);
         if (!before.has(kk)) out.push(`${name}: ${label(k)} → ${short(v)}`);
@@ -162,10 +163,36 @@ export function describeChanges(
       if (!sameValue(na.val, nb.val)) out.push(`${name}.val: ${short(na.val)} → ${short(nb.val)}`);
       continue;
     }
+    if (isTreeNode(a) && isTreeNode(b) && objectId(a) !== undefined && objectId(a) === objectId(b)) {
+      // The same tree node: name the link that changed (node.left = …), not the whole subtree.
+      const na = a as Record<string, Value>;
+      const nb = b as Record<string, Value>;
+      let any = false;
+      for (const side of ['left', 'right']) {
+        if (objectId(na[side]) !== objectId(nb[side]) || (na[side] === null) !== (nb[side] === null)) {
+          out.push(`${name}.${side} = ${short(nb[side])}`);
+          any = true;
+        }
+      }
+      if (!sameValue(na.val, nb.val)) {
+        out.push(`${name}.val: ${short(na.val)} → ${short(nb.val)}`);
+        any = true;
+      }
+      // Something deeper changed: show the new subtree, unless another variable names the exact link.
+      if (!any) deep.push(`${name} = ${short(b)}`);
+      continue;
+    }
+    // Lists and trees already print in a short form, so show only the new value.
+    if (isTreeNode(a) || isTreeNode(b)) {
+      out.push(`${name} = ${short(b)}`);
+      continue;
+    }
     // Lists already print with arrows (1 → 2 → null), so show only the new value.
     if (isListNode(a) || isListNode(b)) out.push(`${name} = ${short(b)}`);
     else out.push(`${name}: ${short(a)} → ${short(b)}`);
   }
+  // A tree link changed deep inside: say it once, through the variable that holds that node.
+  if (deep.length && !out.some((x) => /\.(left|right) = |\.val: /.test(x))) out.push(...deep);
   return out;
 }
 

@@ -209,6 +209,8 @@ export interface DrawnGraph {
   point: (name: string, node: Value | undefined, color: PointerColor) => DrawnGraph;
   /** Small text next to a node, e.g. "in 2". */
   note: (node: Value | undefined, text: string) => DrawnGraph;
+  /** Small text on the edge a - b, e.g. its weight. */
+  label: (a: Value | undefined, b: Value | undefined, text: string) => DrawnGraph;
 }
 
 /** A graph with these nodes and edges. Nodes are drawn on a circle in the order given. */
@@ -241,6 +243,12 @@ export function graph(id: string, label: string, nodes: Value[], edges: [Value, 
     note: (x, text) => {
       const nd = node(x);
       if (nd) nd.note = text;
+      return drawn;
+    },
+    label: (a, b, text) => {
+      for (const e of g.edges) {
+        if ((e.from === a && e.to === b) || (!directed && e.from === b && e.to === a)) e.label = text;
+      }
       return drawn;
     },
   };

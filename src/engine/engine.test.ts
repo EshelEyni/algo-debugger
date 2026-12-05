@@ -245,7 +245,12 @@ describe('catalog', () => {
     expect(statusOf(byTitle('Two Sum'), new Set())).toBe('ready');
     expect(statusOf(byTitle('Group Anagrams'), new Set())).toBe('ready');
     expect(statusOf(byTitle('Reverse Linked List'), new Set())).toBe('ready');
-    expect(statusOf(byTitle('Invert Binary Tree'), new Set())).toBe('missing');
+    expect(statusOf(byTitle('Invert Binary Tree'), new Set())).toBe('ready');
+    expect(statusOf(buildCatalog([]).entries[0], new Set())).toBe('missing');
+  });
+
+  it('has a problem file for every roadmap entry', () => {
+    expect(catalog.entries.filter((e) => !e.problem).map((e) => e.title)).toEqual([]);
   });
 
   it('every problem file matches its roadmap entry: id, category and difficulty', () => {

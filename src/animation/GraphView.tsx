@@ -11,23 +11,44 @@ const TAG = 18; // height of one pointer tag row
 const POINTER_COLORS: PointerColor[] = ['blue', 'purple', 'orange', 'green', 'pink'];
 const spring = { type: 'spring', stiffness: 300, damping: 26 } as const;
 
-export function GraphView({ g }: { g: GraphVisual }) {
+type Place = { x: number; y: number; d: { x: number; y: number } };
+
+/** Nodes on a circle. The ring grows with the number of nodes, so neighbors on the circle do not touch. */
+function circleLayout(g: GraphVisual) {
   const n = g.nodes.length;
-  // The ring grows with the number of nodes, so neighbors on the circle do not touch.
   const ring = n <= 1 ? 0 : Math.max(64, (n * (2 * R + 30)) / (2 * Math.PI));
   const pad = R + 3 * TAG;
   const size = 2 * ring + 2 * pad;
   const c = size / 2;
-  const dir = (i: number) => {
-    const a = -Math.PI / 2 + (2 * Math.PI * i) / Math.max(n, 1);
-    return { x: Math.cos(a), y: Math.sin(a) };
-  };
-  const place = new Map(
+  const place = new Map<string, Place>(
     g.nodes.map((nd, i) => {
-      const d = dir(i);
+      const a = -Math.PI / 2 + (2 * Math.PI * i) / Math.max(n, 1);
+      const d = { x: Math.cos(a), y: Math.sin(a) };
       return [String(nd.id), { x: c + ring * d.x, y: c + ring * d.y, d: n === 1 ? { x: 0, y: 1 } : d }];
     }),
   );
+  return { place, width: size, height: size };
+}
+
+const COL = 2 * R + 12; // grid layout: width of one column
+const ROW = 2 * R + 48; // grid layout: height of one row
+
+/** Nodes at their x (column) and y (row), like a tree. Tags sit above a node, notes below it. */
+function gridLayout(g: GraphVisual) {
+  const cols = Math.max(...g.nodes.map((nd) => nd.x!)) + 1;
+  const rows = Math.max(...g.nodes.map((nd) => nd.y!)) + 1;
+  const side = R + 8;
+  const top = R + 2 * TAG + 6;
+  const place = new Map<string, Place>(
+    g.nodes.map((nd) => [String(nd.id), { x: side + nd.x! * COL, y: top + nd.y! * ROW, d: { x: 0, y: -1 } }]),
+  );
+  return { place, width: 2 * side + (cols - 1) * COL, height: top + (rows - 1) * ROW + R + 18 };
+}
+
+export function GraphView({ g }: { g: GraphVisual }) {
+  const n = g.nodes.length;
+  const grid = n > 0 && g.nodes.every((nd) => nd.x !== undefined && nd.y !== undefined);
+  const { place, width, height } = grid ? gridLayout(g) : circleLayout(g);
   const edgeKeys = new Set(g.edges.map((e) => `${e.from}>${e.to}`));
 
   // Pointer tags sit outside the ring, away from the center. Tags on the same node stack outward.
@@ -47,12 +68,13 @@ export function GraphView({ g }: { g: GraphVisual }) {
       {n === 0 ? (
         <div className="arr-empty">empty</div>
       ) : (
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="graph-svg">
-          {g.edges.map((e) => {
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="graph-svg">
+          {g.edges.map((e, i) => {
             const a = place.get(String(e.from));
             const b = place.get(String(e.to));
             if (!a || !b) return null;
-            const key = `${e.from}>${e.to}`;
+            // Keys must be unique, or React leaves old edges behind. A repeated edge gets its index.
+            const key = g.edges.findIndex((x) => x.from === e.from && x.to === e.to) === i ? `${e.from}>${e.to}` : `${e.from}>${e.to}#${i}`;
             const dx = b.x - a.x;
             const dy = b.y - a.y;
             const len = Math.hypot(dx, dy) || 1;
@@ -77,23 +99,35 @@ export function GraphView({ g }: { g: GraphVisual }) {
               <g key={key} className={`gedge gedge-${e.state ?? 'plain'}`}>
                 <path d={`M ${sx} ${sy} Q ${mx} ${my} ${ex} ${ey}`} />
                 {g.directed && <polygon points={head} />}
+                {e.label !== undefined && (
+                  // The label sits at the middle of the curve, nudged off the line.
+                  <text x={(sx + 2 * mx + ex) / 4 - uy * 9} y={(sy + 2 * my + ey) / 4 + ux * 9} className="gweight">
+                    {e.label}
+                  </text>
+                )}
               </g>
             );
           })}
           {g.nodes.map((nd) => {
             const at = place.get(String(nd.id))!;
             return (
-              <g key={String(nd.id)} className={`gnode gnode-${nd.state ?? 'plain'}`}>
-                <circle cx={at.x} cy={at.y} r={R} />
-                <text x={at.x} y={at.y} className={nd.label.length > 3 ? 'small' : undefined}>
+              <motion.g
+                key={String(nd.id)}
+                className={`gnode gnode-${nd.state ?? 'plain'}`}
+                initial={false}
+                animate={{ x: grid ? at.x : 0, y: grid ? at.y : 0 }}
+                transition={spring}
+              >
+                <circle cx={grid ? 0 : at.x} cy={grid ? 0 : at.y} r={R} />
+                <text x={grid ? 0 : at.x} y={grid ? 0 : at.y} className={nd.label.length > 3 ? 'small' : undefined}>
                   {nd.label}
                 </text>
                 {nd.note && (
-                  <text x={at.x} y={at.y + (at.d.y < -0.3 ? R + 12 : -R - 8)} className="gnote">
+                  <text x={grid ? 0 : at.x} y={(grid ? 0 : at.y) + (at.d.y < -0.3 ? R + 12 : -R - 8)} className="gnote">
                     {nd.note}
                   </text>
                 )}
-              </g>
+              </motion.g>
             );
           })}
           {tags.map((t) => (

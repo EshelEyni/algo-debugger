@@ -202,10 +202,14 @@ export interface GraphVisual {
   /** Stable id for this graph. */
   id: string;
   label: string;
-  /** The nodes, in circle order. A node keeps its place as long as the node list stays the same. */
-  nodes: { id: string | number; label: string; state?: CellState; note?: string }[];
+  /**
+   * The nodes, in circle order. Give every node x (column) and y (row) to place them on a grid instead,
+   * like a tree (see src/problems/trees.ts).
+   */
+  nodes: { id: string | number; label: string; state?: CellState; note?: string; x?: number; y?: number }[];
   /** Edges between node ids. An undirected edge is listed once. */
-  edges: { from: string | number; to: string | number; state?: CellState }[];
+  /** label: small text on the edge, e.g. its weight. */
+  edges: { from: string | number; to: string | number; state?: CellState; label?: string }[];
   /** Draw arrows from `from` to `to`. */
   directed?: boolean;
   /** Named tags on nodes, like an array's pointers. */

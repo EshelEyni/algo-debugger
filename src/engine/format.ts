@@ -36,6 +36,35 @@ export function isGraphNode(v: Value): boolean {
   return 'val' in v && Array.isArray((v as Record<string, Value>).neighbors);
 }
 
+/** A binary tree node (TreeNode): a plain object with `val`, `left` and `right`. */
+export function isTreeNode(v: Value): boolean {
+  if (v === null || typeof v !== 'object' || Array.isArray(v) || v instanceof Set || v instanceof Map) return false;
+  return 'val' in v && 'left' in v && 'right' in v;
+}
+
+/**
+ * A tree in level order, the way LeetCode writes it: [1, 2, 3, null, 4].
+ * null marks a missing child. Trailing nulls are left out.
+ */
+export function treeLevelOrder(root: Value): Value[] {
+  const out: Value[] = [];
+  const queue: Value[] = [root];
+  const seen = new Set<object>();
+  while (queue.length) {
+    const n = queue.shift()!;
+    if (!isTreeNode(n) || seen.has(n as object)) {
+      out.push(null);
+      continue;
+    }
+    seen.add(n as object);
+    const t = n as Record<string, Value>;
+    out.push(t.val);
+    queue.push(t.left, t.right);
+  }
+  while (out.length && out[out.length - 1] === null) out.pop();
+  return out;
+}
+
 /** The nodes of a list, following next. Stops at a repeated node; cycleTo is that node's index. */
 export function listNodes(head: Value): { nodes: Record<string, Value>[]; cycleTo?: number } {
   const nodes: Record<string, Value>[] = [];
@@ -69,6 +98,8 @@ export function formatValue(v: Value, seen: Set<object> = new Set()): string {
   if (v === undefined) return 'undefined';
   if (typeof v === 'object') {
     if (isListNode(v)) return formatList(v as Record<string, Value>);
+    // "Tree [1, 2, 3, null, 4]": the node and everything under it, in level order.
+    if (isTreeNode(v)) return `Tree [${treeLevelOrder(v).map((x) => formatValue(x)).join(', ')}]`;
     // "Node 1 (2, 4)": the node and its neighbors' values. Neighbors link back, so the whole graph is not printed.
     if (isGraphNode(v)) {
       const n = v as Record<string, Value>;
