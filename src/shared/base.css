@@ -104,6 +104,10 @@ code {
 .v-punct {
   color: var(--muted);
 }
+/* A property name inside a preview: the "val" in {val: 0, next: ListNode}. */
+.v-key {
+  color: #a8adb7;
+}
 .v-na {
   color: var(--faint);
   font-style: italic;

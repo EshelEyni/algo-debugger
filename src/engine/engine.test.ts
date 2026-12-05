@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { evalExpr, syntaxError } from './evaluate';
 import { executedLines, iterationRows, nextBreakpointStep } from './player';
 import { tokenizeJs } from './js-tokens';
-import { formatValue, sameValue } from './format';
+import { childEntries, className, EntriesList, formatValue, MapEntry, sameValue } from './format';
 import { instrument, objectId, trace, MAX_STEPS } from './tracer';
 import { defineProblem, describeChanges, occurrenceIds } from './runner';
 import { validateAll, validateProblem } from './validate';
@@ -19,6 +19,7 @@ import { reorderList } from '../problems/reorder-list';
 import { copyListWithRandomPointer } from '../problems/copy-list-with-random-pointer';
 import { list, randomList, toArray } from '../problems/linked';
 import { adjGraph } from '../problems/graphs';
+import { tree } from '../problems/trees';
 import { cloneGraph } from '../problems/clone-graph';
 import { wallsAndGates } from '../problems/walls-and-gates';
 import { courseScheduleII } from '../problems/course-schedule-ii';
@@ -523,5 +524,71 @@ describe('solutions', () => {
         for (const [course, pre] of pairs) expect(order.indexOf(pre)).toBeLessThan(order.indexOf(course));
       }
     }
+  });
+
+  it('class names survive the copies, so values show as "ListNode {…}" like Chrome', () => {
+    expect(className(list([1]))).toBe('ListNode');
+    expect(className(tree([1, 2]))).toBe('TreeNode');
+    expect(className(adjGraph([[2], [1]]))).toBe('Node');
+    expect(className(randomList([[1, null]]))).toBe('Node');
+    expect(className({ a: 1 })).toBeUndefined();
+    expect(className([1])).toBeUndefined();
+    // Every node in every step keeps its class, also the ones reached through next.
+    const [, iterative] = reverseLinkedList.solutions;
+    const head = iterative.cases[0].steps[0].vars.head as Record<string, unknown>;
+    expect(className(head)).toBe('ListNode');
+    expect(className(head.next)).toBe('ListNode');
+    // Watch and hover evaluate on another copy: the class is kept there too.
+    const r = evalExpr('head.next', iterative.cases[0].steps[0].vars);
+    expect(r.ok && className(r.value)).toBe('ListNode');
+    // A class the solution itself defines, like LIST_NODE in Add Two Numbers.
+    const p = defineProblem({
+      id: 'cls',
+      title: 'cls',
+      difficulty: 'Easy',
+      category: 'Test',
+      url: '',
+      description: '',
+      solutions: [
+        {
+          name: 'make',
+          functionName: 'make',
+          code: `function make() {
+    const n = new Pair(1, 2);
+    return n;
+}
+class Pair {
+    constructor(a, b) {
+        this.a = a;
+        this.b = b;
+    }
+}`,
+          approach: '',
+          complexity: { time: '', space: '' },
+          cases: [{ name: 'c', args: [], expected: { a: 1, b: 2 } }],
+          visualize: () => ({ arrays: [] }),
+        },
+      ],
+    } as unknown as Parameters<typeof defineProblem>[0]);
+    expect(className(p.solutions[0].cases[0].steps.at(-1)!.returned)).toBe('Pair');
+  });
+
+  it('children are listed like Chrome: sorted names, length and size, [[Entries]]', () => {
+    expect(childEntries(list([0, 1])).map((c) => c.name)).toEqual(['next', 'val']);
+    expect(childEntries([5, 6])).toEqual([
+      { name: '0', value: 5 },
+      { name: '1', value: 6 },
+      { name: 'length', value: 2, meta: true },
+    ]);
+    const set = childEntries(new Set([7]));
+    expect(set.map((c) => c.name)).toEqual(['[[Entries]]', 'size']);
+    expect(set[0].value).toBeInstanceOf(EntriesList);
+    const entries = childEntries(childEntries(new Map([['a', 1]]))[0].value);
+    expect(entries[0].value).toBeInstanceOf(MapEntry);
+    expect(childEntries(entries[0].value)).toEqual([
+      { name: 'key', value: 'a' },
+      { name: 'value', value: 1 },
+    ]);
+    expect(childEntries({ b: 1, a: 2, 10: 3, 2: 4 }).map((c) => c.name)).toEqual(['2', '10', 'a', 'b']);
   });
 });

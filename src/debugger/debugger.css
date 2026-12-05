@@ -455,14 +455,19 @@ body.resizing-y * {
 .hover-tip {
   position: fixed;
   z-index: 50;
-  max-width: 460px;
+  max-width: 560px;
+  max-height: 360px;
+  overflow: auto;
   padding: 7px 11px;
   background: #2d2f35;
   border: 1px solid #4a4d55;
   border-radius: 7px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   font: var(--fs-base)/1.6 var(--mono);
-  pointer-events: none;
+}
+/* Rows inside the hover tip: no side padding, the tip has its own. */
+.hover-tip .var-row {
+  padding: 0 4px 0 0;
 }
 .tip-sub {
   font-size: var(--fs-sm);
@@ -663,6 +668,10 @@ body.resizing-y * {
 }
 .v-len {
   color: var(--muted);
+}
+/* Chrome dims rows like "length" and "size". */
+.var-row.meta .var-name {
+  opacity: 0.6;
 }
 .var-val {
   border-radius: 3px;

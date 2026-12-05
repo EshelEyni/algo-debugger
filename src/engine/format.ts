@@ -148,12 +148,80 @@ export function sameValue(a: Value, b: Value, seen: Map<object, object> = new Ma
   return ka.length === kb.length && ka.every((k) => k in b && same(a[k], (b as Record<string, Value>)[k]));
 }
 
-/** Children of an array, Set, Map or object, for expandable tree rows. */
-export function childEntries(v: Value): [string, Value][] {
-  if (Array.isArray(v)) return v.map((x, i) => [String(i), x]);
-  if (v instanceof Set) return [...v].map((x, i) => [String(i), x]);
-  if (v instanceof Map) return [...v].map(([k, x]) => [formatValue(k), x]);
-  if (v !== null && typeof v === 'object') return Object.entries(v);
+// ─────────────── Class names, so a value can print as "ListNode {…}" like Chrome ───────────────
+
+/*
+ * The tracer copies every value with structuredClone, and a copy is always a plain object.
+ * So the class name of each copy is kept here, next to it. tracer.ts calls copyClassName()
+ * for each copy it makes. className() then finds the name of an original or of a copy.
+ */
+const classNames = new WeakMap<object, string>();
+const BUILT_IN = new Set(['Object', 'Array', 'Set', 'Map']);
+
+/** The class of an object, like "ListNode". undefined for plain objects, arrays, Sets and Maps. */
+export function className(v: unknown): string | undefined {
+  if (v === null || typeof v !== 'object') return undefined;
+  const known = classNames.get(v);
+  if (known) return known;
+  const name = (Object.getPrototypeOf(v) as { constructor?: { name?: string } } | null)?.constructor?.name;
+  return name && !BUILT_IN.has(name) ? name : undefined;
+}
+
+/** Gives a copy the class name of its original. */
+export function copyClassName(orig: unknown, copy: unknown) {
+  const name = className(orig);
+  if (name && copy !== null && typeof copy === 'object') classNames.set(copy, name);
+}
+
+// ─────────────────── Expandable rows, like the Scope and Watch panes in Chrome ───────────────────
+
+/** Chrome's "[[Entries]]" row of a Set or Map. It has no value of its own, only children. */
+export class EntriesList {
+  constructor(readonly items: Value[]) {}
+}
+
+/** One entry of a Map, shown as {'a' => 1}. Its children are key and value. */
+export class MapEntry {
+  constructor(
+    readonly key: Value,
+    readonly value: Value,
+  ) {}
+}
+
+/** A child row. `meta` rows (length, size) are dimmed, as in Chrome. */
+export interface ChildEntry {
+  name: string;
+  value: Value;
+  meta?: boolean;
+}
+
+/** Sorts property names the way Chrome does: numbers in number order, then names A to Z. */
+const byName = (a: [string, unknown], b: [string, unknown]) => a[0].localeCompare(b[0], 'en', { numeric: true });
+
+/**
+ * The children of a value when its row is opened, as Chrome shows them:
+ * - array:  0, 1, 2, … then length
+ * - Set:    [[Entries]] (0, 1, …) then size
+ * - Map:    [[Entries]] (0: {'a' => 1}, …) then size
+ * - object: its properties, sorted by name
+ */
+export function childEntries(v: unknown): ChildEntry[] {
+  if (v instanceof EntriesList) return v.items.map((x, i) => ({ name: String(i), value: x }));
+  if (v instanceof MapEntry) return [{ name: 'key', value: v.key }, { name: 'value', value: v.value }];
+  if (Array.isArray(v)) return [...v.map((x, i) => ({ name: String(i), value: x })), { name: 'length', value: v.length, meta: true }];
+  if (v instanceof Set) {
+    return [
+      { name: '[[Entries]]', value: new EntriesList([...v]) as unknown as Value },
+      { name: 'size', value: v.size, meta: true },
+    ];
+  }
+  if (v instanceof Map) {
+    return [
+      { name: '[[Entries]]', value: new EntriesList([...v].map(([k, x]) => new MapEntry(k, x) as unknown as Value)) as unknown as Value },
+      { name: 'size', value: v.size, meta: true },
+    ];
+  }
+  if (v !== null && typeof v === 'object') return Object.entries(v).sort(byName).map(([name, value]) => ({ name, value }));
   return [];
 }
 

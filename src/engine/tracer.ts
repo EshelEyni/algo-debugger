@@ -1,5 +1,6 @@
 import { parse } from 'acorn';
 import type { StepKind, Value } from '../types/trace';
+import { copyClassName } from './format';
 
 /**
  * Runs a real JavaScript function and records a snapshot before every line runs.
@@ -250,6 +251,8 @@ function tagCopies(orig: unknown, copy: unknown, seen: Set<object>) {
     liveIds.set(orig, id);
   }
   copyIds.set(copy, id);
+  // structuredClone makes plain objects, so remember the class: the copy still prints as "ListNode {…}".
+  copyClassName(orig, copy);
   if (orig instanceof Map && copy instanceof Map) {
     const b = [...copy];
     [...orig].forEach(([k, x], i) => {

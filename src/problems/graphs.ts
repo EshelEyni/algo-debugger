@@ -10,9 +10,17 @@ import { graph, type DrawnGraph } from './draw';
 
 export type GNode = { val: number; neighbors: GNode[] };
 
+/** NeetCode's Node for Clone Graph. The class name is "Node", so the debugger shows "Node {val: 1, neighbors: Array(2)}". */
+const GraphNode = class Node {
+  constructor(
+    public val: number,
+    public neighbors: GNode[] = [],
+  ) {}
+};
+
 /** Builds the graph from an adjacency list and returns node 1 (null for an empty list). */
 export function adjGraph(adj: number[][]): GNode | null {
-  const nodes: GNode[] = adj.map((_, i) => ({ val: i + 1, neighbors: [] }));
+  const nodes: GNode[] = adj.map((_, i) => new GraphNode(i + 1));
   adj.forEach((list, i) => (nodes[i].neighbors = list.map((v) => nodes[v - 1])));
   return nodes[0] ?? null;
 }

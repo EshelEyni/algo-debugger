@@ -3,7 +3,8 @@ import type { Value } from '../types/trace';
 import type { CodeToken } from '../engine/js-tokens';
 import { evalExpr, type EvalResult } from '../engine/evaluate';
 import { cls } from '../engine/format';
-import { ResultView, ValueView } from '../shared/ValueView';
+import { Preview, ResultView } from '../shared/ValueView';
+import { ValueRow } from './ValueTree';
 
 interface Props {
   lines: CodeToken[][];
@@ -43,6 +44,15 @@ function inlineValues(toks: CodeToken[], vars: Record<string, Value>): [string, 
 export function CodeView({ lines, currentLine, finished, breakpoints, onToggleBreakpoint, executed, vars }: Props) {
   const [tip, setTip] = useState<Tip | null>(null);
   const currentRef = useRef<HTMLDivElement>(null);
+  // The tip stays open a moment after the mouse leaves a token, so the mouse can move into it
+  // and open its rows, as in Chrome.
+  const hideTimer = useRef<number | undefined>(undefined);
+  const keepTip = () => window.clearTimeout(hideTimer.current);
+  const hideTipSoon = () => {
+    keepTip();
+    hideTimer.current = window.setTimeout(() => setTip(null), 200);
+  };
+  useEffect(() => keepTip, []);
 
   useEffect(() => {
     currentRef.current?.scrollIntoView({ block: 'nearest' });
@@ -52,12 +62,13 @@ export function CodeView({ lines, currentLine, finished, breakpoints, onToggleBr
   useEffect(() => setTip(null), [vars]);
 
   const showTip = (e: MouseEvent<HTMLSpanElement>, t: CodeToken) => {
+    keepTip();
     const r = e.currentTarget.getBoundingClientRect();
     setTip({ x: r.left, y: r.bottom + 6, expr: t.hover!, base: t.base });
   };
 
   return (
-    <div className="code" onMouseLeave={() => setTip(null)}>
+    <div className="code" onMouseLeave={hideTipSoon}>
       {lines.map((toks, idx) => {
         const n = idx + 1;
         const isCurrent = n === currentLine;
@@ -83,7 +94,7 @@ export function CodeView({ lines, currentLine, finished, breakpoints, onToggleBr
                     key={k}
                     className={`tok tok-${t.type} has-value`}
                     onMouseEnter={(e) => showTip(e, t)}
-                    onMouseLeave={() => setTip(null)}
+                    onMouseLeave={hideTipSoon}
                   >
                     {t.text}
                   </span>
@@ -100,7 +111,7 @@ export function CodeView({ lines, currentLine, finished, breakpoints, onToggleBr
                 {inline.map(([name, v], i) => (
                   <span key={name}>
                     {i > 0 && ', '}
-                    {name} = <ValueView value={v} />
+                    {name} = <Preview value={v} />
                   </span>
                 ))}
               </span>
@@ -108,28 +119,32 @@ export function CodeView({ lines, currentLine, finished, breakpoints, onToggleBr
           </div>
         );
       })}
-      {tip && <HoverTip tip={tip} vars={vars} />}
+      {tip && <HoverTip key={`${tip.expr}@${tip.x},${tip.y}`} tip={tip} vars={vars} onEnter={keepTip} onLeave={hideTipSoon} />}
     </div>
   );
 }
 
-function HoverTip({ tip, vars }: { tip: Tip; vars: Record<string, Value> }) {
+function HoverTip({ tip, vars, onEnter, onLeave }: { tip: Tip; vars: Record<string, Value>; onEnter: () => void; onLeave: () => void }) {
   const result: EvalResult = evalExpr(tip.expr, vars);
   const base = tip.base ? evalExpr(tip.base, vars) : null;
   // Highlight the element inside the full array, e.g. nums[i] inside nums.
   const index = tip.base ? evalExpr(tip.expr.slice(tip.base.length).trim().replace(/^\[|\]$/g, ''), vars) : null;
   return (
-    <div className="hover-tip" style={{ left: tip.x, top: tip.y }}>
-      <div className="tip-row">
-        <span className="var-name">{tip.expr}</span>
-        <span className="v-punct">: </span>
-        <ResultView result={result} />
-      </div>
+    <div className="hover-tip" style={{ left: tip.x, top: tip.y }} onMouseEnter={onEnter} onMouseLeave={onLeave}>
+      {result.ok ? (
+        <ValueRow name={tip.expr} value={result.value} />
+      ) : (
+        <div className="tip-row">
+          <span className="var-name">{tip.expr}</span>
+          <span className="v-punct">: </span>
+          <ResultView result={result} />
+        </div>
+      )}
       {base?.ok && (
         <div className="tip-row tip-sub">
           <span className="var-name">{tip.base}</span>
           <span className="v-punct">: </span>
-          <ValueView value={base.value} highlight={index?.ok && typeof index.value === 'number' ? index.value : undefined} />
+          <Preview value={base.value} highlight={index?.ok && typeof index.value === 'number' ? index.value : undefined} />
         </div>
       )}
     </div>

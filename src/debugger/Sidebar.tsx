@@ -1,8 +1,9 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { solutionFile, type ProblemView, type Step, type Value } from '../types/trace';
 import { evalExpr } from '../engine/evaluate';
-import { childEntries, cls, sameValue } from '../engine/format';
-import { ResultView, ValueView } from '../shared/ValueView';
+import { cls } from '../engine/format';
+import { ResultView } from '../shared/ValueView';
+import { ValueRow } from './ValueTree';
 
 /** Collapsible section header, like the panes in the Chrome Sources sidebar. */
 function Section({ title, extra, children }: { title: string; extra?: ReactNode; children: ReactNode }) {
@@ -91,21 +92,13 @@ function WatchSection({
             <WatchEditInput initial={row.expr} onCommit={(text) => commitEdit(row, text)} onCancel={() => setEditing(null)} />
           </div>
         ) : (
-          <div className="var-row" key={row.key} title="Double-click to edit" onDoubleClick={() => setEditing(row.key)}>
-            <span className="var-name">{row.expr}</span>
-            <span className="v-punct">: </span>
-            <ResultView result={evalExpr(row.expr, step.vars)} />
-            {row.user && (
-              <button
-                className="row-x"
-                title="Remove"
-                onClick={() => setUserWatch((prev) => prev.filter((x) => x !== row.expr))}
-                onDoubleClick={(e) => e.stopPropagation()}
-              >
-                ×
-              </button>
-            )}
-          </div>
+          <WatchRow
+            key={row.key}
+            expr={row.expr}
+            vars={step.vars}
+            onEdit={() => setEditing(row.key)}
+            onRemove={row.user ? () => setUserWatch((prev) => prev.filter((x) => x !== row.expr)) : undefined}
+          />
         ),
       )}
       {adding && (
@@ -127,6 +120,46 @@ function WatchSection({
       )}
       {rows.length === 0 && !adding && <div className="empty">No watch expressions</div>}
     </Section>
+  );
+}
+
+/** One watch expression. A value with children opens like a Scope row, as in Chrome. */
+function WatchRow({
+  expr,
+  vars,
+  onEdit,
+  onRemove,
+}: {
+  expr: string;
+  vars: Record<string, Value>;
+  onEdit: () => void;
+  onRemove?: () => void;
+}) {
+  const result = evalExpr(expr, vars);
+  const remove = onRemove && (
+    <button
+      className="row-x"
+      title="Remove"
+      onClick={(e) => {
+        e.stopPropagation();
+        onRemove();
+      }}
+      onDoubleClick={(e) => e.stopPropagation()}
+    >
+      ×
+    </button>
+  );
+  if (result.ok) {
+    return <ValueRow name={expr} value={result.value} title="Double-click to edit" onDoubleClick={onEdit} extra={remove} />;
+  }
+  return (
+    <div className="var-row" title="Double-click to edit" onDoubleClick={onEdit}>
+      <span className="twisty" />
+      <span className="var-name">{expr}</span>
+      <span className="v-punct">: </span>
+      <ResultView result={result} />
+      {remove}
+    </div>
   );
 }
 
@@ -204,60 +237,16 @@ function BreakpointsSection({
 
 // ─────────────────────────────── Scope ───────────────────────────────
 
-function VarRow({
-  name,
-  value,
-  prev,
-  depth,
-  flashKey,
-  nameClass = 'var-name',
-}: {
-  name: string;
-  value: Value;
-  prev: Value | undefined;
-  depth: number;
-  flashKey: number;
-  nameClass?: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const children = childEntries(value);
-  const expandable = children.length > 0;
-  const changed = prev !== undefined && !sameValue(prev, value);
-  const prevChildren = prev === undefined ? undefined : new Map(childEntries(prev));
-
-  return (
-    <>
-      <div
-        className={cls('var-row', expandable && 'expandable')}
-        style={{ paddingLeft: 10 + depth * 14 }}
-        onClick={() => expandable && setOpen((o) => !o)}
-      >
-        <span className="twisty">{expandable ? (open ? '▾' : '▸') : ''}</span>
-        <span className={nameClass}>{name}</span>
-        <span className="v-punct">: </span>
-        <span key={changed ? flashKey : 'same'} className={cls('var-val', changed && 'flash')}>
-          {Array.isArray(value) && <span className="v-len">({value.length}) </span>}
-          <ValueView value={value} />
-        </span>
-      </div>
-      {open &&
-        children.map(([k, v]) => (
-          <VarRow key={k} name={k} value={v} prev={prevChildren?.get(k)} depth={depth + 1} flashKey={flashKey} />
-        ))}
-    </>
-  );
-}
-
 function ScopeSection({ step, prevStep, stepIndex, output }: { step: Step; prevStep?: Step; stepIndex: number; output?: string }) {
   const entries = Object.entries(step.vars);
   return (
     <Section title="Scope">
       <div className="scope-label">Local</div>
       {step.returned !== undefined && (
-        <VarRow name={output ? `Result (${output})` : 'Return value'} value={step.returned} prev={undefined} depth={0} flashKey={stepIndex} nameClass="var-name ret" />
+        <ValueRow name={output ? `Result (${output})` : 'Return value'} value={step.returned} prev={undefined} depth={0} flashKey={stepIndex} nameClass="var-name ret" />
       )}
       {entries.map(([name, v]) => (
-        <VarRow
+        <ValueRow
           key={name}
           name={name}
           value={v}

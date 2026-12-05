@@ -14,17 +14,26 @@ import { graph } from './draw';
 
 export type TNode = { val: Value; left: TNode | null; right: TNode | null };
 
+/** NeetCode's TreeNode. Test cases use real instances, so the debugger shows "TreeNode {val: 1, left: TreeNode, …}". */
+export class TreeNode {
+  constructor(
+    public val: Value,
+    public left: TNode | null = null,
+    public right: TNode | null = null,
+  ) {}
+}
+
 /** A tree from LeetCode's level order. null means "no child here". */
 export function tree(values: Value[]): TNode | null {
   if (values.length === 0 || values[0] === null) return null;
-  const root: TNode = { val: values[0], left: null, right: null };
+  const root: TNode = new TreeNode(values[0]);
   const queue = [root];
   let i = 1;
   while (queue.length && i < values.length) {
     const n = queue.shift()!;
     for (const side of ['left', 'right'] as const) {
       if (i < values.length && values[i] !== null) {
-        n[side] = { val: values[i], left: null, right: null };
+        n[side] = new TreeNode(values[i]);
         queue.push(n[side]!);
       }
       i++;
