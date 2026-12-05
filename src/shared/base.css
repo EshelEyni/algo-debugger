@@ -60,6 +60,19 @@ body {
   font: var(--fs-base)/1.45 var(--sans);
 }
 
+/*
+ * No font ligatures: Cascadia Code would draw !== as ≢, === as ≡ and => as ⇒.
+ * Show the real JavaScript characters, as Chrome DevTools does.
+ * It is set on every element with !important, because a `font:` shorthand (like the one on
+ * .code) resets ligatures to the font's default and would turn them back on.
+ */
+*,
+*::before,
+*::after {
+  font-variant-ligatures: none !important;
+  font-feature-settings: 'calt' 0, 'liga' 0 !important;
+}
+
 button,
 select,
 input {
