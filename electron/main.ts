@@ -7,7 +7,6 @@
  *   debugger window and the animation window.
  */
 import { app, BrowserWindow, net, protocol, shell, type BrowserWindowConstructorOptions } from 'electron';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -29,45 +28,10 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 
-/**
- * The user data file (see src/debugger/userData.ts), in the app's data folder.
- * In development the Vite dev server serves it instead, from the project folder.
- */
-const USER_DATA_ENDPOINT = '/__user-data';
-const userDataFile = () => path.join(app.getPath('userData'), 'user-data.json');
-
-async function handleUserData(request: Request): Promise<Response> {
-  const json = (status: number, body: string) =>
-    new Response(body, { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
-  if (request.method === 'GET') {
-    try {
-      return json(200, await readFile(userDataFile(), 'utf8'));
-    } catch {
-      return json(200, 'null');
-    }
-  }
-  if (request.method === 'POST') {
-    try {
-      const text = await request.text();
-      JSON.parse(text);
-      const file = userDataFile();
-      await mkdir(path.dirname(file), { recursive: true });
-      // Write to a temp file first, so a crash never leaves half a file.
-      await writeFile(`${file}.tmp`, text + '\n');
-      await rename(`${file}.tmp`, file);
-      return json(200, 'true');
-    } catch (err) {
-      return json(400, JSON.stringify(String(err)));
-    }
-  }
-  return json(405, 'null');
-}
-
 /** app://local/<path> → dist/<path>. Never serves files outside dist/. */
 function registerAppProtocol() {
   protocol.handle('app', (request) => {
     const { pathname } = new URL(request.url);
-    if (pathname === USER_DATA_ENDPOINT) return handleUserData(request);
     const rel = decodeURIComponent(pathname === '/' ? '/index.html' : pathname);
     const file = path.normalize(path.join(DIST, rel));
     const inside = path.relative(DIST, file);

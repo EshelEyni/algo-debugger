@@ -7,7 +7,7 @@ import { App } from './App';
 import { loadUserData } from './userData';
 
 // The app reads saved settings while it renders, so load them first.
-await loadUserData();
+loadUserData();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

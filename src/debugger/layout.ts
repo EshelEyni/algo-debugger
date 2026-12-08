@@ -93,7 +93,7 @@ function loadLayout(): Layout {
   };
 }
 
-/** The layout, saved to the user data file so it survives restarts. */
+/** The layout, saved in user data (localStorage) so it survives restarts. */
 export function useLayout() {
   const [layout, setLayout] = useState<Layout>(loadLayout);
   useEffect(() => {

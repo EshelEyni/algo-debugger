@@ -6,7 +6,7 @@ function load<T>(key: string): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
 }
 
-/** A list kept in the user data file under `key` (e.g. breakpoints per solution). */
+/** A list kept in user data (localStorage) under `key` (e.g. breakpoints per solution). */
 export function useStoredList<T>(key: string): [T[], (update: (prev: T[]) => T[]) => void] {
   const [list, setList] = useState<T[]>(() => load<T>(key));
 

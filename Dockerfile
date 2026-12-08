@@ -1,5 +1,5 @@
 # The web version of Algo Debugger: a static site served by nginx.
-# There is no backend. In the browser, user data falls back to localStorage (src/debugger/userData.ts).
+# There is no backend. User data lives only in the browser's localStorage (src/debugger/userData.ts).
 
 # ── Build: compile the two pages (index.html and animation.html) into dist/ ──
 FROM node:24-alpine AS build

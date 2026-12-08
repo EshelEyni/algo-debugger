@@ -3,7 +3,7 @@ import { getUserData, setUserData } from './userData';
 
 /**
  * The problems you marked as studied. You mark them yourself (the button in the top bar),
- * and you can clear all marks (Reset in the explorer). Saved in the user data file, so it survives restarts.
+ * and you can clear all marks (Reset in the explorer). Saved in user data (localStorage), so it survives restarts.
  */
 
 const KEY = 'studied:v1';
