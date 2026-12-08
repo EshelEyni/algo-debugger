@@ -1,4 +1,5 @@
 import { solutionFile, type Problem, type Solution } from '../types/trace';
+import type { QuizQuestion } from '../types/quiz';
 import { ROADMAP } from '../problems/roadmap';
 import { evalExpr, syntaxError } from './evaluate';
 import { formatValue, sameValue } from './format';
@@ -196,6 +197,59 @@ export function validateAll(problems: Problem[]): { problem: string; issue: Issu
     if (seen.has(p.id)) out.push({ problem: p.id, issue: { level: 'error', where: 'id', message: 'Duplicate problem id.' } });
     seen.add(p.id);
     for (const issue of validateProblem(p)) out.push({ problem: p.id, issue });
+  }
+  return out;
+}
+
+/**
+ * Checks the interview questions of one problem (src/quiz/<id>.ts).
+ * `problem` is the problem file with that id, if there is one yet.
+ */
+export function validateQuiz(id: string, questions: QuizQuestion[], problem: Problem | undefined): Issue[] {
+  const issues: Issue[] = [];
+  const err = (where: string, message: string) => issues.push({ level: 'error', where, message });
+  const warn = (where: string, message: string) => issues.push({ level: 'warning', where, message });
+
+  if (!ROADMAP.some((r) => r.id === id)) {
+    err('id', `"${id}" is not a NeetCode 150 id. Use the id from src/problems/roadmap.ts.`);
+  } else if (!problem) {
+    warn('id', `"${id}" has no problem file yet, so the questions do not show in the app.`);
+  }
+  if (!Array.isArray(questions) || questions.length === 0) {
+    warn('questions', 'The list is empty.');
+    return issues;
+  }
+
+  const solutionNames = problem?.solutions.map((s) => s.name) ?? [];
+  questions.forEach((q, i) => {
+    const at = `question ${i + 1}`;
+    if (typeof q.question !== 'string' || !q.question.trim()) err(at, 'question is empty.');
+    if (typeof q.explanation !== 'string' || !q.explanation.trim()) err(at, 'explanation is empty.');
+    if (!Array.isArray(q.answers) || q.answers.length !== 4) {
+      err(at, `Needs exactly 4 answers, has ${Array.isArray(q.answers) ? q.answers.length : 0}.`);
+    } else {
+      q.answers.forEach((a, ai) => {
+        if (typeof a !== 'string' || !a.trim()) err(at, `answer ${ai + 1} is empty.`);
+      });
+      const seen = new Set(q.answers.map((a) => String(a).trim().toLowerCase()));
+      if (seen.size !== q.answers.length) err(at, 'Two answers are the same.');
+    }
+    if (![0, 1, 2, 3].includes(q.correct)) err(at, `correct is ${q.correct}. Allowed: 0, 1, 2 or 3.`);
+    if (q.solution !== undefined && problem && !solutionNames.includes(q.solution)) {
+      err(at, `solution "${q.solution}" is not a solution of this problem. Use one of: ${solutionNames.map((n) => `"${n}"`).join(', ')}.`);
+    }
+  });
+  return issues;
+}
+
+export function validateQuizzes(
+  quizzes: Record<string, QuizQuestion[]>,
+  problems: Problem[],
+): { quiz: string; issue: Issue }[] {
+  const out: { quiz: string; issue: Issue }[] = [];
+  for (const [id, questions] of Object.entries(quizzes)) {
+    const problem = problems.find((p) => p.id === id);
+    for (const issue of validateQuiz(id, questions, problem)) out.push({ quiz: id, issue });
   }
   return out;
 }

@@ -21,6 +21,9 @@ import { solutionKey, useProgress } from './progress';
 import { Explorer, type Reveal } from './Explorer';
 import { LeftPanel, useLeftTab } from './LeftPanel';
 import { CommandPalette } from './CommandPalette';
+import { QuizModal } from './QuizModal';
+import { bestOf, useQuizScores } from './quizScores';
+import { quizFor } from '../quiz';
 import {
   DEFAULT_LAYOUT,
   LIMITS,
@@ -43,7 +46,7 @@ const CODE_HEADER_HEIGHT = 80;
 const catalog = buildCatalog(problems);
 const RECENT_LIMIT = 6;
 
-/** Where you were last time: saved in the user data file, used when the URL has no hash. */
+/** Where you were last time: saved in user data (localStorage), used when the URL has no hash. */
 const LAST_KEY = 'last';
 
 interface Last {
@@ -142,6 +145,14 @@ export function App() {
   const { studied, toggleStudied, resetStudied } = useProgress();
   const [recent, setRecent] = useStoredList<string>('recent');
   const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // ── Interview questions ──
+  const [quizOpen, setQuizOpen] = useState(false);
+  const { scores: quizScores, recordScore } = useQuizScores();
+  const quiz = quizFor(problem.id);
+  const quizBest = bestOf(quizScores[problem.id], quiz.length);
+  // A different problem has different questions: close the quiz.
+  useEffect(() => setQuizOpen(false), [problem.id]);
   const [leftTab, setLeftTab] = useLeftTab();
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const entry = catalog.byId.get(problem.id);
@@ -228,12 +239,16 @@ export function App() {
 
   // ── Keyboard shortcuts ──
   const paletteOpenRef = useRef(paletteOpen);
+  const quizOpenRef = useRef(quizOpen);
   useLayoutEffect(() => {
     paletteOpenRef.current = paletteOpen;
+    quizOpenRef.current = quizOpen;
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const a = actionsRef.current;
+      // The interview questions modal handles its own keys. No debugger shortcut fires while it is open.
+      if (quizOpenRef.current) return;
       // Ctrl K or Ctrl P opens the palette, even while typing. `code` works with any keyboard layout.
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyK' || e.code === 'KeyP')) {
         e.preventDefault();
@@ -514,6 +529,9 @@ export function App() {
                 issues={issues}
                 studied={studied.has(problem.id)}
                 onToggleStudied={() => toggleStudied(problem.id)}
+                quizCount={quiz.length}
+                quizBest={quizBest}
+                onOpenQuiz={() => setQuizOpen(true)}
                 onBack={() => setLeftTab('problems')}
               />
             }
@@ -629,6 +647,16 @@ export function App() {
           recent={recent}
           onOpen={openProblem}
           onClose={() => setPaletteOpen(false)}
+        />
+      )}
+
+      {quizOpen && quiz.length > 0 && (
+        <QuizModal
+          title={problem.title}
+          questions={quiz}
+          best={quizBest}
+          onFinish={(score, total) => recordScore(problem.id, score, total)}
+          onClose={() => setQuizOpen(false)}
         />
       )}
     </div>

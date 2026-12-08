@@ -58,9 +58,20 @@ How it works: [electron/main.ts](electron/main.ts) serves the built `dist/` fold
 - **Console**: the log of every step so far. Click a line to jump to it.
 - The animation window has its own buttons and keys. They control the debugger.
 
+### Interview questions
+
+Quiz yourself on the open problem. In the Description tab, click **Interview questions** (next to **Mark as studied**). The button shows how many questions the problem has. It is disabled when there are none yet.
+
+- The quiz shows one multiple-choice question at a time, with four answers. Pick with the mouse, `1`–`4` or `A`–`D`.
+- After you pick, the right answer turns green and a wrong pick turns red. An explanation appears. Press `Enter` or **Next** to go on.
+- At the end you see your score and which questions you got right. The best score per problem is saved.
+- The answers are shuffled each time you open the quiz. `Esc` closes it and throws the attempt away.
+
+The questions live in `src/quiz/`, one file per problem. See [src/quiz/README.md](src/quiz/README.md) to add more.
+
 ## Your saved data
 
-The app remembers the last problem, solution and test case you had open, breakpoints, Watch expressions, progress, panel sizes and open topics. When you start the app with no `#/...` in the URL, it opens where you left off.
+The app remembers the last problem, solution and test case you had open, breakpoints, Watch expressions, progress, quiz scores, panel sizes and open topics. When you start the app with no `#/...` in the URL, it opens where you left off.
 
 All of it lives in the browser's localStorage, under one key: `algo-debugger:user-data`. Nothing is sent to a server or written to a file. So on the web, each person keeps their own data in their own browser. The Electron app keeps it in its own browser storage too.
 
@@ -101,6 +112,7 @@ scripts/electron-*.ts    Electron dev, start and package scripts
 src/
   types/trace.ts         the data format (Problem, SolutionSource, Step, Visual)
   problems/              one file per problem + index.ts, and roadmap.ts (all 150 names)
+  quiz/                  interview questions, one file per problem + index.ts
   engine/                pure logic: tracer (runs the code), runner, evaluator, player, validator, sync, JS tokenizer
   debugger/              debugger window (React)
   animation/             animation window (React + Motion)

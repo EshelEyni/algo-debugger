@@ -993,13 +993,12 @@ kbd {
   color: var(--bad);
 }
 
-/* "Mark as studied" in the problem panel, above the shortcuts. Green when the problem is marked. */
+/* "Mark as studied" in the problem panel, above the shortcuts (row: .pp-actions in quiz.css). Green when the problem is marked. */
 .study-toggle {
   display: flex;
   width: fit-content;
   align-items: center;
   gap: 8px;
-  margin: 20px 0 0 auto;
   padding: 7px 14px;
   border: 1px solid var(--border);
   border-radius: 6px;

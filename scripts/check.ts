@@ -1,10 +1,11 @@
 /**
  * npm run check
- * Validates every problem file and prints the issues.
+ * Validates every problem file and every interview questions file, and prints the issues.
  * Exits with code 1 if there is any error, so it can gate a build.
  */
 import { problems } from '../src/problems';
-import { validateAll } from '../src/engine/validate';
+import { quizzes } from '../src/quiz';
+import { validateAll, validateQuizzes } from '../src/engine/validate';
 
 const results = validateAll(problems);
 const errors = results.filter((r) => r.issue.level === 'error');
@@ -22,5 +23,22 @@ for (const p of problems) {
   }
 }
 
-console.log(`\n${problems.length} problem(s), ${errors.length} error(s), ${warnings.length} warning(s).`);
-process.exit(errors.length > 0 ? 1 : 0);
+const quizResults = validateQuizzes(quizzes, problems);
+const quizIds = Object.keys(quizzes);
+if (quizIds.length > 0) console.log('\nInterview questions');
+for (const id of quizIds) {
+  const mine = quizResults.filter((r) => r.quiz === id);
+  const mark = mine.some((r) => r.issue.level === 'error') ? '✗' : mine.length ? '!' : '✓';
+  const n = quizzes[id].length;
+  console.log(`${mark} ${id}  (${n} question${n === 1 ? '' : 's'})`);
+  for (const { issue } of mine) {
+    console.log(`    ${issue.level === 'error' ? 'ERROR' : 'warn '}  ${issue.where}: ${issue.message}`);
+  }
+}
+
+const allErrors = errors.length + quizResults.filter((r) => r.issue.level === 'error').length;
+const allWarnings = warnings.length + quizResults.filter((r) => r.issue.level === 'warning').length;
+console.log(
+  `\n${problems.length} problem(s), ${quizIds.length} quiz file(s), ${allErrors} error(s), ${allWarnings} warning(s).`,
+);
+process.exit(allErrors > 0 ? 1 : 0);

@@ -22,6 +22,9 @@ export function ProblemPanel({
   issues,
   studied,
   onToggleStudied,
+  quizCount,
+  quizBest,
+  onOpenQuiz,
   onBack,
 }: {
   problem: ProblemView;
@@ -32,6 +35,11 @@ export function ProblemPanel({
   /** Whether you marked this problem as studied. */
   studied: boolean;
   onToggleStudied: () => void;
+  /** How many interview questions this problem has. */
+  quizCount: number;
+  /** Best saved quiz score, already capped at `quizCount`. */
+  quizBest: number | undefined;
+  onOpenQuiz: () => void;
   /** Goes back to the problem list. */
   onBack: () => void;
 }) {
@@ -127,15 +135,31 @@ export function ProblemPanel({
         </>
       )}
 
-      <button
-        className={cls('study-toggle', studied && 'on')}
-        aria-pressed={studied}
-        onClick={onToggleStudied}
-        title={studied ? 'You marked this problem as studied. Click to remove the mark.' : 'Mark this problem as studied'}
-      >
-        <span className="study-box">{studied ? '✓' : ''}</span>
-        {studied ? 'Studied' : 'Mark as studied'}
-      </button>
+      <div className="pp-actions">
+        <button
+          className="quiz-open"
+          onClick={onOpenQuiz}
+          disabled={quizCount === 0}
+          title={
+            quizCount === 0
+              ? 'No interview questions for this problem yet'
+              : quizBest === undefined
+                ? 'Quiz yourself on this problem'
+                : `Quiz yourself on this problem. Best: ${quizBest} of ${quizCount}`
+          }
+        >
+          Interview questions · {quizCount}
+        </button>
+        <button
+          className={cls('study-toggle', studied && 'on')}
+          aria-pressed={studied}
+          onClick={onToggleStudied}
+          title={studied ? 'You marked this problem as studied. Click to remove the mark.' : 'Mark this problem as studied'}
+        >
+          <span className="study-box">{studied ? '✓' : ''}</span>
+          {studied ? 'Studied' : 'Mark as studied'}
+        </button>
+      </div>
 
       <h3>Shortcuts</h3>
       <div className="shortcuts">

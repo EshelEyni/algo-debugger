@@ -1,0 +1,49 @@
+import type { QuizQuestion } from '../types/quiz';
+
+export const containsDuplicate: QuizQuestion[] = [
+  {
+    question: 'What is the time complexity of the hash set solution?',
+    answers: ['O(n)', 'O(n log n)', 'O(n²)', 'O(1)'],
+    correct: 0,
+    explanation: 'Each number is visited once. `Set.has` and `Set.add` take O(1) on average. So the total is O(n).',
+    solution: 'Hash set',
+  },
+  {
+    question: 'What is the time complexity of the sorting solution?',
+    answers: ['O(n)', 'O(n log n)', 'O(n²)', 'O(log n)'],
+    correct: 1,
+    explanation: 'The sort costs O(n log n). The scan after it costs only O(n). The larger part decides the total.',
+    solution: 'Sorting',
+  },
+  {
+    question: 'Which solution uses less extra memory?',
+    answers: ['Hash set', 'Sorting, if it sorts in place', 'Both use O(n)', 'Both use O(1)'],
+    correct: 1,
+    explanation: 'The hash set may store every number, so it needs O(n) memory. Sorting in place needs no new structure.',
+  },
+  {
+    question: 'Why might sorting be a bad choice even though it uses less memory?',
+    answers: [
+      'It cannot find duplicates of negative numbers',
+      "It changes the caller's array",
+      'It only works on strings',
+      'It is always O(n²)',
+    ],
+    correct: 1,
+    explanation:
+      '`nums.sort()` reorders the input. If the caller still needs the original order, you must copy it first. Then the copy costs O(n) memory, and sorting loses its advantage.',
+  },
+  {
+    question: 'The input is `[1, 1, 2, 3, ..., 1000000]`. Which solution finishes much faster?',
+    answers: ['Sorting', 'Hash set', 'Both take the same time', 'Neither can handle it'],
+    correct: 1,
+    explanation:
+      'The hash set returns as soon as it sees the second `1`, after two steps. Sorting must sort the whole array first, so it always pays O(n log n).',
+  },
+  {
+    question: 'What is the time and space of comparing every pair with two nested loops?',
+    answers: ['O(n) time, O(n) space', 'O(n log n) time, O(1) space', 'O(n²) time, O(1) space', 'O(n²) time, O(n) space'],
+    correct: 2,
+    explanation: 'There are about n²/2 pairs to compare. No extra structure is needed, so space is O(1).',
+  },
+];

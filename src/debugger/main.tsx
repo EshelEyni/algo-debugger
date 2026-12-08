@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '../shared/base.css';
 import './debugger.css';
 import './picker.css';
+import './quiz.css';
 import { App } from './App';
 import { loadUserData } from './userData';
 

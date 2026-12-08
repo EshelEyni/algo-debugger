@@ -1,7 +1,7 @@
 /**
  * User data: everything the app remembers between runs.
  * For example: the last problem and solution you had open, breakpoints, watches,
- * progress, panel sizes.
+ * progress, quiz scores, panel sizes.
  *
  * It lives only in the browser's localStorage, under one key. Nothing is sent to a server
  * or written to a file, so each person's data stays in their own browser.
