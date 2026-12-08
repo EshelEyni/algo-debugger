@@ -137,7 +137,8 @@ export function ProblemPanel({
                 : `Quiz yourself on this problem. Best: ${quizBest} of ${quizCount}`
           }
         >
-          Interview questions · {quizCount}
+          <span className="long">Interview questions · {quizCount}</span>
+          <span className="short">Quiz · {quizCount}</span>
         </button>
         <button
           className={cls('study-toggle', studied && 'on')}
@@ -146,7 +147,8 @@ export function ProblemPanel({
           title={studied ? 'You marked this problem as studied. Click to remove the mark.' : 'Mark this problem as studied'}
         >
           <span className="study-box">{studied ? '✓' : ''}</span>
-          {studied ? 'Studied' : 'Mark as studied'}
+          <span className="long">{studied ? 'Studied' : 'Mark as studied'}</span>
+          <span className="short">Studied</span>
         </button>
       </div>
     </div>

@@ -1,13 +1,34 @@
 /* ───────── Interview questions ─────────
    The modal reuses the command palette's scrim and panel (.pal-scrim, .pal in picker.css). */
 
-/* "Interview questions" and "Mark as studied" share one row, aligned to the right. */
+/* "Interview questions" and "Mark as studied" share one row: one at each end. They never wrap.
+   In a narrow panel the buttons show short labels ("Quiz · 6", "Studied") so both still fit. */
 .pp-actions {
+  container-type: inline-size;
   display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
+  justify-content: space-between;
   gap: 8px;
   margin-top: 20px;
+}
+.pp-actions > button {
+  min-width: 0;
+  overflow: hidden;
+}
+.pp-actions .long,
+.pp-actions .short {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pp-actions .short {
+  display: none;
+}
+@container (max-width: 340px) {
+  .pp-actions .long {
+    display: none;
+  }
+  .pp-actions .short {
+    display: inline;
+  }
 }
 .quiz-open {
   display: flex;
