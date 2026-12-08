@@ -1,11 +1,13 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { cls } from '../engine/format';
-import { IconDescription, IconProblems } from './icons';
+import { IconDescription, IconInfo, IconProblems } from './icons';
+import { INFO_BUTTON_ID } from './InfoModal';
 import { getUserData, setUserData } from './userData';
 
 /**
  * The left panel: a thin activity bar with two tabs, Problems (the explorer)
- * and Description (the problem statement, test cases and notes).
+ * and Description (the problem statement, test cases and notes),
+ * and an Info button at the bottom that opens the About and shortcuts window.
  * Both tabs stay mounted, so the explorer keeps its filter and scroll position.
  */
 
@@ -51,12 +53,15 @@ export function LeftPanel({
   problems,
   description,
   descriptionHasIssues,
+  onOpenInfo,
 }: {
   tab: LeftTab;
   onTab: (tab: LeftTab) => void;
   problems: ReactNode;
   description: ReactNode;
   descriptionHasIssues: boolean;
+  /** Opens the About and shortcuts window. */
+  onOpenInfo: () => void;
 }) {
   return (
     <aside className="left left-panel">
@@ -72,6 +77,18 @@ export function LeftPanel({
         >
           <IconDescription />
         </ActivityButton>
+        {/* Not a tab: it opens a window. Pinned to the bottom of the bar. */}
+        <button
+          id={INFO_BUTTON_ID}
+          className="act act-bottom"
+          title="About and shortcuts (?)"
+          aria-label="About and shortcuts"
+          aria-haspopup="dialog"
+          aria-keyshortcuts="?"
+          onClick={onOpenInfo}
+        >
+          <IconInfo />
+        </button>
       </nav>
       <div className="left-pane" hidden={tab !== 'problems'}>
         {problems}

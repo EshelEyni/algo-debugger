@@ -3,17 +3,6 @@ import type { Issue } from '../engine/validate';
 import { cls, formatValue } from '../engine/format';
 import { IconChevronLeft } from './icons';
 
-const SHORTCUTS: [string, string][] = [
-  ['F10  /  →', 'Step'],
-  ['Shift+F10  /  ←', 'Step back'],
-  ['F8', 'Resume to next breakpoint'],
-  ['Space', 'Play / pause'],
-  ['Home  /  R', 'Restart'],
-  ['End', 'Jump to the end'],
-  ['Ctrl K  /  /', 'Search problems'],
-  ['[  /  ]', 'Previous / next problem'],
-];
-
 export function ProblemPanel({
   problem,
   caseIndex,
@@ -159,16 +148,6 @@ export function ProblemPanel({
           <span className="study-box">{studied ? '✓' : ''}</span>
           {studied ? 'Studied' : 'Mark as studied'}
         </button>
-      </div>
-
-      <h3>Shortcuts</h3>
-      <div className="shortcuts">
-        {SHORTCUTS.map(([k, v]) => (
-          <div key={k} className="shortcut">
-            <kbd>{k}</kbd>
-            <span>{v}</span>
-          </div>
-        ))}
       </div>
     </div>
   );

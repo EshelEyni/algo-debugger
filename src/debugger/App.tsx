@@ -22,6 +22,7 @@ import { Explorer, type Reveal } from './Explorer';
 import { LeftPanel, useLeftTab } from './LeftPanel';
 import { CommandPalette } from './CommandPalette';
 import { QuizModal } from './QuizModal';
+import { InfoModal } from './InfoModal';
 import { bestOf, useQuizScores } from './quizScores';
 import { quizFor } from '../quiz';
 import {
@@ -145,6 +146,8 @@ export function App() {
   const { studied, toggleStudied, resetStudied } = useProgress();
   const [recent, setRecent] = useStoredList<string>('recent');
   const [paletteOpen, setPaletteOpen] = useState(false);
+  /** The About and shortcuts window. */
+  const [infoOpen, setInfoOpen] = useState(false);
 
   // ── Interview questions ──
   const [quizOpen, setQuizOpen] = useState(false);
@@ -182,10 +185,12 @@ export function App() {
     prevProblem: () => void;
     nextProblem: () => void;
     togglePalette: () => void;
+    toggleInfo: () => void;
   } = {
     prevProblem: () => prevEntry && select(prevEntry.id, 0),
     nextProblem: () => nextEntry && select(nextEntry.id, 0),
     togglePalette: () => setPaletteOpen((open) => !open),
+    toggleInfo: () => setInfoOpen((open) => !open),
     step: () => {
       setPlaying(false);
       setStepIndex((i) => clamp(i + 1, 0, last));
@@ -240,9 +245,11 @@ export function App() {
   // ── Keyboard shortcuts ──
   const paletteOpenRef = useRef(paletteOpen);
   const quizOpenRef = useRef(quizOpen);
+  const infoOpenRef = useRef(infoOpen);
   useLayoutEffect(() => {
     paletteOpenRef.current = paletteOpen;
     quizOpenRef.current = quizOpen;
+    infoOpenRef.current = infoOpen;
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -252,11 +259,27 @@ export function App() {
       // Ctrl K or Ctrl P opens the palette, even while typing. `code` works with any keyboard layout.
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyK' || e.code === 'KeyP')) {
         e.preventDefault();
+        // One window at a time: the palette replaces the About window.
+        setInfoOpen(false);
         a.togglePalette();
         return;
       }
+      // The About window is open: only Esc and ? work, and they close it.
+      if (infoOpenRef.current) {
+        if (e.key === 'Escape' || e.key === '?') {
+          e.preventDefault();
+          a.toggleInfo();
+        }
+        return;
+      }
       if (paletteOpenRef.current || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === '/' || e.code === 'Slash') {
+      // ? is Shift+/ on most keyboards, so check it before /.
+      if (e.key === '?') {
+        e.preventDefault();
+        a.toggleInfo();
+        return;
+      }
+      if (e.key === '/' || (e.code === 'Slash' && !e.shiftKey)) {
         e.preventDefault();
         a.togglePalette();
         return;
@@ -505,6 +528,7 @@ export function App() {
             tab={leftTab}
             onTab={setLeftTab}
             descriptionHasIssues={issues.length > 0}
+            onOpenInfo={() => setInfoOpen(true)}
             problems={
               <Explorer
                 catalog={catalog}
@@ -649,6 +673,8 @@ export function App() {
           onClose={() => setPaletteOpen(false)}
         />
       )}
+
+      {infoOpen && <InfoModal onClose={() => setInfoOpen(false)} />}
 
       {quizOpen && quiz.length > 0 && (
         <QuizModal

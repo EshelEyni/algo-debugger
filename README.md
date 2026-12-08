@@ -46,6 +46,8 @@ How it works: [electron/main.ts](electron/main.ts) serves the built `dist/` fold
 | Jump to the end | End |
 | Search problems | Ctrl K, Ctrl P or / |
 | Previous / next problem | [ and ] |
+| About and shortcuts | ? |
+| Close a window | Esc |
 
 - **Problems** (left panel): all 150 NeetCode problems by topic. A filled dot means the problem is added and you can open it. An empty dot means it is not added yet, so it is dimmed and you cannot pick it. A ✓ means you stepped every test case of every solution to the end.
 - The **breadcrumb** at the top shows where you are. Click the topic to jump to it in the list. Click the title to search.
@@ -57,6 +59,7 @@ How it works: [electron/main.ts](electron/main.ts) serves the built `dist/` fold
 - **Iterations**: one row per loop iteration. Click a row to jump to it.
 - **Console**: the log of every step so far. Click a line to jump to it.
 - The animation window has its own buttons and keys. They control the debugger.
+- **Info** (the ⓘ button at the bottom of the left bar, or `?`): what the app is, how to use it, who made it, and every keyboard shortcut.
 
 ### Interview questions
 

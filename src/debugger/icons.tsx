@@ -121,3 +121,28 @@ export const IconDescription = () =>
       <path d="M12 2.5v4h4M8 10h5M8 13h5" />
     </>,
   );
+
+export const IconInfo = () =>
+  svg20(
+    <>
+      <circle cx="10" cy="10" r="7.5" />
+      <path d="M10 9v5" />
+      <circle cx="10" cy="6.2" r="1" fill="currentColor" stroke="none" />
+    </>,
+  );
+
+/** Small link icons for the About window, on the 16×16 grid. */
+export const IconGitHub = () =>
+  svg(
+    <path d="M8 1.3a6.7 6.7 0 0 0-2.12 13.06c.34.06.46-.15.46-.32v-1.18c-1.87.4-2.26-.8-2.26-.8-.3-.78-.75-.99-.75-.99-.6-.42.05-.41.05-.41.67.05 1.03.69 1.03.69.6 1.03 1.57.73 1.95.56.06-.43.23-.73.43-.9-1.49-.17-3.06-.75-3.06-3.32 0-.73.26-1.33.69-1.8-.07-.17-.3-.86.06-1.78 0 0 .56-.18 1.84.69a6.3 6.3 0 0 1 3.35 0c1.28-.87 1.84-.69 1.84-.69.37.92.14 1.61.07 1.78.43.47.69 1.07.69 1.8 0 2.58-1.57 3.15-3.07 3.31.24.21.46.62.46 1.25v1.85c0 .18.12.39.46.32A6.7 6.7 0 0 0 8 1.3z" />,
+  );
+
+export const IconGlobe = () =>
+  svg(
+    <>
+      <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path d="M2 8h12M8 2c1.8 1.7 2.6 3.7 2.6 6S9.8 12.3 8 14C6.2 12.3 5.4 10.3 5.4 8S6.2 3.7 8 2z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+    </>,
+  );
+
+export const IconCode = () => svg(stroke('M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5', 1.6));

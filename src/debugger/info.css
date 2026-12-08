@@ -1,0 +1,164 @@
+/* ───────── About and shortcuts window ─────────
+   Reuses the command palette's scrim and panel (.pal-scrim, .pal in picker.css),
+   the quiz's close button (.quiz-close in quiz.css), and .shortcut and kbd (debugger.css). */
+
+.pal-scrim.info-scrim {
+  align-items: center;
+  padding: 32px 16px;
+}
+.pal.info {
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(880px, 100%);
+  max-height: calc(100vh - 64px);
+  outline: none;
+}
+
+.info-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 10px 10px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.info-title {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text);
+}
+.info-version {
+  flex: 1;
+  font: var(--fs-xs) var(--mono);
+  color: var(--faint);
+}
+.info-head .quiz-close {
+  align-self: center;
+}
+
+.info-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  min-height: 0;
+}
+.info-col {
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 20px 20px;
+}
+.info-shortcuts {
+  border-left: 1px solid var(--border);
+}
+.info h3 {
+  margin: 16px 0 8px;
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+.info-about p,
+.info-about ul {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  color: var(--text);
+}
+.info-about ul {
+  padding-left: 18px;
+}
+.info-about li + li {
+  margin-top: 3px;
+}
+.info-about b {
+  font-weight: 600;
+}
+
+.info-author {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.info-photo {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  object-fit: cover;
+}
+.info-author-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.info-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.info-tagline {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+.info-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 2px;
+}
+.info-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-sm);
+  color: var(--accent);
+  text-decoration: none;
+}
+.info-links a:hover {
+  text-decoration: underline;
+}
+.info a:focus-visible,
+.info .quiz-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.info-keys {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  color: var(--faint);
+}
+.info-combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.info-or {
+  margin: 0 3px;
+}
+.info .shortcut {
+  align-items: center;
+}
+.info .shortcut > span:last-child {
+  text-align: right;
+}
+
+/* Narrow window: About on top, Shortcuts below, and the whole body scrolls. */
+@media (max-width: 720px) {
+  .info-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    overflow: auto;
+  }
+  .info-col {
+    min-height: auto;
+    overflow: visible;
+  }
+  .info-shortcuts {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}
