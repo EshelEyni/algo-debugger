@@ -22,7 +22,7 @@
 .pp-actions .short {
   display: none;
 }
-@container (max-width: 365px) {
+@container (max-width: 390px) {
   .pp-actions .long {
     display: none;
   }
@@ -41,7 +41,7 @@
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: var(--fs-base);
+  font-size: var(--fs-md);
   white-space: nowrap;
   cursor: pointer;
 }

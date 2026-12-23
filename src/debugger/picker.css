@@ -233,7 +233,7 @@
   padding: 8px 8px 4px 12px;
 }
 .ex-heading {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-base);
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -264,7 +264,7 @@
   padding: 0 12px 8px;
 }
 .ex-summary-text {
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -298,7 +298,7 @@
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--bg);
-  font-size: var(--fs-base);
+  font-size: var(--fs-md);
   outline: none;
 }
 .ex-filter:focus {
@@ -314,8 +314,8 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   background: none;
-  font-size: var(--fs-sm);
-  line-height: 20px;
+  font-size: var(--fs-md);
+  line-height: 24px;
   color: var(--muted);
   cursor: pointer;
 }
@@ -343,7 +343,7 @@
   border: 0;
   background: none;
   text-align: left;
-  font-size: var(--fs-base);
+  font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text);
   cursor: pointer;
@@ -353,7 +353,7 @@
 }
 .ex-chev {
   color: var(--faint);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   transition: transform 0.15s;
 }
 .ex-group-head[aria-expanded='false'] .ex-chev {
@@ -368,7 +368,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font: var(--fs-xs) var(--mono);
+  font: var(--fs-sm) var(--mono);
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
@@ -378,7 +378,7 @@
 
 .ex-row {
   display: grid;
-  grid-template-columns: 26px 12px minmax(0, 1fr) auto;
+  grid-template-columns: 28px 14px minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px;
   width: 100%;
@@ -386,7 +386,7 @@
   border: 0;
   background: none;
   text-align: left;
-  font-size: var(--fs-base);
+  font-size: var(--fs-md);
   color: var(--text);
   cursor: pointer;
 }
@@ -448,6 +448,16 @@
   font-size: var(--fs-xs);
   line-height: 1;
 }
+/* In the list these are one size larger than in the search window, which shares them. */
+.ex .ex-num,
+.ex .ex-diff,
+.ex .st {
+  font-size: var(--fs-sm);
+}
+.ex .st {
+  width: var(--fs-base);
+  height: var(--fs-base);
+}
 .st-studied {
   color: var(--ok);
   font-weight: 700;
@@ -469,14 +479,14 @@
 .ex-empty {
   padding: 16px 14px;
   color: var(--faint);
-  font-size: var(--fs-base);
+  font-size: var(--fs-md);
 }
 .ex-legend {
   display: flex;
   gap: 12px;
   padding: 7px 12px;
   border-top: 1px solid var(--border);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
   color: var(--faint);
 }
 .ex-legend > span {
@@ -644,7 +654,7 @@
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 .ex-reset:hover {
