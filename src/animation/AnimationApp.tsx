@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { openChannel, type Channel, type Command, type StateMessage } from '../engine/sync';
 import { LANGUAGES } from '../engine/language';
@@ -41,6 +41,19 @@ export function AnimationApp() {
   const [status, setStatus] = useState<Status>('waiting');
   const channelRef = useRef<Channel | null>(null);
   const [view, setView] = useViewTab();
+  /** Where the progress bar thumb is while it is dragged. The debugger's answer comes a moment later. */
+  const [dragStep, setDragStep] = useState<number | null>(null);
+
+  // The drag can end outside the bar, so listen on the whole window.
+  useEffect(() => {
+    const endDrag = () => setDragStep(null);
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    return () => {
+      window.removeEventListener('pointerup', endDrag);
+      window.removeEventListener('pointercancel', endDrag);
+    };
+  }, []);
 
   useEffect(() => {
     const ch = openChannel((msg) => {
@@ -112,6 +125,8 @@ export function AnimationApp() {
   const { step, total, sceneKind } = frame;
   const scalars = Object.entries(step.vars).filter(([, v]) => v === null || typeof v !== 'object');
   const lineToks = codeLines[step.line - 1] ?? [];
+  const last = total - 1;
+  const shownStep = dragStep ?? state.stepIndex;
   const finished = step.returned !== undefined;
   // The tabs show when any step of this run has an extra animation, so they don't jump in and out.
   const showScene = sceneKind !== undefined && view === 'scene';
@@ -237,9 +252,24 @@ export function AnimationApp() {
         <button onClick={() => send('step')} title="Step (→)">
           ▶❘
         </button>
-        <div className="progress">
-          <div className="progress-fill" style={{ width: `${total > 1 ? (state.stepIndex / (total - 1)) * 100 : 100}%` }} />
-        </div>
+        <input
+          type="range"
+          className="step-slider progress"
+          min={0}
+          max={last}
+          value={shownStep}
+          disabled={status === 'closed'}
+          style={{ '--done': last > 0 ? shownStep / last : 1 } as CSSProperties}
+          onPointerDown={() => setDragStep(state.stepIndex)}
+          onChange={(e) => {
+            const stepIndex = Number(e.target.value);
+            setDragStep((d) => (d === null ? null : stepIndex));
+            channelRef.current?.send({ type: 'goTo', stepIndex });
+          }}
+          title="Drag to move through the steps"
+          aria-label="Step"
+          aria-valuetext={`Step ${shownStep + 1} of ${total}, line ${step.line}`}
+        />
       </footer>
     </div>
     </LanguageContext>

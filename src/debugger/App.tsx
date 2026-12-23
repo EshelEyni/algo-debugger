@@ -365,6 +365,8 @@ export function App() {
         setAnimConnected(false);
       } else if (msg.type === 'command') {
         actionsRef.current[msg.command]();
+      } else if (msg.type === 'goTo') {
+        actionsRef.current.goTo(msg.stepIndex);
       }
     });
     channelRef.current = ch;

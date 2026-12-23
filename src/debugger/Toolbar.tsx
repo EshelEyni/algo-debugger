@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Step, TestCase } from '../types/trace';
 import { cls } from '../engine/format';
 import { IconEnd, IconPause, IconPlay, IconRestart, IconResume, IconStepBack, IconStepOver } from './icons';
@@ -97,6 +98,8 @@ export function Toolbar({
       <div className="timeline">
         <input
           type="range"
+          className="step-slider"
+          style={{ '--done': last > 0 ? stepIndex / last : 1 } as CSSProperties}
           min={0}
           max={last}
           value={stepIndex}

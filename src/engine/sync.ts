@@ -59,7 +59,9 @@ export type SyncMessage =
   /** Animation → debugger: "I'm here, send me the state." */
   | { type: 'hello' }
   | { type: 'bye'; from: 'debugger' | 'animation' }
-  | { type: 'command'; command: Command };
+  | { type: 'command'; command: Command }
+  /** Animation → debugger: "jump to this step." Sent while the progress bar is dragged. */
+  | { type: 'goTo'; stepIndex: number };
 
 export interface Channel {
   send(msg: SyncMessage): void;
