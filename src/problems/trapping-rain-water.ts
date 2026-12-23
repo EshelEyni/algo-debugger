@@ -127,6 +127,18 @@ const prefixSuffix: SolutionSource = {
       total: (ctx.done ? ctx.returned : ctx.vars.water) as number | undefined,
       pointers: at !== undefined ? [{ name: 'i', index: at, color: 'blue' }] : [],
     });
+    // Both arrays, under the bars. leftMax fills from the left in the first loop, rightMax from the right in the second.
+    const n = height.length;
+    const leftReady = ctx.line <= 5 ? 0 : loop === 6 ? at! : n;
+    const rightReady = ctx.line <= 9 ? n : loop === 10 ? at! + 1 : 0;
+    const working = (here: number, first: number) => {
+      if (ctx.line === first) return [first === 5 ? 0 : n - 1];
+      return at !== undefined && at >= 0 && at < n && (loop === here || loop === 14) ? [at] : [];
+    };
+    scene.rows = [
+      { name: 'leftMax', values: lm, ready: height.map((_, k) => k).slice(0, leftReady), active: working(6, 5), color: 'green' },
+      { name: 'rightMax', values: rm, ready: height.map((_, k) => k).slice(rightReady), active: working(10, 9), color: 'orange' },
+    ];
     if (summing && ctx.line === 15 && at !== undefined) {
       scene.water[at] = Math.max(0, level(at) ?? 0);
       scene.filling = [at];

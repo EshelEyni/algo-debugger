@@ -18,6 +18,9 @@ const SKY = 56;
 const MAX_BARS = 180;
 const INDEX_ROW = 22;
 const POINTER_ROW = 30;
+/** The arrays under the bars. */
+const CELL = 34;
+const ROW = CELL + 10;
 const DROPS = 70;
 
 /** A small seeded random, so the drops keep their places between renders. */
@@ -37,7 +40,10 @@ export function RainView({ scene }: { scene: RainScene }) {
   const base = SKY + top * unit;
   const width = Math.max(n, 1) * PITCH - GAP;
   const pointers = scene.pointers ?? [];
-  const height = base + INDEX_ROW + (pointers.length ? POINTER_ROW : 0) + stackHeight(pointers);
+  const rows = scene.rows ?? [];
+  // With rows, the pointer row is always there, so the rows don't jump.
+  const rowsTop = base + INDEX_ROW + (pointers.length || rows.length ? POINTER_ROW : 0) + stackHeight(pointers);
+  const height = rowsTop + (rows.length ? 6 + rows.length * ROW : 0);
   const filling = new Set(scene.filling ?? []);
   const x = (i: number) => i * PITCH;
   const y = (level: number) => base - level * unit;
@@ -182,6 +188,30 @@ export function RainView({ scene }: { scene: RainScene }) {
             );
           })}
         </g>
+
+        {/* The arrays, one cell under each bar. */}
+        {rows.map((row, k) => {
+          const color = COLORS[row.color ?? ORDER[k % ORDER.length]];
+          const top = rowsTop + 6 + k * ROW;
+          return (
+            <g key={row.name}>
+              <text className="rain-level-label" x={-8} y={top + CELL / 2 + 5} textAnchor="end" fill={color}>
+                {row.name}
+              </text>
+              {heights.map((_, i) => {
+                const active = row.active?.includes(i);
+                return (
+                  <g key={i} className={row.values && row.ready.includes(i) ? 'rain-cell ready' : active ? 'rain-cell' : 'rain-cell faded'}>
+                    <rect x={x(i)} y={top} width={COL} height={CELL} rx={6} style={active ? { stroke: color, strokeWidth: 2.5 } : undefined} />
+                    <text x={x(i) + COL / 2} y={top + CELL / 2 + 6} textAnchor="middle" fill={active ? color : undefined}>
+                      {row.values?.[i]}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
 
         {/* Pointers under the index row. */}
         <ScenePointers pointers={pointers} count={n} x={(i) => x(i) + COL / 2} y={base + INDEX_ROW} />

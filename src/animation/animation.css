@@ -596,6 +596,24 @@ body {
   }
 }
 
+/* The arrays under the bars */
+.rain-cell {
+  transition: opacity 0.3s;
+}
+.rain-cell rect {
+  fill: #2a2c33;
+  stroke: #4b4f59;
+}
+.rain-cell text {
+  font: 600 var(--fs-lg) var(--mono);
+}
+.rain-cell text:not([fill]) {
+  fill: var(--text);
+}
+.rain-cell.faded {
+  opacity: 0.35;
+}
+
 /* Container: two walls and the water between them. It shares the text styles of Rain. */
 .container-wall {
   fill: #4b4f59;

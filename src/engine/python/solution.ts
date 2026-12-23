@@ -1,4 +1,4 @@
-import type { PythonSource, Solution, SolutionSource, StepContext, TestCase, Value, Visual } from '../../types/trace';
+import type { PythonSource, Scene, Solution, SolutionSource, StepContext, TestCase, Value, Visual } from '../../types/trace';
 import { buildCase, describeInput, errorStep } from '../runner';
 import type { Instrumented } from '../tracer';
 import { formatPython } from './format';
@@ -71,6 +71,7 @@ export function withPythonNames(visual: Visual, vars: PythonSource['vars'] = {})
     })),
     ...(visual.graphs && { graphs: visual.graphs.map(rename) }),
     ...(visual.grids && { grids: visual.grids.map(rename) }),
+    ...(visual.scene && { scene: renameScene(visual.scene, inLabel) }),
     ...(visual.message && { message: { ...visual.message, text: inText(visual.message.text) } }),
   };
 }
@@ -110,6 +111,13 @@ function asJavaScript(ctx: StepContext, py: PythonSource, js?: Pick<Instrumented
     input: rename(ctx.input),
     loop: ctx.loop && { ...ctx.loop, line: line(ctx.loop.line) },
   };
+}
+
+/** The names in an extra animation: pointers, wall heights and arrays. */
+function renameScene(scene: Scene, inLabel: (label: string) => string): Scene {
+  const rename = <T extends { name: string }>(list: T[] | undefined) => list?.map((x) => ({ ...x, name: inLabel(x.name) }));
+  const pointers = rename(scene.pointers);
+  return scene.kind === 'rain' ? { ...scene, pointers, levels: rename(scene.levels), rows: rename(scene.rows) } : { ...scene, pointers };
 }
 
 const done = new WeakMap<SolutionSource, Solution>();

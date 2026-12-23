@@ -307,6 +307,19 @@ export interface RainScene {
   pointers?: { name: string; index: number; color?: PointerColor }[];
   /** Dashed lines that show a wall height over some columns, e.g. leftMax over columns 0 to l. */
   levels?: { name: string; value: number; from: number; to: number; color?: PointerColor }[];
+  /**
+   * Arrays drawn as rows under the bars, one cell per column, e.g. leftMax and rightMax.
+   * Leave `values` out until the code has made the array: its cells are then empty.
+   */
+  rows?: {
+    name: string;
+    values?: number[];
+    /** Columns whose value the code has worked out. The others are faded. */
+    ready: number[];
+    /** Columns this step works on. */
+    active?: number[];
+    color?: PointerColor;
+  }[];
   /** The water added so far, shown as "Water trapped: N". */
   total?: number;
 }
