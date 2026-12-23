@@ -173,7 +173,7 @@ const heapMerge: SolutionSource = {
     'Each user\'s tweet list is already oldest to newest. getNewsFeed merges the lists of the user and their followees, newest first: ' +
     'a max-heap by time starts with each list\'s last (newest) tweet as [time, tweetId, user, index]. Pop the newest, add it to the feed, ' +
     'and push the tweet before it in the same list. Stop after 10 tweets, so old tweets are never touched.',
-  complexity: { time: 'O(f + 10 log f) per feed, f = the followees', space: 'O(total tweets + follows)' },
+  complexity: { time: 'O(f log f) per feed, f = the followees', space: 'O(total tweets + follows)' },
   functionName: 'runTwitter',
   code: `function runTwitter(ops, args) {
     let time = 0;

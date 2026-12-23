@@ -27,7 +27,7 @@ const brute: SolutionSource = {
   name: 'Check every node',
   approach:
     'Visit every node with a stack. At each node, compute the height of the left and the right subtree with a helper. ' +
-    'If they differ by more than 1, the tree is not balanced. height() walks the whole subtree each time, so this is O(n²).',
+    'If they differ by more than 1, the tree is not balanced. height() walks the whole subtree each time, so this is at most O(n²).',
   complexity: { time: 'O(n²)', space: 'O(h), h = the height' },
   functionName: 'isBalanced',
   code: `function isBalanced(root) {

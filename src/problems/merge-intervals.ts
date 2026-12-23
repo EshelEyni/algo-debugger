@@ -44,7 +44,7 @@ const BRUTE_CODE = `function merge(intervals) {
 const bruteForce: SolutionSource = {
   name: 'Brute force',
   approach:
-    'Look for any two intervals that overlap (each starts before the other ends). Replace them with one interval that covers both, ' +
+    'Look for any two intervals that overlap (each starts before the other ends, or at the same point). Replace them with one interval that covers both, ' +
     'and start the search again. When a full search finds no overlapping pair, sort what is left.',
   complexity: { time: 'O(n³)', space: 'O(n)' },
   functionName: 'merge',
@@ -111,7 +111,7 @@ const sortSweep: SolutionSource = {
   name: 'Sort and sweep',
   approach:
     'Sort by start. Then each interval can only overlap the last merged one: every earlier result ends before it. ' +
-    'If it starts before the last result ends, stretch the last result\'s end. Otherwise it starts a new result.',
+    'If it starts before the last result ends, or at the same point, stretch the last result\'s end. Otherwise it starts a new result.',
   complexity: { time: 'O(n log n)', space: 'O(n)' },
   functionName: 'merge',
   code: SWEEP_CODE,
@@ -120,7 +120,7 @@ const sortSweep: SolutionSource = {
     approach:
       'Sort by start. Python compares lists item by item, so sorted() does that without a key. ' +
       'Then each interval can only overlap the last merged one, res[-1]: every earlier result ends before it. ' +
-      'If it starts before the last result ends, stretch the last result\'s end. Otherwise it starts a new result.',
+      'If it starts before the last result ends, or at the same point, stretch the last result\'s end. Otherwise it starts a new result.',
     code: `def merge(intervals: list[list[int]]) -> list[list[int]]:
     by_start = sorted(intervals)
     res = []
@@ -152,7 +152,7 @@ const sortSweep: SolutionSource = {
     const r = res ? timeline('res-timeline', 'res', res, { state: (i) => (i === res.length - 1 ? 'active' : 'match') }) : undefined;
     let message: Visual['message'];
     if (ctx.line === lineOf(SWEEP_CODE, 'if (last !== undefined') && ctx.kind === 'test') {
-      message = ctx.cond ? { text: `[${v.start}, ${v.end}] starts before [${v.last}] ends: merge`, tone: 'warning' } : { text: `[${v.start}, ${v.end}] starts a new interval`, tone: 'info' };
+      message = ctx.cond ? { text: `[${v.start}, ${v.end}] overlaps [${v.last}]: merge`, tone: 'warning' } : { text: `[${v.start}, ${v.end}] starts a new interval`, tone: 'info' };
     }
     return visual(ctx, [t, r], message);
   },

@@ -32,7 +32,7 @@ const sorting: SolutionSource = {
     'Sort the numbers. A consecutive sequence is now a run of neighbors that go up by exactly 1. ' +
     'Walk the array once: skip a number equal to the one before it, grow the streak if it is one more, ' +
     'and start a new streak otherwise. Sorting makes this O(n log n), so it does not meet the O(n) goal.',
-  complexity: { time: 'O(n log n)', space: 'O(1) extra (sorts in place)' },
+  complexity: { time: 'O(n log n)', space: 'O(1) extra, besides sorting' },
   functionName: 'longestConsecutive',
   code: `function longestConsecutive(nums) {
     if (nums.length === 0) {

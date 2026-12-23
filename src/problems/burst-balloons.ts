@@ -48,7 +48,7 @@ const bruteForce: SolutionSource = {
     'The stack holds [balloons left, coins so far]. Pop one. If no balloons are left, that order is complete: keep the best total. ' +
     'Otherwise try bursting each balloon i next: it pays its left neighbor · itself · its right neighbor (1 past the ends), ' +
     'and push the rest with the new total. This tries all n! orders.',
-  complexity: { time: 'O(n!)', space: 'O(n²) on the stack' },
+  complexity: { time: 'O(n!)', space: 'O(n³) on the stack' },
   functionName: 'maxCoins',
   code: BRUTE_CODE,
   python: {

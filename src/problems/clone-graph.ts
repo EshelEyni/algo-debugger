@@ -58,7 +58,7 @@ const twoPasses: SolutionSource = {
   approach:
     'Pass 1: walk the whole graph with a stack and make a copy of each node (value only). The map copies holds old node → copy. ' +
     'Pass 2: for each old node, push the copy of each neighbor into the copy\'s neighbors. The map finds any copy in O(1).',
-  complexity: { time: 'O(V + E)', space: 'O(V) for the map' },
+  complexity: { time: 'O(V + E)', space: 'O(V + E) for the map and the stack' },
   functionName: 'cloneGraph',
   code:
     `function cloneGraph(node) {

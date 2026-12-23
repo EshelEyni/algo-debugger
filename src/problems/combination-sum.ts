@@ -29,7 +29,7 @@ const backtrack: SolutionSource = {
     'A stack item [start, combo, total] is a partial combination with its sum. Pop one. If total equals the target, record combo. ' +
     'Otherwise try each number nums[i] with i ≥ start (the same number again is allowed, so the new start is i). ' +
     'A number that would push the total past the target is skipped, which cuts that whole branch.',
-  complexity: { time: 'O(2^(t / m)), t = target, m = the smallest number', space: 'O(t / m) per combination' },
+  complexity: { time: 'O(n^(t / m + 1)), t = target, m = the smallest number', space: 'O(t / m) per combination' },
   functionName: 'combinationSum',
   code: `function combinationSum(nums, target) {
     const res = [];
@@ -108,7 +108,7 @@ const bySum: SolutionSource = {
     'dp[s] holds every combination (so far) that sums to s; dp[0] holds the empty one. Take the numbers one at a time. ' +
     'For a number num, every combination for s - num plus num is a combination for s. Going through s upward lets num be used again. ' +
     'Because the numbers are taken one after another, each combination is built in only one order.',
-  complexity: { time: 'O(n · t · c), c = combinations per sum', space: 'O(t · c)' },
+  complexity: { time: 'O(n · t + c · t² / m), c = combinations per sum, m = the smallest number', space: 'O(c · t² / m)' },
   functionName: 'combinationSum',
   code: `function combinationSum(nums, target) {
     const dp = Array.from({ length: target + 1 }, () => []);
@@ -171,7 +171,7 @@ export const combinationSum = defineProblem({
   category: 'Backtracking',
   url: 'https://neetcode.io/problems/combination-target-sum',
   description:
-    'You are given an array of distinct integers nums and a target. Return all unique combinations of nums that sum to target. ' +
+    'You are given an array of distinct positive integers nums and a positive target. Return all unique combinations of nums that sum to target. ' +
     'The same number may be used any number of times. Two combinations are the same if they use the same numbers the same number of times. ' +
     'You may return them in any order.',
   solutions: [backtrack, bySum],

@@ -6,7 +6,7 @@ import { array, lift, mapArray, mark, pointer, range, visual } from './draw';
  * Minimum Window Substring (NeetCode 150 · Sliding Window)
  * Find the shortest window of s that holds every character of t (with repeats). Two solutions:
  * - Brute force:    from each start i, grow until the window covers t (O(n²))
- * - Sliding window: grow on the right until it covers t, then shrink from the left while it still does (O(n))
+ * - Sliding window: grow on the right until it covers t, then shrink from the left while it still does (O(n + m))
  *
  * Both track `formed`: how many distinct characters of t have reached their needed count.
  * The window covers t when formed === need.size.
@@ -142,7 +142,7 @@ const slidingWindow: SolutionSource = {
     'Grow the window on the right, counting characters in have. When formed reaches need.size, the window covers t. ' +
     'Then shrink it from the left as long as it still covers t, saving each window that is the shortest so far. ' +
     'Removing a character can drop its count below what t needs; then formed goes down and the window grows again. ' +
-    'Each character enters and leaves once, so the run is O(n).',
+    'Each character enters and leaves once, so the pointers take O(n) steps.',
   complexity: { time: 'O(n + m)', space: 'O(m) for m distinct characters' },
   functionName: 'minWindow',
   code: `function minWindow(s, t) {
@@ -180,8 +180,10 @@ const slidingWindow: SolutionSource = {
       'Grow the window on the right, counting characters in have. When formed reaches len(need), the window covers t. ' +
       'Then shrink it from the left as long as it still covers t, saving each window that is the shortest so far. ' +
       'Removing a character can drop its count below what t needs; then formed goes down and the window grows again. ' +
-      'Each character enters and leaves once, so the run is O(n). ' +
+      'Each character enters and leaves once, so the pointers take O(n) steps. ' +
+      'A slice copies its characters, so saving many windows can add up to O(n²). Save only the start and the length to avoid that. ' +
       'A Counter gives 0 for a missing key, so a character that is not in t never needs a check of its own.',
+    complexity: { time: 'O(n + m) steps, plus up to O(n²) for the slices', space: 'O(n + m) with the saved window' },
     code: `from collections import Counter
 
 

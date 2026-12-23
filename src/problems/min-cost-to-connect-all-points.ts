@@ -8,7 +8,7 @@ import { array, graph, lift, mark, pointer, visual } from './draw';
  * is a minimum spanning tree (MST) of the complete graph.
  *
  * Two solutions:
- * - Kruskal: sort all edges by cost; take each edge that joins two separate groups (union-find) (O(n² log n))
+ * - Kruskal: sort all edges by cost; take each edge that joins two separate groups (union-find) (O(n³) here)
  * - Prim:    grow one tree; each round adds the outside point that is cheapest to attach (O(n²), no edge list)
  *
  * The steps are not written here. The app runs each solution on each test case and
@@ -47,7 +47,7 @@ const kruskal: SolutionSource = {
     'List every pair of points with its cost and sort by cost. Go through the edges from cheapest: if the two ends are in different groups ' +
     '(different union-find roots), the edge is in the MST: join the groups and add the cost. Skip an edge whose ends are already connected. ' +
     'Stop after n - 1 edges.',
-  complexity: { time: 'O(n² log n)', space: 'O(n²) for the edges' },
+  complexity: { time: 'O(n³) here (O(n² log n) with path compression and union by rank)', space: 'O(n²) for the edges' },
   functionName: 'minCostConnectPoints',
   code: `function minCostConnectPoints(points) {
     const n = points.length;

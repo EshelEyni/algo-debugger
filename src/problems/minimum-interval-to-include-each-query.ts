@@ -12,7 +12,7 @@ import { timeline } from './intervals';
  * Two solutions:
  * - Brute force: for each query, check every interval (O(n · q))
  * - Sort and heap: answer the queries in sorted order; a min-heap by size holds the intervals that have started.
- *                  Pop the ones that ended before the query; the top is the answer (O((n + q) log n))
+ *                  Pop the ones that ended before the query; the top is the answer (O(n log n + q log q))
  *
  * The steps are not written here. The app runs each solution on each test case and
  * records every line (src/engine/tracer.ts). visualize() only draws the real values.
@@ -120,7 +120,7 @@ const sortAndHeap: SolutionSource = {
     'Sort the intervals by start, and answer the queries from smallest to largest (remembering their places). For a query q, push every interval ' +
     'that starts by q onto a min-heap of [size, end]. Then pop the smallest while it ends before q: it can never contain a later query either. ' +
     'The top of the heap, if any, is the smallest interval that contains q.',
-  complexity: { time: 'O((n + q) log n)', space: 'O(n + q)' },
+  complexity: { time: 'O(n log n + q log q)', space: 'O(n + q)' },
   functionName: 'minInterval',
   code: HEAP_SOLUTION_CODE,
   python: {

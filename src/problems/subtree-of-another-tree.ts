@@ -107,8 +107,8 @@ const serialized: SolutionSource = {
   approach:
     'Write each tree as its pre-order list of values, with "#" for every missing child. The "#" marks keep the shape, ' +
     'so two trees are the same exactly when their lists are the same. Then subRoot is a subtree exactly when its list appears ' +
-    'as a run inside root\'s list. This window check is O(n · m); a string search such as KMP brings it to O(n + m).',
-  complexity: { time: 'O(n · m) here, O(n + m) with KMP', space: 'O(n + m)' },
+    'as a run inside root\'s list. This window check is O(n · m); a string search such as KMP brings the search to O(n + m). Building the lists costs more on a deep tree, because every call copies the lists of its children.',
+  complexity: { time: 'O(n · m) for the search, plus O((n + m) · h) to build the lists, h = the greater height', space: 'O(n + m)' },
   functionName: 'isSubtree',
   code: `function isSubtree(root, subRoot) {
     const text = serialize(root);

@@ -38,7 +38,7 @@ const backtracking: SolutionSource = {
     'Sort the tickets by destination. route starts as ["JFK"]. From the last airport, take the first unused ticket that leaves from it, ' +
     'mark it used and fly. stack[j] remembers, for the j-th stop, which ticket to try next. If no ticket leaves from the last airport ' +
     'before all are used, that is a dead end: remove the stop, unmark the ticket that led there, and try the next ticket instead.',
-  complexity: { time: 'O(E^d) in the worst case', space: 'O(E)' },
+  complexity: { time: 'Exponential in E in the worst case', space: 'O(E)' },
   functionName: 'findItinerary',
   code: `function findItinerary(tickets) {
     const sorted = [...tickets].sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));

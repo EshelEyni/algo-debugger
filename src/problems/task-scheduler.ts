@@ -177,6 +177,6 @@ export const taskScheduler = defineProblem({
   url: 'https://neetcode.io/problems/task-scheduling',
   description:
     'You are given an array of CPU tasks, each a letter, and a cooldown n. Each time unit, the CPU runs one task or stays idle. ' +
-    'Two runs of the same task must be at least n units apart. Return the least number of time units needed to run all tasks.',
+    'Between two runs of the same task, there must be at least n other units. Return the least number of time units needed to run all tasks.',
   solutions: [simulate, formula],
 });

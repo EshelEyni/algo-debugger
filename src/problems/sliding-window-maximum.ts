@@ -82,7 +82,7 @@ const bruteForce: SolutionSource = {
 const deque: SolutionSource = {
   name: 'Monotonic deque',
   approach:
-    'dq holds indexes, and their values get smaller from front to back. So the front is always the max of the window. ' +
+    'dq holds indexes, and their values never rise from front to back. So the front is always the max of the window. ' +
     'When nums[r] comes in, pop smaller values from the back: they can never be a max again, because nums[r] is bigger and stays longer. ' +
     'If the front index has left the window, shift it off. Once the first full window is reached, record nums[dq[0]].',
   complexity: { time: 'O(n)', space: 'O(k) for the deque' },
@@ -107,7 +107,7 @@ const deque: SolutionSource = {
   python: {
     functionName: 'max_sliding_window',
     approach:
-      'dq holds indexes, and their values get smaller from front to back. So the front is always the max of the window. ' +
+      'dq holds indexes, and their values never rise from front to back. So the front is always the max of the window. ' +
       'When nums[r] comes in, pop smaller values from the back: they can never be a max again, because nums[r] is bigger and stays longer. ' +
       'If the front index has left the window, remove it with popleft(). Once the first full window is reached, record nums[dq[0]]. ' +
       'Use a deque: popleft() is O(1), but pop(0) on a list is O(n).',

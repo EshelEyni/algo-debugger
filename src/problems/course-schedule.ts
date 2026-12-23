@@ -9,7 +9,7 @@ import { nodeIds } from './graphs';
  * the arrows have no cycle.
  *
  * Two solutions:
- * - Repeated scan:     take any course whose prerequisites are all taken; repeat until nothing changes (O(V · (V + E)))
+ * - Repeated scan:     take any course whose prerequisites are all taken; repeat until nothing changes (O(V² · E))
  * - Kahn's algorithm:  count each course's missing prerequisites; a queue holds the courses with none left (O(V + E))
  *
  * The steps are not written here. The app runs each solution on each test case and
@@ -33,8 +33,9 @@ const repeatedScan: SolutionSource = {
   name: 'Repeated scan',
   approach:
     'Go through the courses. A course is ready when every prerequisite of it is already taken; take it. ' +
-    'Repeat the whole pass while it takes at least one new course. If some courses are never taken, they wait on each other in a cycle.',
-  complexity: { time: 'O(V · (V + E))', space: 'O(V)' },
+    'Repeat the whole pass while it takes at least one new course. If some courses are never taken, they wait on each other in a cycle. ' +
+    'In the worst case, each pass takes only one course, and it reads the whole prerequisites list for every course that is left.',
+  complexity: { time: 'O(V² · E)', space: 'O(V)' },
   functionName: 'canFinish',
   code: `function canFinish(numCourses, prerequisites) {
     const taken = new Array(numCourses).fill(false);

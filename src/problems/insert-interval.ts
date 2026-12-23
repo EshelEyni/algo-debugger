@@ -39,7 +39,7 @@ const SORT_CODE = `function insert(intervals, newInterval) {
 const addSortMerge: SolutionSource = {
   name: 'Add, sort and merge',
   approach:
-    'Put the new interval in with the others and sort by start. Then sweep: if an interval starts before the last result ends, ' +
+    'Put the new interval in with the others and sort by start. Then sweep: if an interval starts before the last result ends, or at the same point, ' +
     'they overlap, so stretch the last result. Otherwise it starts a new result.',
   complexity: { time: 'O(n log n)', space: 'O(n)' },
   functionName: 'insert',
@@ -48,7 +48,7 @@ const addSortMerge: SolutionSource = {
     functionName: 'insert',
     approach:
       'Put the new interval in with the others and sort. Python compares lists item by item, so sorted() orders them by start. ' +
-      'Then sweep: if an interval starts before the last result, res[-1], ends, they overlap, so stretch the last result. ' +
+      'Then sweep: if an interval starts before the last result, res[-1], ends, or at the same point, they overlap, so stretch the last result. ' +
       'Otherwise it starts a new result.',
     code: `def insert(intervals: list[list[int]], new_interval: list[int]) -> list[list[int]]:
     by_start = sorted(intervals + [new_interval])
@@ -83,7 +83,7 @@ const addSortMerge: SolutionSource = {
     const r = res ? timeline('res-timeline', 'res', res, { state: (i) => (i === res.length - 1 ? 'active' : 'match') }) : undefined;
     let message: Visual['message'];
     if (ctx.line === lineOf(SORT_CODE, 'if (last !== undefined') && ctx.kind === 'test') {
-      message = ctx.cond ? { text: `[${v.start}, ${v.end}] starts before [${(v.last as number[])[0]}, ${(v.last as number[])[1]}] ends: merge`, tone: 'warning' } : { text: `[${v.start}, ${v.end}] starts a new interval`, tone: 'info' };
+      message = ctx.cond ? { text: `[${v.start}, ${v.end}] overlaps [${(v.last as number[])[0]}, ${(v.last as number[])[1]}]: merge`, tone: 'warning' } : { text: `[${v.start}, ${v.end}] starts a new interval`, tone: 'info' };
     }
     return visual(ctx, [t, r], message);
   },
@@ -115,7 +115,7 @@ const onePass: SolutionSource = {
   name: 'One pass',
   approach:
     'The intervals are already sorted. First copy every interval that ends before the new one starts. Then every interval that starts ' +
-    'before the new one ends overlaps it: grow [start, end] to cover it. Add the grown interval, then copy the rest.',
+    'before the new one ends, or at the same point, overlaps it: grow [start, end] to cover it. Add the grown interval, then copy the rest.',
   complexity: { time: 'O(n)', space: 'O(n)' },
   functionName: 'insert',
   code: PASS_CODE,
@@ -123,7 +123,7 @@ const onePass: SolutionSource = {
     functionName: 'insert',
     approach:
       'The intervals are already sorted. First copy every interval that ends before the new one starts. Then every interval that starts ' +
-      'before the new one ends overlaps it: grow [start, end] to cover it. Add the grown interval. ' +
+      'before the new one ends, or at the same point, overlaps it: grow [start, end] to cover it. Add the grown interval. ' +
       'The rest, intervals[i:], is copied in one step with extend.',
     code: `def insert(intervals: list[list[int]], new_interval: list[int]) -> list[list[int]]:
     res = []
@@ -179,6 +179,7 @@ export const insertInterval = defineProblem({
   url: 'https://neetcode.io/problems/insert-new-interval',
   description:
     'You are given a list of non-overlapping intervals sorted by start, and a new interval. Insert the new interval, ' +
-    'merging any intervals that overlap, so the list stays sorted and non-overlapping. Return the new list.',
+    'merging any intervals that overlap, so the list stays sorted and non-overlapping. Return the new list. ' +
+    'Intervals that touch, like [1, 2] and [2, 3], overlap.',
   solutions: [addSortMerge, onePass],
 });

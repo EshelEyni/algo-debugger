@@ -32,7 +32,7 @@ const sorting: SolutionSource = {
   approach:
     'Sort the array first. After sorting, equal values sit next to each other. ' +
     'Then one pass compares each value with the one before it. If any pair is equal, the array has a duplicate.',
-  complexity: { time: 'O(n log n)', space: 'O(1) extra (sorts in place)' },
+  complexity: { time: 'O(n log n)', space: 'O(1) extra, besides sorting' },
   functionName: 'hasDuplicate',
   code: `function hasDuplicate(nums) {
     nums.sort((a, b) => a - b);

@@ -98,7 +98,7 @@ const GREEDY_CODE = `function jump(nums) {
 const greedyWindows: SolutionSource = {
   name: 'Greedy windows',
   approach:
-    'Think in rounds, like a BFS. The indexes reachable with exactly jumps jumps form a window that ends at end. While walking ' +
+    'Think in rounds, like a BFS. The indexes that need exactly jumps jumps, and no fewer, form a window that ends at end. While walking ' +
     'through it, farthest tracks the farthest index one more jump can reach. At the window\'s end, take a jump: the next window ends at farthest. ' +
     'Stop before the last index, since no jump from there is needed.',
   complexity: { time: 'O(n)', space: 'O(1)' },

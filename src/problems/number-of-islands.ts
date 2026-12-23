@@ -120,7 +120,7 @@ const bfs: SolutionSource = {
     'Scan every cell. Each "1" starts a new island: count it, then explore the island with a queue, ' +
     'turning every land cell you reach into "0" ("sinking" it). A sunk cell looks like water, so it is never counted again. ' +
     'This changes the grid but needs no seen grid.',
-  complexity: { time: 'O(m · n)', space: 'O(min(m, n)) for the queue' },
+  complexity: { time: 'O(m · n)', space: 'O(m · n) for the queue in the worst case' },
   functionName: 'numIslands',
   code: `function numIslands(grid) {
     const rows = grid.length;

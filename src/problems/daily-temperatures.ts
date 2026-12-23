@@ -6,7 +6,7 @@ import { array, lift, mark, pointer, range, visual } from './draw';
  * Daily Temperatures (NeetCode 150 · Stack)
  * For each day, how many days until a warmer one? Two solutions:
  * - Brute force:     from each day, look ahead until a warmer day (O(n²))
- * - Monotonic stack: keep days still waiting for a warmer day; their temperatures go down from bottom to top (O(n))
+ * - Monotonic stack: keep days still waiting for a warmer day; their temperatures never rise from bottom to top (O(n))
  *
  * The steps are not written here. The app runs each solution on each test case and
  * records every line (src/engine/tracer.ts). visualize() only draws the real values.
@@ -81,9 +81,9 @@ const bruteForce: SolutionSource = {
 const monotonicStack: SolutionSource = {
   name: 'Monotonic stack',
   approach:
-    'The stack holds the indexes of days that have not found a warmer day yet. Their temperatures go down from bottom to top. ' +
+    'The stack holds the indexes of days that have not found a warmer day yet. Their temperatures never rise from bottom to top. ' +
     'When day i is warmer than the day on top, that day has its answer: i - j. Pop it and check the next one. ' +
-    'Then push i, which now waits too. Each day is pushed and popped once, so it is O(n).',
+    'Then push i, which now waits too. Each day is pushed once and popped at most once, so it is O(n).',
   complexity: { time: 'O(n)', space: 'O(n) for the stack' },
   functionName: 'dailyTemperatures',
   code: `function dailyTemperatures(temperatures) {

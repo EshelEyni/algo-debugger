@@ -49,7 +49,7 @@ const encode: SolutionSource = {
     'Write each string as its length, a "#", and then the string: "Hello" → "5#Hello". ' +
     'Join them all into one string. The length tells decode exactly where each string ends, ' +
     'so the strings may hold any character, even "#" or digits.',
-  complexity: { time: 'O(m) for m characters in total', space: 'O(m + n) for the result' },
+  complexity: { time: 'O(m + n) for m characters in n strings', space: 'O(m + n) for the result' },
   functionName: 'encode',
   code: `function encode(strs) {
     let res = '';
@@ -104,7 +104,7 @@ const decode: SolutionSource = {
     'Read the string from left to right. From i, move j forward to the next "#". ' +
     'The digits between i and j are the length. The string starts right after the "#" and has exactly that many characters. ' +
     'Cut it out, add it to the list, and jump i past it.',
-  complexity: { time: 'O(m) for m characters in total', space: 'O(m + n) for the result' },
+  complexity: { time: 'O(m + n) for m characters in n strings', space: 'O(m + n) for the result' },
   functionName: 'decode',
   code: `function decode(str) {
     const res = [];

@@ -27,9 +27,9 @@ export const containsDuplicate: QuizQuestion[] = [
   {
     question: 'Which solution uses less extra memory?',
     difficulty: 'Medium',
-    answers: ['Hash set', 'Sorting, if it sorts in place', 'Both use O(n)', 'Both use O(1)'],
+    answers: ['Hash set', 'Sorting, if it sorts in place', 'Both always use the same amount', 'Hash set, if there are no duplicates'],
     correct: 1,
-    explanation: 'The hash set may store every number, so it needs O(n) memory. Sorting in place needs no new structure.',
+    explanation: 'The hash set may store every number, so it needs O(n) memory. It needs the most when there are no duplicates. A sort that works fully in place, like heapsort, needs only O(1). The built-in sorts change the array itself, but they may use up to O(n) temporary memory inside.',
   },
   {
     question: 'Why might sorting be a bad choice even though it uses less memory?',
@@ -50,6 +50,6 @@ export const containsDuplicate: QuizQuestion[] = [
     answers: ['Sorting', 'Hash set', 'Both take the same time', 'Neither can handle it'],
     correct: 1,
     explanation:
-      'The hash set returns as soon as it sees the second `1`, after two steps. Sorting must sort the whole array first, so it always pays O(n log n).',
+      'The hash set returns as soon as it sees the second `1`, after two steps. Sorting must go through the whole array before the scan can start. This input is already sorted, so the sort needs only O(n) here. That is still about a million steps, not two.',
   },
 ];

@@ -228,6 +228,6 @@ export const reverseNodesInKGroup = defineProblem({
   description:
     'You are given the head of a singly linked list head and a positive integer k. Reverse the nodes of the list k at a time ' +
     'and return the modified list. If the number of nodes is not a multiple of k, the nodes at the end stay as they are. ' +
-    'Change only the links, not the values.',
+    'Change only the links, not the values. The list has at least one node.',
   solutions: [arrayOfNodes, inPlace],
 });

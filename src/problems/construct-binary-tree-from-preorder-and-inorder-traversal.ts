@@ -210,6 +210,6 @@ export const constructBinaryTreeFromPreorderAndInorderTraversal = defineProblem(
   url: 'https://neetcode.io/problems/binary-tree-from-preorder-and-inorder-traversal',
   description:
     'You are given two integer arrays, preorder and inorder, with unique values. They are the pre-order and in-order traversals of the same binary tree. ' +
-    'Build that tree and return its root.',
+    'Build that tree and return its root. The tree has at least one node.',
   solutions: [split, onePass],
 });

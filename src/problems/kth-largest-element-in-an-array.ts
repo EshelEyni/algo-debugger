@@ -79,7 +79,7 @@ const quickselect: SolutionSource = {
   approach:
     'In sorted order, the k-th largest sits at index target = n - k. Partition nums[lo..hi] around the pivot nums[hi]: ' +
     'move every value ≤ pivot to the front (p counts them), then put the pivot at p. Now the pivot is in its sorted place. ' +
-    'If p is the target, done. Otherwise keep only the side that contains the target. On average each round halves the range.',
+    'If p is the target, done. Otherwise keep only the side that contains the target. On average each round removes a constant part of the range.',
   complexity: { time: 'O(n) on average, O(n²) worst case', space: 'O(1)' },
   functionName: 'findKthLargest',
   code: `function findKthLargest(nums, k) {

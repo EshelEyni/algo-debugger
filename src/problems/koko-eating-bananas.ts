@@ -181,6 +181,6 @@ export const kokoEatingBananas = defineProblem({
     'You are given an integer array piles where piles[i] is the number of bananas in the ith pile, and an integer h, ' +
     'the number of hours you have to eat all the bananas. You choose an eating rate of k bananas per hour. Each hour, you pick a pile ' +
     'and eat k bananas from it. If the pile has fewer than k bananas, you finish it but do not eat from another pile that hour. ' +
-    'Return the minimum integer k such that you can eat all the bananas within h hours.',
+    'Return the minimum integer k such that you can eat all the bananas within h hours. h is at least the number of piles.',
   solutions: [everySpeed, binary],
 });

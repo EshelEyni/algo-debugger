@@ -81,7 +81,7 @@ const partial: SolutionSource = {
   approach:
     'Like long multiplication on paper. For each digit of num2, from the right, multiply num1 by it digit by digit with a carry: that is row. ' +
     'Shift row left by adding zeros, one per place of the digit. Add it to total with string addition (addStrings).',
-  complexity: { time: 'O(m · n)', space: 'O(m + n)' },
+  complexity: { time: 'O(n · (m + n))', space: 'O(m + n)' },
   functionName: 'multiply',
   code: PARTIAL_CODE,
   python: {

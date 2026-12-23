@@ -197,7 +197,7 @@ export const combinationSumII = defineProblem({
   category: 'Backtracking',
   url: 'https://neetcode.io/problems/combination-target-sum-ii',
   description:
-    'You are given an array of integers candidates (it may have duplicates) and a target. Return all unique combinations of candidates that sum to target. ' +
+    'You are given an array of positive integers candidates (it may have duplicates) and a positive target. Return all unique combinations of candidates that sum to target. ' +
     'Each element may be used at most once in a combination, and the answer must not contain duplicate combinations. You may return them in any order.',
   solutions: [dedupe, skip],
 });

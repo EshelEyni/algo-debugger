@@ -187,6 +187,6 @@ export const validPalindrome = defineProblem({
   url: 'https://neetcode.io/problems/is-palindrome',
   description:
     'Given a string s, return true if it is a palindrome, otherwise return false. A palindrome reads the same forward and backward. ' +
-    'It is case-insensitive and ignores all characters that are not letters or digits.',
+    'It is case-insensitive and ignores all characters that are not letters or digits. s holds only ASCII characters.',
   solutions: [reverse, twoPointers],
 });

@@ -37,7 +37,7 @@ const rows = (ctx: StepContext, labels?: (r: number, c: number) => string): Arra
 const staircase: SolutionSource = {
   name: 'Staircase',
   approach:
-    'Start at the top-right corner. Everything left of it is smaller, and everything below it is bigger. ' +
+    'Start at the top-right corner. Nothing left of it is bigger, and everything below it is bigger. ' +
     'If the value is bigger than the target, the whole column below is too big: move left. ' +
     'If it is smaller, the whole row to the left is too small: move down. Each step drops a row or a column.',
   complexity: { time: 'O(m + n)', space: 'O(1)' },

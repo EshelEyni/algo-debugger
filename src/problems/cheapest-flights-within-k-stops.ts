@@ -7,8 +7,8 @@ import { array, graph, mark, visual } from './draw';
  * Find the cheapest route from src to dst that uses at most k + 1 flights (k stops in between).
  *
  * Two solutions:
- * - Bellman-Ford: k + 1 rounds; round r finds the cheapest prices using at most r flights (O(k · E))
- * - BFS by stops: each level of the queue adds one more flight; keep a city only if it got cheaper (O(k · E))
+ * - Bellman-Ford: k + 1 rounds; round r finds the cheapest prices using at most r flights (O(k · (n + E)))
+ * - BFS by stops: each level of the queue adds one more flight; keep a city only if it got cheaper (exponential in k in the worst case)
  *
  * The steps are not written here. The app runs each solution on each test case and
  * records every line (src/engine/tracer.ts). visualize() only draws the real values.
@@ -43,7 +43,7 @@ const bellmanFord: SolutionSource = {
     'prices[x] is the cheapest known price to reach x. Each round tries every flight once. A round must read the prices from before ' +
     'the round (a copy, next, takes the updates). Otherwise one round could chain two flights. So after round r, prices use at most ' +
     'r flights. Run k + 1 rounds, the most flights allowed.',
-  complexity: { time: 'O(k · E)', space: 'O(n)' },
+  complexity: { time: 'O(k · (n + E))', space: 'O(n)' },
   functionName: 'findCheapestPrice',
   code: `function findCheapestPrice(n, flights, src, dst, k) {
     let prices = new Array(n).fill(Infinity);
@@ -114,8 +114,9 @@ const bfs: SolutionSource = {
   approach:
     'The queue holds [city, price] pairs. Each level of the BFS takes one more flight, so run at most k + 1 levels. ' +
     'From each pair, try every flight out of the city. Keep the new pair only if it is cheaper than the best price found for that city ' +
-    'so far. A pair that is not cheaper can never lead to a cheaper route with fewer flights.',
-  complexity: { time: 'O(k · E)', space: 'O(n + E)' },
+    'so far. A pair that is not cheaper can never lead to a cheaper route with fewer flights. ' +
+    'A city can enter the same level several times, each time with a lower price. Then all its flights are tried again.',
+  complexity: { time: 'Often O(k · E), but exponential in k in the worst case', space: 'O(n + E), plus the queue' },
   functionName: 'findCheapestPrice',
   code: `function findCheapestPrice(n, flights, src, dst, k) {
     const adj = Array.from({ length: n }, () => []);
