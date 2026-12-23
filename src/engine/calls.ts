@@ -2,6 +2,8 @@ import type { FunctionCall, Step, Value } from '../types/trace';
 import { clamp } from './player';
 import { autoNote } from './runner';
 import { formatValue } from './format';
+import { formatPython } from './python/format';
+import type { PythonRuntime } from './python/runtime';
 import { instrument, trace, type Instrumented, type RawCall } from './tracer';
 
 /**
@@ -14,25 +16,46 @@ import { instrument, trace, type Instrumented, type RawCall } from './tracer';
  * A Place says where the debugger is: one Spot for each open function, the main one first.
  */
 
-/** The steps of one run, with `calls` on the steps that called a helper. The main steps stay the same. */
-export function withCalls(code: string, functionName: string, steps: Step[], args: Value[] | undefined): Step[] {
+/** What callOf() needs to know about the code that ran. */
+interface Ran extends Pick<Instrumented, 'sites' | 'helpers'> {
+  code: string;
+  format: (v: Value) => string;
+}
+
+const done = new WeakMap<Step[], Step[]>();
+
+/**
+ * The steps of one run, with `calls` on the steps that called a helper. The main steps stay the same.
+ * Pass `python` when the code is Python. Each run is done once, then the result is reused.
+ */
+export function withCalls(code: string, functionName: string, steps: Step[], args: Value[] | undefined, python?: PythonRuntime): Step[] {
   if (!args) return steps;
+  let out = done.get(steps);
+  if (!out) {
+    out = record(code, functionName, steps, args, python);
+    done.set(steps, out);
+  }
+  return out;
+}
+
+function record(code: string, functionName: string, steps: Step[], args: Value[], python?: PythonRuntime): Step[] {
   try {
-    const inst = instrument(code, functionName, true);
+    const inst = python ? python.trace(code, functionName, args, true) : instrument(code, functionName, true);
     if (inst.helpers.length === 0) return steps;
-    const raw = trace(inst, args).steps;
+    const raw = 'steps' in inst ? inst.steps : trace(inst, args).steps;
+    const ran: Ran = { code, sites: inst.sites, helpers: inst.helpers, format: python ? formatPython : formatValue };
     // The second run must match the first one, line by line. If not (random numbers), leave Step Into out.
     if (raw.length !== steps.length || raw.some((r, i) => r.line !== steps[i].line)) return steps;
-    return steps.map((s, i) => (raw[i].calls ? { ...s, calls: raw[i].calls.map((c) => callOf(c, code, inst, [functionName])) } : s));
+    return steps.map((s, i) => (raw[i].calls ? { ...s, calls: raw[i].calls.map((c) => callOf(c, ran, [functionName])) } : s));
   } catch {
     return steps;
   }
 }
 
-function callOf(raw: RawCall, code: string, inst: Instrumented, stack: string[]): FunctionCall {
-  const { name, params } = inst.helpers[raw.helper];
+function callOf(raw: RawCall, ran: Ran, stack: string[]): FunctionCall {
+  const { name, params } = ran.helpers[raw.helper];
   const callStack = [name, ...stack];
-  const info = { functionName: name, params, sites: inst.sites };
+  const info = { functionName: name, params, sites: ran.sites };
   return {
     name,
     returned: raw.returned,
@@ -42,10 +65,10 @@ function callOf(raw: RawCall, code: string, inst: Instrumented, stack: string[])
       vars: r.vars,
       ...(r.cond !== undefined && { cond: r.cond }),
       ...(r.kind === 'end' && { returned: raw.returned }),
-      note: autoNote({ code }, info, raw.steps, i, raw.returned, undefined, formatValue),
+      note: autoNote({ code: ran.code }, info, raw.steps, i, raw.returned, undefined, ran.format),
       visual: { arrays: [] },
       callStack,
-      ...(r.calls && { calls: r.calls.map((c) => callOf(c, code, inst, callStack)) }),
+      ...(r.calls && { calls: r.calls.map((c) => callOf(c, ran, callStack)) }),
     })),
   };
 }

@@ -21,7 +21,7 @@ import { getPython } from '../engine/python/runtime';
 import { LANGUAGES } from '../engine/language';
 import { LanguageContext } from '../shared/LanguageContext';
 import { NestedRowsContext, hasNestedRows } from '../shared/NestedRows';
-import { cls, formatValue } from '../engine/format';
+import { cls } from '../engine/format';
 import { solutionFile, viewOf, type Language } from '../types/trace';
 import { useStoredList } from './storage';
 import { useLanguageChoice, usePythonSolution } from './usePython';
@@ -131,7 +131,7 @@ export function App() {
   const testCase = problem.cases[caseIndex] ?? problem.cases[0];
   const isPython = problem.language === 'python';
   const steps = useMemo(
-    () => (isPython ? testCase.steps : withCalls(problem.code, problem.functionName, testCase.steps, testCase.args)),
+    () => withCalls(problem.code, problem.functionName, testCase.steps, testCase.args, isPython ? getPython() : undefined),
     [isPython, problem.code, problem.functionName, testCase],
   );
   const last = steps.length - 1;
@@ -146,7 +146,7 @@ export function App() {
   const step = shownSteps[shownIndex];
   const prevStep = shownIndex > 0 ? shownSteps[shownIndex - 1] : undefined;
   const left = justLeft(steps, place);
-  const note = left ? `Back from ${left.name}. It returned ${formatValue(left.returned)}. ${step.note}` : step.note;
+  const note = left ? `Back from ${left.name}. It returned ${language.formatValue(left.returned)}. ${step.note}` : step.note;
   const finished = !inside && step.returned !== undefined;
 
   // Each solution has its own code, so breakpoints and watches are kept per solution.
@@ -335,6 +335,14 @@ export function App() {
           e.preventDefault();
           a.toggleInfo();
         }
+        return;
+      }
+      // Ctrl ↓ goes into a function and Ctrl ↑ comes out, like F11 and Shift F11.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+        if (paletteOpenRef.current || isTyping(e.target)) return;
+        e.preventDefault();
+        if (e.key === 'ArrowDown') a.stepInto();
+        else a.stepOut();
         return;
       }
       if (paletteOpenRef.current || isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;

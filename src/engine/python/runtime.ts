@@ -1,7 +1,7 @@
 import type { PyodideInterface } from 'pyodide';
 import type { Value } from '../../types/trace';
 import type { EvalResult } from '../evaluate';
-import { MAX_STEPS, type RawStep, type Site, type TraceResult } from '../tracer';
+import { MAX_HELPER_STEPS, MAX_STEPS, type Helper, type RawStep, type Site, type TraceResult } from '../tracer';
 import { decoder, encode, type Encoded, type HeapNode } from './codec';
 
 /**
@@ -14,8 +14,18 @@ export interface PythonTrace extends TraceResult {
   params: string[];
   startLine: number;
   sites: Site[];
+  /** Empty unless the helpers were recorded too. */
+  helpers: Helper[];
   /** Set when the code can't be parsed or has no such function. Then there are no steps. */
   setupError?: string;
+}
+
+interface StepReply extends Omit<RawStep, 'vars' | 'calls'> {
+  heap: HeapNode[];
+  vars: Record<string, Encoded>;
+  /** Where Python keeps the real values of this step. */
+  snapshot: number;
+  calls?: { helper: number; steps: StepReply[]; returned: { heap: HeapNode[]; value: Encoded } }[];
 }
 
 interface RunReply {
@@ -24,7 +34,8 @@ interface RunReply {
   params: string[];
   startLine: number;
   sites: Site[];
-  steps: (Omit<RawStep, 'vars'> & { heap: HeapNode[]; vars: Record<string, Encoded> })[];
+  helpers: Helper[];
+  steps: StepReply[];
   returned: { heap: HeapNode[]; value: Encoded };
   error: string | null;
 }
@@ -39,7 +50,8 @@ export const PYTHON_ENV = { PYTHONHASHSEED: '0' };
 
 export interface PythonRuntime {
   version: string;
-  trace(code: string, functionName: string, args: Value[]): PythonTrace;
+  /** `withHelpers` also records the helper functions, for Step Into. */
+  trace(code: string, functionName: string, args: Value[], withHelpers?: boolean): PythonTrace;
   evalExpr(src: string, vars: Record<string, Value>): EvalResult;
   syntaxError(src: string): string | null;
 }
@@ -48,7 +60,7 @@ export function createPythonRuntime(api: PyodideInterface, tracerSource: string)
   const scope = api.globals.get('dict')();
   scope.set('__name__', 'algo_tracer');
   api.runPython(tracerSource, { globals: scope, filename: 'tracer.py' });
-  const run = scope.get('run') as (code: string, fn: string, args: string, max: number) => string;
+  const run = scope.get('run') as (code: string, fn: string, args: string, max: number, helperMax: number) => string;
   const evaluate = scope.get('evaluate') as (run: number, step: number, src: string) => string;
   const syntax = scope.get('syntax_error') as (src: string) => string | undefined;
 
@@ -58,22 +70,33 @@ export function createPythonRuntime(api: PyodideInterface, tracerSource: string)
   return {
     version: api.runPython('import platform; platform.python_version()') as string,
 
-    trace(code, functionName, args) {
-      const reply = JSON.parse(run(code, functionName, encode(args), MAX_STEPS)) as RunReply;
+    trace(code, functionName, args, withHelpers = false) {
+      const reply = JSON.parse(run(code, functionName, encode(args), MAX_STEPS, withHelpers ? MAX_HELPER_STEPS : 0)) as RunReply;
       if (reply.setupError) {
-        return { setupError: reply.setupError, steps: [], params: [], startLine: 1, sites: [] };
+        return { setupError: reply.setupError, steps: [], params: [], startLine: 1, sites: [], helpers: [] };
       }
-      const steps = reply.steps.map(({ heap, vars, ...rest }, step): RawStep => {
+      const readStep = ({ heap, vars, snapshot, calls, ...rest }: StepReply): RawStep => {
         const read = decoder(heap);
         const values = Object.fromEntries(Object.entries(vars).map(([k, x]) => [k, read(x)]));
-        origin.set(values, { run: reply.run, step, cache: new Map() });
-        return { ...rest, vars: values };
-      });
+        origin.set(values, { run: reply.run, step: snapshot, cache: new Map() });
+        return {
+          ...rest,
+          vars: values,
+          ...(calls && {
+            calls: calls.map((c) => ({
+              helper: c.helper,
+              steps: c.steps.map(readStep),
+              returned: decoder(c.returned.heap)(c.returned.value),
+            })),
+          }),
+        };
+      };
       return {
-        steps,
+        steps: reply.steps.map(readStep),
         params: reply.params,
         startLine: reply.startLine,
         sites: reply.sites,
+        helpers: reply.helpers,
         returned: decoder(reply.returned.heap)(reply.returned.value),
         error: reply.error ?? undefined,
       };

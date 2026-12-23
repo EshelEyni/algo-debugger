@@ -40,8 +40,8 @@ How it works: [electron/main.ts](electron/main.ts) serves the built `dist/` fold
 |---|---|
 | Step | F10 or → |
 | Step back | Shift+F10 or ← |
-| Step into a function (JavaScript) | F11 |
-| Step out of a function | Shift+F11 |
+| Step into a function | F11 or Ctrl+↓ |
+| Step out of a function | Shift+F11 or Ctrl+↑ |
 | Resume to the next breakpoint | F8 |
 | Play / pause | Space |
 | Restart | Home or R |

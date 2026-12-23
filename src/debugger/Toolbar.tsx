@@ -72,12 +72,12 @@ export function Toolbar({
         className="tb-btn"
         onClick={actions.stepInto}
         disabled={!canEnter}
-        title={canEnter ? 'Step into the function (F11)' : 'Step into (F11): this line calls no function to enter'}
+        title={canEnter ? 'Step into the function (F11 or Ctrl ↓)' : 'Step into (F11 or Ctrl ↓): this line calls no function to enter'}
         aria-label="Step into"
       >
         <IconStepInto />
       </button>
-      <button className="tb-btn" onClick={actions.stepOut} disabled={!inside} title="Step out of the function (Shift+F11)" aria-label="Step out">
+      <button className="tb-btn" onClick={actions.stepOut} disabled={!inside} title="Step out of the function (Shift+F11 or Ctrl ↑)" aria-label="Step out">
         <IconStepOut />
       </button>
       <button className="tb-btn" onClick={actions.restart} disabled={atStart} title="Restart (Home or R)">

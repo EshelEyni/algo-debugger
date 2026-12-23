@@ -3,15 +3,20 @@
 This is the Python twin of src/engine/tracer.ts. It runs inside Pyodide (CPython built for the browser).
 
 How it works:
-1. ast parses the code, and _Instrumenter adds small calls to the main function:
-   - before each statement:  __rt.step(line, locals())
-   - around each if test:    __rt.test(site, <test>)
-   - around each while test: __rt.loop(site, line, depth, __rt.snap(locals()), <test>)
-   - for loops:              __rt.head(...) at the start of the body, __rt.done(...) in the loop's else
+1. ast parses the code, and _Instrumenter adds small calls to the main function
+   (the name __rt__ ends in underscores too, because Python renames __rt inside a class):
+   - before each statement:  __rt__.step(line, locals())
+   - around each if test:    __rt__.test(site, <test>)
+   - around each while test: __rt__.loop(site, line, depth, __rt__.snap(locals()), <test>)
+   - for loops:              __rt__.head(...) at the start of the body, __rt__.done(...) in the loop's else
 2. run() calls the instrumented function. The Recorder copies every variable at each call.
 
 Only the main function is stepped. Helper functions, nested functions and lambdas run normally,
 as part of the line that calls them.
+
+Step Into needs the lines inside helpers too. With helper_steps, run() also records every named helper: functions,
+methods, and lambdas in a variable. Each call is kept apart, on the step that made it, so the main steps stay the
+same (see src/engine/calls.ts).
 
 Values travel to and from TypeScript as JSON. The format is described in codec.ts.
 """
@@ -164,6 +169,8 @@ class _Instrumenter:
     def __init__(self, code):
         self.code = code
         self.sites = []
+        self.helpers = []
+        self.with_helpers = False
 
     def text(self, node):
         return " ".join((ast.get_source_segment(self.code, node) or "").split())
@@ -201,22 +208,24 @@ class _Instrumenter:
 
         if isinstance(s, ast.While):
             i = self.site("loop", s.test.lineno, self.text(s.test))
-            s.test = self.wrap(f"__rt.loop({i}, {s.test.lineno}, {depth}, __rt.snap(locals()), _x)", s.test)
+            s.test = self.wrap(f"__rt__.loop({i}, {s.test.lineno}, {depth}, __rt__.look(locals()), _x)", s.test)
             s.body = self.body(s.body, depth + 1)
             s.orelse = self.body(s.orelse, depth)
-            return [s, self.stmt(f"__rt.exit({i}, {depth})", s)]
+            return [s, self.stmt(f"__rt__.exit({i}, {depth})", s)]
 
         if isinstance(s, ast.For):
             i = self.site("forOf", line, self.text(s.target), _names(s.target))
-            s.body = [self.stmt(f"__rt.head({i}, {line}, {depth}, locals())", s)] + self.body(s.body, depth + 1)
+            if self.with_helpers:
+                s.iter = self.wrap("__rt__.header(__rt__.look_ahead(), _x)", s.iter)
+            s.body = [self.stmt(f"__rt__.head({i}, {line}, {depth}, locals())", s)] + self.body(s.body, depth + 1)
             # A for loop's else runs only when no values are left, so a break skips it.
-            s.orelse = [self.stmt(f"__rt.done({i}, {line}, {depth}, locals())", s)] + self.body(s.orelse, depth)
-            return [s, self.stmt(f"__rt.exit({i}, {depth})", s)]
+            s.orelse = [self.stmt(f"__rt__.done({i}, {line}, {depth}, locals())", s)] + self.body(s.orelse, depth)
+            return [s, self.stmt(f"__rt__.exit({i}, {depth})", s)]
 
-        step = self.stmt(f"__rt.step({line}, locals())", s)
+        step = self.stmt(f"__rt__.step({line}, locals())", s)
         if isinstance(s, ast.If):
             i = self.site("if", s.test.lineno, self.text(s.test))
-            s.test = self.wrap(f"__rt.test({i}, _x)", s.test)
+            s.test = self.wrap(f"__rt__.test({i}, _x)", s.test)
             s.body = self.body(s.body, depth)
             s.orelse = self.body(s.orelse, depth)
         elif isinstance(s, ast.With):
@@ -233,11 +242,57 @@ class _Instrumenter:
                 c.body = self.body(c.body, depth)
         return [step, s]
 
+    def helper(self, name, fn):
+        a = fn.args
+        params = [p.arg for p in [*a.posonlyargs, *a.args, *([a.vararg] if a.vararg else []), *a.kwonlyargs]]
+        self.helpers.append({"name": name, "params": [p for p in params if p != "self"], "startLine": fn.lineno, "endLine": fn.end_lineno})
+        return len(self.helpers) - 1
+
+    def record_function(self, name, fn, returns):
+        """Records a helper: its call, its lines, and what it returns."""
+        i = self.helper(name, fn)
+        for r in returns:
+            if r.value is not None:
+                r.value = self.wrap("__rt__.ret(_x)", r.value)
+        guard = self.stmt("try:\n    pass\nfinally:\n    __rt__.shut(locals())", fn)
+        guard.body = self.body(fn.body, 0)
+        fn.body = [self.stmt(f"__rt__.open({i}, {fn.lineno}, locals())", fn), guard]
+
+    def record_lambda(self, name, fn):
+        """A lambda's expression is its only line."""
+        i = self.helper(name, fn)
+        inner = fn.body
+        call = ast.parse(f"__rt__.expression({i}, {inner.lineno}, locals(), lambda: None)", mode="eval").body
+        for n in ast.walk(call):
+            ast.copy_location(n, inner)
+        call.args[3].body = inner
+        fn.body = call
+
+
+def _own(fn):
+    """The nodes of a function, without those of the functions and classes inside it."""
+    todo = list(fn.body)
+    while todo:
+        n = todo.pop()
+        yield n
+        if not isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
+            todo.extend(ast.iter_child_nodes(n))
+
+
+def _find_helpers(node, main, inside=""):
+    """Every named function and lambda except the main one, as (name, node), outer ones first."""
+    for n in ast.iter_child_nodes(node):
+        if isinstance(n, ast.FunctionDef) and n is not main:
+            yield inside + n.name, n
+        elif isinstance(n, ast.Assign) and isinstance(n.value, ast.Lambda) and isinstance(n.targets[0], ast.Name):
+            yield inside + n.targets[0].id, n.value
+        yield from _find_helpers(n, main, f"{n.name}." if isinstance(n, ast.ClassDef) else "")
+
 
 class _Program:
     """One solution's code, instrumented and compiled."""
 
-    def __init__(self, code, function_name):
+    def __init__(self, code, function_name, with_helpers):
         try:
             tree = ast.parse(code)
         except SyntaxError as e:
@@ -250,12 +305,26 @@ class _Program:
         self.start_line = fn.lineno
         self.function_name = function_name
         ins = _Instrumenter(code)
+        ins.with_helpers = with_helpers
+        # Find them all first, because the instrumenter changes the tree.
+        helpers = []
+        for name, node in _find_helpers(tree, fn) if with_helpers else []:
+            own = [] if isinstance(node, ast.Lambda) else list(_own(node))
+            # The body of a generator does not run in one go, so it is not recorded.
+            if not any(isinstance(n, (ast.Yield, ast.YieldFrom)) for n in own):
+                helpers.append((name, node, [n for n in own if isinstance(n, ast.Return)]))
         body = ins.body(fn.body, 0)
         # finally runs on every way out, so the last step sees the final variables.
-        guard = ins.stmt("try:\n    pass\nfinally:\n    __rt.fin(locals())", fn)
+        guard = ins.stmt("try:\n    pass\nfinally:\n    __rt__.fin(locals())", fn)
         guard.body = body
         fn.body = [guard]
+        for name, node, returns in helpers:
+            if isinstance(node, ast.Lambda):
+                ins.record_lambda(name, node)
+            else:
+                ins.record_function(name, node, returns)
         self.sites = ins.sites
+        self.helpers = ins.helpers
         self.compiled = compile(ast.fix_missing_locations(tree), "<solution>", "exec")
 
 
@@ -290,17 +359,34 @@ def _copy_vars(values):
         return out
 
 
-class _Recorder:
-    def __init__(self, max_steps):
-        self.max_steps = max_steps
-        self.steps = []
-        self.snapshots = []
+class _Frame:
+    """One running function: the main one, or a helper. Each keeps its own steps and loops."""
+
+    def __init__(self, call=None, recorded=True):
+        self.call = call
+        self.steps = call["steps"] if call else []
+        self.recorded = recorded  # False for calls past the limit
         self.passes = 0
         self.in_top = False
         self.loops = []
-        self.final = ({}, {"heap": [], "vars": {}})
+        self.ahead = False  # True while a loop header runs before its step is recorded
+        self.waiting = []  # helper calls that wait for that step
+
+
+_NOTHING = ({}, {"heap": [], "vars": {}})
+
+
+class _Recorder:
+    def __init__(self, max_steps, helper_steps):
+        self.max_steps = max_steps
+        self.helper_steps = helper_steps
+        self.main = self.f = _Frame()
+        self.frames = [self.main]
+        self.snapshots = []
+        self.final = _NOTHING
         self.ids = {}
         self.keep = []
+        self.copying = False
 
     def stable_id(self, v):
         """The same live object gets the same number in every step."""
@@ -310,45 +396,63 @@ class _Recorder:
         return self.ids[id(v)]
 
     def snap(self, values):
+        if not self.f.recorded:
+            return _NOTHING
         enc = _Encoder(self.stable_id)
         data = {k: enc.value(v) for k, v in values.items()}
-        return _copy_vars(values), {"heap": enc.heap, "vars": data}
+        # Copying a dict or set can call the solution's own __hash__ or __eq__. Those are not calls of this line.
+        self.copying = True
+        try:
+            return _copy_vars(values), {"heap": enc.heap, "vars": data}
+        finally:
+            self.copying = False
 
     def push(self, line, kind, snap, **extra):
-        if len(self.steps) >= self.max_steps:
+        if not self.f.recorded:
+            return
+        if self.f.call:
+            self.helper_steps -= 1
+        elif len(self.f.steps) >= self.max_steps:
             raise _StepLimit(f"Stopped after {self.max_steps} steps. Is there an endless loop?")
         self.add(line, kind, snap, **extra)
 
     def add(self, line, kind, snap, **extra):
         copied, data = snap
-        step = {"line": line, "kind": kind, **data, **extra}
-        if self.loops:
-            step["loop"] = {"line": self.loops[-1]["line"], "index": self.loops[-1]["index"]}
-        if self.in_top:
-            step["iteration"] = self.passes
-        self.steps.append(step)
+        f = self.f
+        step = {"line": line, "kind": kind, "snapshot": len(self.snapshots), **data, **extra}
+        if f.loops:
+            step["loop"] = {"line": f.loops[-1]["line"], "index": f.loops[-1]["index"]}
+        if f.in_top:
+            step["iteration"] = f.passes
+        if f.waiting:
+            step["calls"] = f.waiting
+            f.waiting = []
+        f.ahead = False
+        f.steps.append(step)
         self.snapshots.append(copied)
 
     def enter(self, site, line, depth):
         if depth == 0:
-            self.passes += 1
-            self.in_top = True
-        if self.loops and self.loops[-1]["id"] == site:
-            self.loops[-1]["index"] += 1
+            self.f.passes += 1
+            self.f.in_top = True
+        loops = self.f.loops
+        if loops and loops[-1]["id"] == site:
+            loops[-1]["index"] += 1
         else:
-            self.loops.append({"id": site, "line": line, "index": 0})
+            loops.append({"id": site, "line": line, "index": 0})
 
     def exit(self, site, depth):
-        if self.loops and self.loops[-1]["id"] == site:
-            self.loops.pop()
+        if self.f.loops and self.f.loops[-1]["id"] == site:
+            self.f.loops.pop()
         if depth == 0:
-            self.in_top = False
+            self.f.in_top = False
 
     def step(self, line, values):
         self.push(line, "line", self.snap(values))
 
     def test(self, site, value):
-        self.steps[-1].update(kind="test", cond=bool(value), site=site)
+        if self.f.steps:
+            self.f.steps[-1].update(kind="test", cond=bool(value), site=site)
         return value
 
     def loop(self, site, line, depth, snap, value):
@@ -371,6 +475,82 @@ class _Recorder:
     def fin(self, values):
         self.final = self.snap(values)
 
+    def look(self, values):
+        """The variables before a while test runs. Helper calls in the test belong to the loop's step."""
+        snap = self.snap(values)
+        self.f.ahead = True
+        return snap
+
+    # ── Helpers (Step Into) ──
+
+    def look_ahead(self):
+        self.f.ahead = True
+
+    def header(self, _, value):
+        return value
+
+    def open(self, helper, line, values):
+        """A helper was called. Its steps go on the step of the line that called it."""
+        caller = self.f
+        call = {"helper": helper, "steps": [], "returned": {"heap": [], "value": None}}
+        recorded = caller.recorded and not self.copying and self.helper_steps > 0
+        if recorded:
+            if caller.ahead or not caller.steps:
+                caller.waiting.append(call)
+            else:
+                caller.steps[-1].setdefault("calls", []).append(call)
+        self.f = _Frame(call, recorded)
+        self.frames.append(self.f)
+        self.push(line, "call", self.snap(values))
+
+    def ret(self, value):
+        if self.f.recorded and self.f.call:
+            enc = _Encoder(self.stable_id)
+            self.f.call["returned"] = {"value": enc.value(value), "heap": enc.heap}
+        return value
+
+    def shut(self, values):
+        """The helper returned (or failed): go back to the function that called it."""
+        if self.f.steps:
+            self.f.loops = []
+            self.f.in_top = False
+            # Like the main function, a helper ends on the last line that ran.
+            self.push(self.f.steps[-1]["line"], "end", self.snap(values))
+        self.frames.pop()
+        self.f = self.frames[-1]
+
+    def expression(self, helper, line, values, value):
+        self.open(helper, line, values)
+        try:
+            self.step(line, values)
+            return self.ret(value())
+        finally:
+            self.shut(values)
+
+
+class _Silent:
+    """Takes the recorder's place after a run, so a Watch expression can still call the helpers."""
+
+    def test(self, site, value):
+        return value
+
+    def loop(self, site, line, depth, snap, value):
+        return value
+
+    def header(self, _, value):
+        return value
+
+    def ret(self, value):
+        return value
+
+    def expression(self, helper, line, values, value):
+        return value()
+
+    def nothing(self, *_):
+        return None
+
+    step = head = done = exit = fin = look = look_ahead = open = shut = nothing
+
 
 # ─────────────────────────────── Called from TypeScript ───────────────────────────────
 
@@ -378,21 +558,24 @@ _programs = {}
 _runs = []
 
 
-def run(code, function_name, args_json, max_steps):
-    """Runs the function on one test case. Returns JSON: the steps, the return value and any error."""
-    key = (code, function_name)
+def run(code, function_name, args_json, max_steps, helper_steps=0):
+    """Runs the function on one test case. Returns JSON: the steps, the return value and any error.
+
+    helper_steps is how many steps to record inside helpers, for Step Into. 0 leaves helpers out.
+    """
+    key = (code, function_name, helper_steps > 0)
     try:
         if key not in _programs:
-            _programs[key] = _Program(code, function_name)
+            _programs[key] = _Program(*key)
         program = _programs[key]
     except ValueError as e:
         return json.dumps({"setupError": str(e)})
 
-    rec = _Recorder(max_steps)
+    rec = _Recorder(max_steps, helper_steps)
     namespace = {"__name__": "solution", **PRELUDE}
     returned, error = None, None
     try:
-        namespace["__rt"] = rec
+        namespace["__rt__"] = rec
         exec(program.compiled, namespace)
         args = _decode(json.loads(args_json), namespace)
         rec.add(program.start_line, "call", rec.snap(dict(zip(program.params, args))))
@@ -402,14 +585,15 @@ def run(code, function_name, args_json, max_steps):
     except Exception as e:
         error = _error_text(e)
     # Python has no closing brace. Like pdb, the run ends on the last line that ran.
-    last_line = rec.steps[-1]["line"] if rec.steps else program.start_line
-    rec.loops = []
-    rec.in_top = False
+    main = rec.f = rec.main
+    last_line = main.steps[-1]["line"] if main.steps else program.start_line
+    main.loops = []
+    main.in_top = False
     rec.add(last_line, "end", rec.final)
 
     enc = _Encoder(rec.stable_id)
     value = enc.value(returned)
-    namespace.pop("__rt", None)
+    namespace["__rt__"] = _Silent()
     _runs.append((namespace, rec.snapshots))
     return json.dumps(
         {
@@ -417,7 +601,8 @@ def run(code, function_name, args_json, max_steps):
             "params": program.params,
             "startLine": program.start_line,
             "sites": program.sites,
-            "steps": rec.steps,
+            "helpers": program.helpers,
+            "steps": main.steps,
             "returned": {"heap": enc.heap, "value": value},
             "error": error,
         }

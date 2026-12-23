@@ -26,8 +26,8 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     items: [
       { keys: [['F10'], ['→']], action: 'Step' },
       { keys: [['Shift', 'F10'], ['←']], action: 'Step back' },
-      { keys: [['F11']], action: 'Step into a function' },
-      { keys: [['Shift', 'F11']], action: 'Step out of a function' },
+      { keys: [['F11'], ['Ctrl', '↓']], action: 'Step into a function' },
+      { keys: [['Shift', 'F11'], ['Ctrl', '↑']], action: 'Step out of a function' },
       { keys: [['F8']], action: 'Resume to the next breakpoint' },
       { keys: [['Space']], action: 'Play / pause' },
       { keys: [['Home'], ['R']], action: 'Restart' },

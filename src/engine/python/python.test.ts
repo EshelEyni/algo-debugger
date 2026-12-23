@@ -5,6 +5,7 @@ import { encodeAndDecodeStrings } from '../../problems/encode-and-decode-strings
 import { twoSum } from '../../problems/two-sum';
 import { tree } from '../../problems/trees';
 import type { Solution, SolutionSource, Value } from '../../types/trace';
+import { justLeft, placeAt, stepInto, stepOut, stepsAt, withCalls } from '../calls';
 import { objectId } from '../tracer';
 import { validatePythonSolution } from '../validate';
 import { formatPython, pythonChildren } from './format';
@@ -238,4 +239,68 @@ describe('Python solutions', () => {
     const zero = resolvePython(js, { functionName: 'f', code: 'def f(a):\n    return a', lines: [1, 0], watch: [], iterationColumns: [] }, undefined);
     expect(runPythonSolution(py, zero).cases[0].error).toMatch(/no JavaScript line for Python line 2/);
   });
+});
+
+describe('Python Step Into', () => {
+  const deep = (code: string, args: Value[] = []) => py.trace(code, 'f', args, true);
+
+  it('records helpers, nested functions, methods and lambdas', () => {
+    const t = deep(
+      'class Box:\n    def __init__(self, v):\n        self.v = v\n    def get(self):\n        return self.v\n' +
+        'def up(x):\n    return x + 1\n' +
+        'def f(n):\n    def down(k):\n        if k > 0:\n            return down(k - 1)\n        return n\n' +
+        '    twice = lambda x: x * 2\n    i = 0\n    while up(i) < 2:\n        i = up(i)\n    for j in range(up(0)):\n        pass\n    return twice(down(1)) + Box(3).get()',
+      [7],
+    );
+    expect(t.error).toBeUndefined();
+    expect(t.returned).toBe(17);
+    const calls = t.steps.flatMap((s) => (s.calls ?? []).map((c) => [s.line, t.helpers[c.helper].name, c.returned]));
+    expect(calls).toEqual([
+      [15, 'up', 1],
+      [16, 'up', 1],
+      [15, 'up', 2],
+      [17, 'up', 1],
+      [19, 'down', 7],
+      [19, 'twice', 14],
+      [19, 'Box.__init__', null],
+      [19, 'Box.get', 3],
+    ]);
+    const down = t.steps.flatMap((s) => s.calls ?? []).find((c) => t.helpers[c.helper].name === 'down')!;
+    expect(down.steps.map((s) => [s.line, s.kind])).toEqual([[9, 'call'], [10, 'test'], [11, 'line'], [11, 'end']]);
+    expect(down.steps.flatMap((s) => s.calls ?? [])).toHaveLength(1);
+    expect(down.steps[1].vars).toMatchObject({ k: 1, n: 7 });
+    // Watch works inside a helper, and can call helpers too.
+    expect(py.evalExpr('k + n', down.steps[1].vars)).toEqual({ ok: true, value: 8 });
+    expect(py.evalExpr('up(k)', down.steps[1].vars)).toEqual({ ok: true, value: 2 });
+  });
+
+  it('does not record the calls that copying the variables makes', () => {
+    const t = deep('class K:\n    def __init__(self):\n        self.a = 1\n    def __hash__(self):\n        return 1\ndef f():\n    d = {K(): 1}\n    x = 1\n    return x');
+    expect(t.steps.map((s) => s.calls?.length ?? 0)).toEqual([0, 2, 0, 0, 0]);
+  });
+
+  it('steps in and out with Python notes', () => {
+    const code = 'def f(a):\n    if ok(a):\n        return 1\n    return 0\ndef ok(x):\n    return x > 1';
+    const plain = py.trace(code, 'f', [2]).steps.map((s) => ({ ...s, note: '', visual: { arrays: [] }, calls: undefined }));
+    const steps = withCalls(code, 'f', plain, [2], py);
+    const p = stepInto(steps, placeAt(1));
+    expect(stepsAt(steps, p).map((s) => s.note)).toEqual(['Call ok(x = 2).', 'Return True.', 'ok returns True.']);
+    expect(justLeft(steps, stepOut(p))?.returned).toBe(true);
+  });
+
+  it('keeps the main steps of every solution', () => {
+    const wrong: string[] = [];
+    let entered = 0;
+    for (const p of problems)
+      for (const s of p.solutions) {
+        if (!s.python) continue;
+        for (const c of runPythonSolution(py, s.python).cases) {
+          const again = py.trace(s.python.code, s.python.functionName, c.args!, true);
+          if (again.steps.length !== c.steps.length || !again.steps.every((r, i) => r.line === c.steps[i].line)) wrong.push(`${p.id}/${s.name}/${c.name}`);
+          else if (again.steps.some((r) => r.calls)) entered++;
+        }
+      }
+    expect(wrong).toEqual([]);
+    expect(entered).toBeGreaterThan(40);
+  }, 60_000);
 });
