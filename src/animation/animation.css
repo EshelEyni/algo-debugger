@@ -237,12 +237,21 @@ body {
 .arr-empty {
   height: 68px;
   display: grid;
-  place-items: center;
+  place-content: center;
   padding: 0 20px;
   border: 2px dashed var(--border);
   border-radius: 12px;
   color: var(--faint);
   font-style: italic;
+}
+/* In an array the box is as wide as one cell, so padding would push the word out of the middle. */
+.arr-body > .arr-empty {
+  padding: 0;
+}
+.arr.compact .arr-empty {
+  height: 34px;
+  border-radius: 6px;
+  font-size: 10px;
 }
 .idx {
   width: 68px;
