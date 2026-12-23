@@ -747,6 +747,15 @@ body.resizing-y * {
 .var-row:hover .row-x {
   visibility: visible;
 }
+/* While a watch row is dragged, the other rows move out of its way. */
+.watch-list.dragging,
+.watch-list.dragging .var-row {
+  cursor: grabbing;
+  user-select: none;
+}
+.watch-item.held {
+  background: rgba(76, 141, 246, 0.2);
+}
 .watch-input {
   width: 100%;
   background: var(--bg);

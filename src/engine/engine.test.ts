@@ -25,6 +25,7 @@ import { wallsAndGates } from '../problems/walls-and-gates';
 import { courseScheduleII } from '../problems/course-schedule-ii';
 import { solutionFile, viewOf, type Problem, type SolutionSource } from '../types/trace';
 import { solutionKey } from '../debugger/progress';
+import { inOrder, moveKey } from '../debugger/dragOrder';
 import { LIMITS, fitColumns, resizePanel } from '../debugger/layout';
 import { CATEGORIES, ROADMAP, toId } from '../problems/roadmap';
 import { buildCatalog, matchEntry, neighbor, search, statusOf } from '../debugger/catalog';
@@ -61,6 +62,21 @@ describe('evalExpr', () => {
     expect(evalExpr('nums.nope()', vars)).toMatchObject({ ok: false, kind: 'error' });
     expect(syntaxError('nums[i')).not.toBeNull();
     expect(syntaxError('nums[i] === nums[i - 1]')).toBeNull();
+  });
+});
+
+describe('watch order', () => {
+  const rows = (keys: string) => [...keys].map((key) => ({ key }));
+
+  it('uses the saved order, with new rows at the end and removed rows ignored', () => {
+    expect(inOrder(rows('abcd'), ['c', 'x', 'a']).map((r) => r.key).join('')).toBe('cabd');
+    expect(inOrder(rows('abc'), []).map((r) => r.key).join('')).toBe('abc');
+  });
+
+  it('moves a row up, down and to its own place', () => {
+    expect(moveKey(['a', 'b', 'c'], 'c', 0)).toEqual(['c', 'a', 'b']);
+    expect(moveKey(['a', 'b', 'c'], 'a', 2)).toEqual(['b', 'c', 'a']);
+    expect(moveKey(['a', 'b', 'c'], 'b', 1)).toEqual(['a', 'b', 'c']);
   });
 });
 

@@ -3,6 +3,7 @@ import { solutionFile, type ProblemView, type Step, type Value } from '../types/
 import { cls } from '../engine/format';
 import { ResultView } from '../shared/ValueView';
 import { useLanguage } from '../shared/LanguageContext';
+import { inOrder, useDragOrder } from './dragOrder';
 import { ValueRow } from './ValueTree';
 
 /** Collapsible section header, like the panes in the Chrome Sources sidebar. */
@@ -31,6 +32,8 @@ function WatchSection({
   setUserWatch,
   watchEdits,
   setWatchEdits,
+  watchOrder,
+  setWatchOrder,
 }: {
   problem: ProblemView;
   step: Step;
@@ -38,6 +41,8 @@ function WatchSection({
   setUserWatch: (fn: (prev: string[]) => string[]) => void;
   watchEdits: [string, string][];
   setWatchEdits: (fn: (prev: [string, string][]) => [string, string][]) => void;
+  watchOrder: string[];
+  setWatchOrder: (fn: (prev: string[]) => string[]) => void;
 }) {
   const [draft, setDraft] = useState('');
   const [adding, setAdding] = useState(false);
@@ -47,12 +52,17 @@ function WatchSection({
   const edits = new Map(watchEdits);
   // A removed built-in watch is kept as an edit to an empty text, so it can come back.
   const removed = problem.watch.filter((orig) => edits.get(orig) === '');
-  const rows = [
+  const saved = [
     ...problem.watch
       .filter((orig) => !removed.includes(orig))
       .map((orig) => ({ key: `b:${orig}`, expr: edits.get(orig) ?? orig, orig, user: false })),
     ...userWatch.map((e) => ({ key: `u:${e}`, expr: e, orig: e, user: true })),
   ];
+  const { keys, dragging, listProps } = useDragOrder(
+    inOrder(saved, watchOrder).map((r) => r.key),
+    (next) => setWatchOrder(() => next),
+  );
+  const rows = inOrder(saved, keys);
   const shown = (e: string) => rows.some((r) => r.expr === e);
 
   /** Replaces a built-in watch. Its own text puts it back as it was, and an empty text removes it. */
@@ -85,6 +95,8 @@ function WatchSection({
       setUserWatch((prev) =>
         !e || shown(e) ? prev.filter((x) => x !== row.expr) : prev.map((x) => (x === row.expr ? e : x)),
       );
+      // The edited row keeps its place.
+      if (e && !shown(e)) setWatchOrder((prev) => prev.map((k) => (k === row.key ? `u:${e}` : k)));
     } else {
       // An empty edit removes it too. A duplicate is ignored.
       if (e && shown(e)) return;
@@ -108,23 +120,26 @@ function WatchSection({
         </>
       }
     >
-      {rows.map((row) =>
-        editing === row.key ? (
-          <div className="var-row" key={row.key}>
-            <WatchEditInput initial={row.expr} onCommit={(text) => commitEdit(row, text)} onCancel={() => setEditing(null)} />
+      <div className={cls('watch-list', dragging && 'dragging')} {...listProps}>
+        {rows.map((row) => (
+          <div key={row.key} data-key={row.key} className={cls('watch-item', row.key === dragging && 'held')}>
+            {editing === row.key ? (
+              <div className="var-row">
+                <WatchEditInput initial={row.expr} onCommit={(text) => commitEdit(row, text)} onCancel={() => setEditing(null)} />
+              </div>
+            ) : (
+              <WatchRow
+                expr={row.expr}
+                vars={step.vars}
+                onEdit={() => setEditing(row.key)}
+                onRemove={() =>
+                  row.user ? setUserWatch((prev) => prev.filter((x) => x !== row.expr)) : editBuiltIn(row.orig, '')
+                }
+              />
+            )}
           </div>
-        ) : (
-          <WatchRow
-            key={row.key}
-            expr={row.expr}
-            vars={step.vars}
-            onEdit={() => setEditing(row.key)}
-            onRemove={() =>
-              row.user ? setUserWatch((prev) => prev.filter((x) => x !== row.expr)) : editBuiltIn(row.orig, '')
-            }
-          />
-        ),
-      )}
+        ))}
+      </div>
       {adding && (
         <div className="var-row">
           <input
@@ -175,10 +190,10 @@ function WatchRow({
     </button>
   );
   if (result.ok) {
-    return <ValueRow name={expr} value={result.value} title="Double-click to edit" onDoubleClick={onEdit} extra={remove} />;
+    return <ValueRow name={expr} value={result.value} title="Double-click to edit, drag to move" onDoubleClick={onEdit} extra={remove} />;
   }
   return (
-    <div className="var-row" title="Double-click to edit" onDoubleClick={onEdit}>
+    <div className="var-row" title="Double-click to edit, drag to move" onDoubleClick={onEdit}>
       <span className="twisty" />
       <span className="var-name">{expr}</span>
       <span className="v-punct">: </span>
@@ -317,6 +332,8 @@ export function Sidebar(props: {
   setUserWatch: (fn: (prev: string[]) => string[]) => void;
   watchEdits: [string, string][];
   setWatchEdits: (fn: (prev: [string, string][]) => [string, string][]) => void;
+  watchOrder: string[];
+  setWatchOrder: (fn: (prev: string[]) => string[]) => void;
   breakpoints: number[];
   onToggleBreakpoint: (line: number) => void;
   onClearBreakpoints: () => void;
@@ -332,6 +349,8 @@ export function Sidebar(props: {
         setUserWatch={props.setUserWatch}
         watchEdits={props.watchEdits}
         setWatchEdits={props.setWatchEdits}
+        watchOrder={props.watchOrder}
+        setWatchOrder={props.setWatchOrder}
       />
       <BreakpointsSection
         breakpoints={props.breakpoints}

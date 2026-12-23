@@ -128,6 +128,8 @@ export function App() {
   const [userWatch, setUserWatch] = useStoredList<string>(`watch:${solKey}`);
   // Edits to the problem's built-in watches, as [original, replacement] pairs. An empty replacement means removed.
   const [watchEdits, setWatchEdits] = useStoredList<[string, string]>(`watch-edits:${solKey}`);
+  // The order of the watch rows after you drag them. Empty means the default order.
+  const [watchOrder, setWatchOrder] = useStoredList<string>(`watch-order:${solKey}`);
 
   const codeLines = useMemo(() => language.tokenize(problem.code), [language, problem.code]);
   const executed = useMemo(() => executedLines(steps, stepIndex), [steps, stepIndex]);
@@ -682,6 +684,8 @@ export function App() {
             setUserWatch={setUserWatch}
             watchEdits={watchEdits}
             setWatchEdits={setWatchEdits}
+            watchOrder={watchOrder}
+            setWatchOrder={setWatchOrder}
             breakpoints={bpList}
             onToggleBreakpoint={toggleBreakpoint}
             onClearBreakpoints={() => setBpList(() => [])}
