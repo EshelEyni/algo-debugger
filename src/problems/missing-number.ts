@@ -38,6 +38,19 @@ const sort: SolutionSource = {
   complexity: { time: 'O(n log n)', space: 'O(n) for the sorted copy' },
   functionName: 'missingNumber',
   code: SORT_CODE,
+  python: {
+    functionName: 'missing_number',
+    code: `def missing_number(nums: list[int]) -> int:
+    sorted_nums = sorted(nums)
+    for i, num in enumerate(sorted_nums):
+        if num != i:
+            return i
+    return len(sorted_nums)`,
+    lines: [1, 2, 3, 4, 5, 8],
+    vars: { sorted_nums: 'sorted' },
+    watch: ['i', 'num'],
+    iterationColumns: ['i', 'num'],
+  },
   watch: ['i', 'sorted[i]'],
   iterationColumns: ['i', 'sorted[i]'],
   cases: CASES,
@@ -79,6 +92,17 @@ const xor: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'missingNumber',
   code: XOR_CODE,
+  python: {
+    functionName: 'missing_number',
+    code: `def missing_number(nums: list[int]) -> int:
+    res = len(nums)
+    for i, num in enumerate(nums):
+        res ^= i ^ num
+    return res`,
+    lines: [1, 2, 3, 4, 6],
+    watch: ['i', 'num', 'res'],
+    iterationColumns: ['i', 'res'],
+  },
   watch: ['i', 'nums[i]', 'res'],
   iterationColumns: ['i', 'res'],
   cases: CASES,

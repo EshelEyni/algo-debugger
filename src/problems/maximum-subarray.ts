@@ -39,6 +39,22 @@ const bruteForce: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(1)' },
   functionName: 'maxSubArray',
   code: BRUTE_CODE,
+  python: {
+    functionName: 'max_sub_array',
+    approach: 'Try every start i. Walk j forward from i, adding nums[j], so total is the sum of nums[i..j]. Keep the largest sum seen.',
+    code: `def max_sub_array(nums: list[int]) -> int:
+    best = nums[0]
+    for i in range(len(nums)):
+        total = 0
+        for j in range(i, len(nums)):
+            total += nums[j]
+            best = max(best, total)
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 10],
+    vars: { total: 'sum' },
+    watch: ['i', 'j', 'total', 'best'],
+    iterationColumns: ['i', 'best'],
+  },
   watch: ['i', 'j', 'sum', 'best'],
   iterationColumns: ['i', 'best'],
   cases: CASES,
@@ -86,6 +102,27 @@ const kadane: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'maxSubArray',
   code: KADANE_CODE,
+  python: {
+    functionName: 'max_sub_array',
+    approach:
+      'total is the best sum of a subarray that ends just before i. If it is negative, any subarray is better off without it: ' +
+      'drop it and start fresh at i. Then add nums[i]. best is the largest sum seen. start only marks where the current run began.',
+    code: `def max_sub_array(nums: list[int]) -> int:
+    best = nums[0]
+    total = 0
+    start = 0
+    for i, num in enumerate(nums):
+        if total < 0:
+            total = 0
+            start = i
+        total += num
+        best = max(best, total)
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13],
+    vars: { total: 'sum' },
+    watch: ['i', 'num', 'total', 'best'],
+    iterationColumns: ['i', 'total', 'best'],
+  },
   watch: ['i', 'nums[i]', 'sum', 'best'],
   iterationColumns: ['i', 'sum', 'best'],
   cases: CASES,

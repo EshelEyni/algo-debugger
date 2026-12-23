@@ -46,6 +46,27 @@ const merge: SolutionSource = {
     }
     return (merged[n / 2 - 1] + merged[n / 2]) / 2;
 }`,
+  python: {
+    functionName: 'find_median_sorted_arrays',
+    code: `def find_median_sorted_arrays(nums1: list[int], nums2: list[int]) -> float:
+    merged = []
+    i = 0
+    j = 0
+    while i < len(nums1) or j < len(nums2):
+        if j >= len(nums2) or (i < len(nums1) and nums1[i] <= nums2[j]):
+            merged.append(nums1[i])
+            i += 1
+        else:
+            merged.append(nums2[j])
+            j += 1
+    n = len(merged)
+    if n % 2 == 1:
+        return merged[n // 2]
+    return (merged[n // 2 - 1] + merged[n // 2]) / 2`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 18],
+    watch: ['nums1[i] if i < len(nums1) else None', 'nums2[j] if j < len(nums2) else None', 'merged'],
+    iterationColumns: ['i', 'j', 'merged'],
+  },
   watch: ['nums1[i]', 'nums2[j]', 'merged'],
   iterationColumns: ['i', 'j', 'merged'],
   cases: CASES,
@@ -120,6 +141,43 @@ const split: SolutionSource = {
     }
     return 0;
 }`,
+  python: {
+    functionName: 'find_median_sorted_arrays',
+    approach:
+      'Split all numbers into a left half and a right half, with half = ⌈total / 2⌉ numbers on the left. ' +
+      'If i numbers come from a (the shorter list), j = half - i come from b. The split is right when every left number is <= every right number: ' +
+      'a_left <= b_right and b_left <= a_right. If a_left is too big, take fewer from a (r = i - 1); otherwise take more (l = i + 1). ' +
+      'float("-inf") and float("inf") stand in for a side with no numbers. ' +
+      'Then the median is the largest left number, or the average with the smallest right number when the total is even.',
+    code: `def find_median_sorted_arrays(nums1: list[int], nums2: list[int]) -> float:
+    a, b = nums1, nums2
+    if len(a) > len(b):
+        a, b = b, a
+    total = len(a) + len(b)
+    half = (total + 1) // 2
+    l = 0
+    r = len(a)
+    while l <= r:
+        i = (l + r) // 2
+        j = half - i
+        a_left = a[i - 1] if i > 0 else float("-inf")
+        a_right = a[i] if i < len(a) else float("inf")
+        b_left = b[j - 1] if j > 0 else float("-inf")
+        b_right = b[j] if j < len(b) else float("inf")
+        if a_left <= b_right and b_left <= a_right:
+            if total % 2 == 1:
+                return max(a_left, b_left)
+            return (max(a_left, b_left) + min(a_right, b_right)) / 2
+        if a_left > b_right:
+            r = i - 1
+        else:
+            l = i + 1
+    return 0`,
+    lines: [1, 2, 4, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 25, 26, 27, 28, 31],
+    vars: { a: 'A', b: 'B', a_left: 'aLeft', a_right: 'aRight', b_left: 'bLeft', b_right: 'bRight' },
+    watch: ['a_left', 'a_right', 'b_left', 'b_right'],
+    iterationColumns: ['l', 'r', 'i', 'j'],
+  },
   watch: ['aLeft', 'aRight', 'bLeft', 'bRight'],
   iterationColumns: ['l', 'r', 'i', 'j'],
   cases: CASES,
@@ -157,7 +215,7 @@ const split: SolutionSource = {
           if (ctx.line === 19 && ctx.kind === 'test') {
             message = ctx.cond
               ? { text: 'Every left number ≤ every right number: found the split', tone: 'success' }
-              : { text: aLeft > bRight ? `aLeft ${aLeft} > bRight ${bRight}: take fewer from A` : `bLeft ${bLeft} > aRight ${aRight}: take more from A`, tone: 'warning' };
+              : { text: aLeft > bRight ? `Left of A ${aLeft} > right of B ${bRight}: take fewer from A` : `Left of B ${bLeft} > right of A ${aRight}: take more from A`, tone: 'warning' };
           }
         }
       }

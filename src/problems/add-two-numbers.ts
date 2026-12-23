@@ -66,6 +66,46 @@ const digitArrays: SolutionSource = {
     }
     return dummy.next;
 }` + LIST_NODE,
+  python: {
+    functionName: 'add_two_numbers',
+    approach:
+      'Copy the digits of each list into an array. Add them index by index, like adding by hand: ' +
+      'total = x + y + carry, write down total % 10, and carry total // 10. ' +
+      'zip_longest pairs the digits and fills the shorter list with 0. A carry left at the end is one more digit. ' +
+      'Then build a list from the result digits.',
+    code: `from itertools import zip_longest
+
+
+def add_two_numbers(l1: ListNode | None, l2: ListNode | None) -> ListNode | None:
+    a = []
+    b = []
+    n = l1
+    while n:
+        a.append(n.val)
+        n = n.next
+    n = l2
+    while n:
+        b.append(n.val)
+        n = n.next
+    digits = []
+    carry = 0
+    for i, (x, y) in enumerate(zip_longest(a, b, fillvalue=0)):
+        total = x + y + carry
+        digits.append(total % 10)
+        carry = total // 10
+    if carry:
+        digits.append(carry)
+    dummy = ListNode()
+    tail = dummy
+    for d in digits:
+        tail.next = ListNode(d)
+        tail = tail.next
+    return dummy.next`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 4, 5, 4, 7, 7, 8, 7, 10, 11, 12, 13, 14, 15, 17, 17, 17, 18, 19, 20, 21, 23],
+    vars: { total: 'sum' },
+    watch: ['x', 'y', 'carry', 'total'],
+    iterationColumns: ['a', 'b', 'digits', 'carry'],
+  },
   watch: ['a[i]', 'b[i]', 'carry', 'sum'],
   iterationColumns: ['a', 'b', 'digits', 'carry'],
   cases: CASES,
@@ -129,6 +169,32 @@ const onePass: SolutionSource = {
     }
     return dummy.next;
 }` + LIST_NODE,
+  python: {
+    functionName: 'add_two_numbers',
+    approach:
+      'Walk both lists at once. A list that ran out counts as digit 0. total = v1 + v2 + carry. ' +
+      'Add a node with total % 10 to the answer, and keep total // 10 as the carry. ' +
+      'Keep going while either list has digits or the carry is not 0. ' +
+      'None and 0 are both false in Python, so "while l1 or l2 or carry" says exactly that.',
+    code: `def add_two_numbers(l1: ListNode | None, l2: ListNode | None) -> ListNode | None:
+    dummy = ListNode()
+    tail = dummy
+    carry = 0
+    while l1 or l2 or carry:
+        v1 = l1.val if l1 else 0
+        v2 = l2.val if l2 else 0
+        total = v1 + v2 + carry
+        carry = total // 10
+        tail.next = ListNode(total % 10)
+        tail = tail.next
+        l1 = l1.next if l1 else None
+        l2 = l2.next if l2 else None
+    return dummy.next`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15],
+    vars: { total: 'sum' },
+    watch: ['v1', 'v2', 'carry', 'total'],
+    iterationColumns: ['v1', 'v2', 'total', 'carry'],
+  },
   watch: ['v1', 'v2', 'carry', 'sum'],
   iterationColumns: ['v1', 'v2', 'sum', 'carry'],
   cases: CASES,

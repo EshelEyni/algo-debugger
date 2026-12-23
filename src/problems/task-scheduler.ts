@@ -58,6 +58,37 @@ const simulate: SolutionSource = {
     }
     return time;
 }${HEAP_CODE}`,
+  python: {
+    functionName: 'least_interval',
+    approach:
+      'Only the counts matter, not the task names. Counter counts them. Put the counts in a max-heap. Each time unit, run the task with the most copies left ' +
+      '(pop the top). If copies remain, it goes to a waiting queue as (left, ready_at), where ready_at = time + n. ' +
+      'When the front of the queue is ready, it returns to the heap. If the heap is empty, the unit is idle. ' +
+      'heapq has only a min-heap, so the heap stores negative counts. The queue is a deque, because popleft is O(1).',
+    code: `import heapq
+from collections import Counter, deque
+
+
+def least_interval(tasks: list[str], n: int) -> int:
+    count = Counter(tasks)
+    heap = [-c for c in count.values()]  # max-heap: holds negative counts
+    heapq.heapify(heap)
+    waiting = deque()
+    time = 0
+    while heap or waiting:
+        time += 1
+        if heap:
+            left = -heapq.heappop(heap) - 1
+            if left > 0:
+                waiting.append((left, time + n))
+        if waiting and waiting[0][1] == time:
+            heapq.heappush(heap, -waiting.popleft()[0])
+    return time`,
+    lines: [0, 0, 0, 0, 1, 2, 6, 9, 11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 25],
+    convert: (v) => (v.heap ? { ...v, heap: (v.heap as number[]).map((x) => -x) } : v),
+    watch: ['time', 'left', 'waiting'],
+    iterationColumns: ['time', 'heap', 'waiting'],
+  },
   watch: ['time', 'left', 'waiting'],
   iterationColumns: ['time', 'heap', 'waiting'],
   cases: CASES,
@@ -100,6 +131,29 @@ const formula: SolutionSource = {
     }
     return Math.max(tasks.length, (maxCount - 1) * (n + 1) + withMax);
 }`,
+  python: {
+    functionName: 'least_interval',
+    approach:
+      'Let the most frequent task run max_count times. Between two runs it needs n other units, so it builds max_count - 1 blocks ' +
+      'of n + 1 units, plus a last part. Other tasks fill the gaps in the blocks. Every task that also runs max_count times adds one unit ' +
+      'to the last part. If there are so many tasks that no gap stays idle, the answer is just len(tasks). ' +
+      'Counter does the counting, and max finds the biggest count.',
+    code: `from collections import Counter
+
+
+def least_interval(tasks: list[str], n: int) -> int:
+    count = Counter(tasks)
+    max_count = max(count.values())
+    with_max = 0
+    for c in count.values():
+        if c == max_count:
+            with_max += 1
+    return max(len(tasks), (max_count - 1) * (n + 1) + with_max)`,
+    lines: [0, 0, 0, 1, 2, 6, 10, 11, 12, 13, 16],
+    vars: { max_count: 'maxCount', with_max: 'withMax' },
+    watch: ['max_count', 'with_max', '(max_count - 1) * (n + 1) + with_max'],
+    iterationColumns: ['c', 'max_count', 'with_max'],
+  },
   watch: ['maxCount', 'withMax', '(maxCount - 1) * (n + 1) + withMax'],
   iterationColumns: ['t', 'c', 'maxCount', 'withMax'],
   cases: CASES,

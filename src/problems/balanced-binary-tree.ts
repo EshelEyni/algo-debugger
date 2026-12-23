@@ -56,6 +56,32 @@ function height(node) {
     }
     return 1 + Math.max(height(node.left), height(node.right));
 }`,
+  python: {
+    functionName: 'is_balanced',
+    code: `def is_balanced(root: TreeNode | None) -> bool:
+    stack = [root] if root else []
+    while stack:
+        node = stack.pop()
+        left = height(node.left)
+        right = height(node.right)
+        if abs(left - right) > 1:
+            return False
+        if node.left:
+            stack.append(node.left)
+        if node.right:
+            stack.append(node.right)
+    return True
+
+
+# The number of nodes on the longest path down from node.
+def height(node: TreeNode | None) -> int:
+    if node is None:
+        return 0
+    return 1 + max(height(node.left), height(node.right))`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13, 14, 17, 0, 0, 0, 0, 0, 0, 0],
+    watch: ['node', 'left', 'right'],
+    iterationColumns: ['node.val', 'left', 'right'],
+  },
   watch: ['node', 'left', 'right'],
   iterationColumns: ['node.val', 'left', 'right'],
   cases: CASES,
@@ -111,6 +137,36 @@ const postorder: SolutionSource = {
     }
     return true;
 }`,
+  python: {
+    functionName: 'is_balanced',
+    code: `def is_balanced(root: TreeNode | None) -> bool:
+    height = {}
+    stack = [(root, False)]
+    while stack:
+        node, children_done = stack.pop()
+        if node is None:
+            continue
+        if not children_done:
+            stack.append((node, True))
+            stack.append((node.right, False))
+            stack.append((node.left, False))
+            continue
+        left = height.get(node.left, 0)
+        right = height.get(node.right, 0)
+        if abs(left - right) > 1:
+            return False
+        height[node] = 1 + max(left, right)
+    return True`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15, 16, 17, 18, 20, 22],
+    vars: { children_done: 'childrenDone' },
+    watch: ['node', 'left', 'right'],
+    iterationColumns: ['node and node.val', 'children_done'],
+    approach:
+      'Handle children before their parent, with a stack of (node, children_done) pairs. When a node comes back with its children done, ' +
+      'both heights are in the dict. height.get(child, 0) gives 0 for a missing child. If the heights differ by more than 1, return False at once. ' +
+      'Otherwise store 1 + the bigger height. Each height is computed once.',
+    complexity: { time: 'O(n)', space: 'O(n) for the dict' },
+  },
   watch: ['node', 'left', 'right'],
   iterationColumns: ['node && node.val', 'childrenDone'],
   cases: CASES,

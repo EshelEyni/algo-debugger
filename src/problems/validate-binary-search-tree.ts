@@ -51,6 +51,26 @@ const inorder: SolutionSource = {
     }
     return true;
 }`,
+  python: {
+    functionName: 'is_valid_bst',
+    code: `def is_valid_bst(root: TreeNode | None) -> bool:
+    stack = []
+    node = root
+    prev = float("-inf")
+    while node or stack:
+        while node:
+            stack.append(node)
+            node = node.left
+        node = stack.pop()
+        if node.val <= prev:
+            return False
+        prev = node.val
+        node = node.right
+    return True`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 14, 15, 17],
+    watch: ['node', 'prev', 'len(stack)'],
+    iterationColumns: ['node and node.val', 'prev'],
+  },
   watch: ['node', 'prev', 'stack.length'],
   iterationColumns: ['node && node.val', 'prev'],
   cases: CASES,
@@ -95,6 +115,23 @@ const bounds: SolutionSource = {
     }
     return true;
 }`,
+  python: {
+    functionName: 'is_valid_bst',
+    code: `def is_valid_bst(root: TreeNode | None) -> bool:
+    stack = [(root, float("-inf"), float("inf"))]
+    while stack:
+        node, low, high = stack.pop()
+        if node is None:
+            continue
+        if not low < node.val < high:
+            return False
+        stack.append((node.left, low, node.val))
+        stack.append((node.right, node.val, high))
+    return True`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 9, 11, 12, 14],
+    watch: ['node', 'low', 'high'],
+    iterationColumns: ['node and node.val', 'low', 'high'],
+  },
   watch: ['node', 'low', 'high'],
   iterationColumns: ['node && node.val', 'low', 'high'],
   cases: CASES,

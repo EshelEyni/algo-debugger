@@ -60,6 +60,27 @@ const paths: SolutionSource = {
     }
     return pathP[i];
 }`,
+  python: {
+    functionName: 'lowest_common_ancestor',
+    code: `def lowest_common_ancestor(root: TreeNode, p: int, q: int) -> int:
+    path_p = []
+    path_q = []
+    for target, path in ((p, path_p), (q, path_q)):
+        node = root
+        while node:
+            path.append(node.val)
+            if target == node.val:
+                break
+            node = node.left if target < node.val else node.right
+    i = 0
+    while i + 1 < min(len(path_p), len(path_q)) and path_p[i + 1] == path_q[i + 1]:
+        i += 1
+    return path_p[i]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 14, 15, 16, 18],
+    vars: { path_p: 'pathP', path_q: 'pathQ' },
+    watch: ['target', 'node', 'i'],
+    iterationColumns: ['target', 'path'],
+  },
   watch: ['target', 'node', 'i'],
   iterationColumns: ['target', 'path'],
   cases: CASES,
@@ -108,6 +129,22 @@ const walk: SolutionSource = {
     }
     return null;
 }`,
+  python: {
+    functionName: 'lowest_common_ancestor',
+    code: `def lowest_common_ancestor(root: TreeNode, p: int, q: int) -> int | None:
+    node = root
+    while node:
+        if p < node.val and q < node.val:
+            node = node.left
+        elif p > node.val and q > node.val:
+            node = node.right
+        else:
+            return node.val
+    return None`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 12],
+    watch: ['node', 'p', 'q'],
+    iterationColumns: ['node.val'],
+  },
   watch: ['node', 'p', 'q'],
   iterationColumns: ['node.val'],
   cases: CASES,

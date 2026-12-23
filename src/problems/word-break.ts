@@ -71,6 +71,23 @@ const everySplit: SolutionSource = {
   complexity: { time: 'O(n³)', space: 'O(n + words)' },
   functionName: 'wordBreak',
   code: SPLIT_CODE,
+  python: {
+    functionName: 'word_break',
+    code: `def word_break(s: str, word_dict: list[str]) -> bool:
+    words = set(word_dict)
+    dp = [False] * (len(s) + 1)
+    dp[0] = True
+    for i in range(1, len(s) + 1):
+        for j in range(i):
+            if dp[j] and s[j:i] in words:
+                dp[i] = True
+                break
+    return dp[len(s)]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 13],
+    vars: { word_dict: 'wordDict' },
+    watch: ['i', 'j', 's[j:i]', 'dp'],
+    iterationColumns: ['i', 'dp[i]'],
+  },
   watch: ['i', 'j', 's.slice(j, i)', 'dp'],
   iterationColumns: ['i', 'dp[i]'],
   cases: CASES,
@@ -88,7 +105,7 @@ const everySplit: SolutionSource = {
       message = !dp[j!]
         ? { text: `The first ${j} letters cannot be split: skip`, tone: 'info' }
         : ctx.cond
-          ? { text: `dp[${j}] is true and "${piece}" is a word: dp[${i}] = true`, tone: 'success' }
+          ? { text: `dp[${j}] is true and "${piece}" is a word, so dp[${i}] is true`, tone: 'success' }
           : { text: `"${piece}" is not a word`, tone: 'info' };
     }
     return visual(ctx, [letters, row], message);
@@ -118,6 +135,26 @@ const everyWord: SolutionSource = {
   complexity: { time: 'O(n · words · word length)', space: 'O(n)' },
   functionName: 'wordBreak',
   code: WORD_CODE,
+  python: {
+    functionName: 'word_break',
+    approach:
+      'Same dp, but instead of every split, try each word as the last piece. A word w can end at i when it fits (i >= len(w)), ' +
+      'the letters before it can be split (dp[i - len(w)]), and s ends with w at i. There are usually far fewer words than split points. ' +
+      'Check that the word fits first: a negative index is not an error in Python, it reads from the end.',
+    code: `def word_break(s: str, word_dict: list[str]) -> bool:
+    dp = [False] * (len(s) + 1)
+    dp[0] = True
+    for i in range(1, len(s) + 1):
+        for w in word_dict:
+            if i >= len(w) and dp[i - len(w)] and s[i - len(w):i] == w:
+                dp[i] = True
+                break
+    return dp[len(s)]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 12],
+    vars: { word_dict: 'wordDict' },
+    watch: ['i', 'w', 'dp'],
+    iterationColumns: ['i', 'dp[i]'],
+  },
   watch: ['i', 'w', 'dp'],
   iterationColumns: ['i', 'dp[i]'],
   cases: CASES,
@@ -137,7 +174,7 @@ const everyWord: SolutionSource = {
         : !dp[from!]
           ? { text: `The first ${from} letters cannot be split: "${w}" cannot end here`, tone: 'info' }
           : ctx.cond
-            ? { text: `"${w}" ends at ${i} and dp[${from}] is true: dp[${i}] = true`, tone: 'success' }
+            ? { text: `"${w}" ends at ${i} and dp[${from}] is true, so dp[${i}] is true`, tone: 'success' }
             : { text: `s[${from}..${i}) is "${s.slice(from!, i!)}", not "${w}"`, tone: 'info' };
     }
     const words = array('words', v.wordDict as Value[], 'wordDict');

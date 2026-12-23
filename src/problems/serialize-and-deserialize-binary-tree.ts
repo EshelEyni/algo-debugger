@@ -96,6 +96,50 @@ const levelOrder: SolutionSource = {
     }
     return copy;
 }${TREE_NODE}`,
+  python: {
+    functionName: 'codec',
+    code: `from collections import deque
+
+
+def codec(root: TreeNode | None) -> TreeNode | None:
+    # serialize(root)
+    parts = []
+    queue = deque([root])
+    while queue:
+        node = queue.popleft()
+        if node is None:
+            parts.append("N")
+            continue
+        parts.append(str(node.val))
+        queue.extend((node.left, node.right))
+    data = ",".join(parts)
+    # deserialize(data)
+    vals = data.split(",")
+    if vals[0] == "N":
+        return None
+    copy = TreeNode(int(vals[0]))
+    waiting = deque([copy])
+    i = 1
+    while waiting:
+        node = waiting.popleft()
+        if vals[i] != "N":
+            node.left = TreeNode(int(vals[i]))
+            waiting.append(node.left)
+        i += 1
+        if vals[i] != "N":
+            node.right = TreeNode(int(vals[i]))
+            waiting.append(node.right)
+        i += 1
+    return copy`,
+    lines: [0, 0, 0, 1, 0, 3, 4, 5, 6, 7, 8, 9, 11, 12, 14, 0, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 34, 36],
+    watch: ['node', 'parts', 'i'],
+    iterationColumns: ['node and node.val', 'len(parts)'],
+    approach:
+      'Serialize: breadth first with a queue. Write each node\'s value, or "N" for None, and add both children (even None ones). ' +
+      'Build a list of parts and join it once at the end. ' +
+      'Deserialize: the values come in the same order. A queue holds the new nodes waiting for children; ' +
+      'each one takes the next two values as its left and right child.',
+  },
   watch: ['node', 'parts', 'i'],
   iterationColumns: ['node && node.val', 'parts.length'],
   cases: CASES,
@@ -149,6 +193,42 @@ const preorder: SolutionSource = {
     }
     return dummy.left;
 }${TREE_NODE}`,
+  python: {
+    functionName: 'codec',
+    code: `def codec(root: TreeNode | None) -> TreeNode | None:
+    # serialize(root)
+    parts = []
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        if node is None:
+            parts.append("N")
+            continue
+        parts.append(str(node.val))
+        stack.extend((node.right, node.left))
+    data = ",".join(parts)
+    # deserialize(data)
+    vals = data.split(",")
+    dummy = TreeNode(0)
+    slots = [(dummy, "left")]
+    for i, val in enumerate(vals):
+        parent, side = slots.pop()
+        if val == "N":
+            continue
+        node = TreeNode(int(val))
+        setattr(parent, side, node)
+        slots.append((node, "right"))
+        slots.append((node, "left"))
+    return dummy.left`,
+    lines: [1, 0, 3, 4, 5, 6, 7, 8, 9, 11, 12, 14, 0, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 29],
+    watch: ['node', 'parts', 'i'],
+    iterationColumns: ['node and node.val', 'len(parts)'],
+    approach:
+      'Serialize: depth first with a stack, so values come out as node, left subtree, right subtree, with "N" for None. ' +
+      'Deserialize: keep a stack of empty slots (a parent and a side). Each value fills the slot on top. ' +
+      'side is the text "left" or "right", so setattr(parent, side, node) sets the right attribute. ' +
+      'A real node then opens two new slots: its right side, and on top of it its left side, so the left subtree is filled first.',
+  },
   watch: ['node', 'parts', 'i'],
   iterationColumns: ['node && node.val', 'parts.length'],
   cases: CASES,

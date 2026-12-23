@@ -44,6 +44,26 @@ const sortWindows: SolutionSource = {
     }
     return false;
 }`,
+  python: {
+    functionName: 'check_inclusion',
+    approach:
+      'Two strings are permutations of each other when their sorted letters are equal. ' +
+      'Sort s1 once. Then take every window of s2 with the same length, sort it, and compare. ' +
+      'sorted() turns a string into a sorted list of its letters, and == compares two lists item by item.',
+    complexity: { time: 'O(n · m log m) for m = len(s1)', space: 'O(m)' },
+    code: `def check_inclusion(s1: str, s2: str) -> bool:
+    target = sorted(s1)
+    for i in range(len(s2) - len(s1) + 1):
+        sub = s2[i:i + len(s1)]
+        if sorted(sub) == target:
+            return True
+    return False`,
+    lines: [1, 2, 3, 4, 5, 6, 9],
+    // The drawing expects the sorted letters as one string.
+    convert: (v) => (v.target ? { ...v, target: (v.target as string[]).join('') } : v),
+    watch: ['target', 'sub', 'sorted(sub)'],
+    iterationColumns: ['i', 'sub'],
+  },
   watch: ['target', 'sub', "sub.split('').sort().join('')"],
   iterationColumns: ['i', 'sub'],
   cases: CASES,
@@ -94,6 +114,33 @@ const slidingCounts: SolutionSource = {
     }
     return false;
 }`,
+  python: {
+    functionName: 'check_inclusion',
+    approach:
+      'need counts the letters of s1 (a to z). have counts the letters of the current window of s2. ' +
+      'Start with the first window. To slide right by one, add the new letter on the right and remove the letter that falls off the left. ' +
+      'If the two lists of counts are ever equal, the window is a permutation of s1. ' +
+      'ord() gives the number of a letter, so ord(c) - ord("a") is its place from 0 to 25.',
+    code: `def check_inclusion(s1: str, s2: str) -> bool:
+    if len(s1) > len(s2):
+        return False
+    need = [0] * 26
+    have = [0] * 26
+    for i in range(len(s1)):
+        need[ord(s1[i]) - ord("a")] += 1
+        have[ord(s2[i]) - ord("a")] += 1
+    if need == have:
+        return True
+    for r in range(len(s1), len(s2)):
+        have[ord(s2[r]) - ord("a")] += 1
+        have[ord(s2[r - len(s1)]) - ord("a")] -= 1
+        if need == have:
+            return True
+    return False`,
+    lines: [1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 14, 15, 16, 17, 18, 21],
+    watch: ['s2[r]', 's2[r - len(s1)]', 'need == have'],
+    iterationColumns: ['r', 's2[r]', 's2[r - len(s1)]'],
+  },
   watch: ['s2[r]', 's2[r - s1.length]', 'need.join() === have.join()'],
   iterationColumns: ['r', 's2[r]', 's2[r - s1.length]'],
   cases: CASES,

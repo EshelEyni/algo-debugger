@@ -46,6 +46,22 @@ const table: SolutionSource = {
   complexity: { time: 'O(n · amount)', space: 'O(n · amount)' },
   functionName: 'change',
   code: TABLE_CODE,
+  python: {
+    functionName: 'change',
+    code: `def change(amount: int, coins: list[int]) -> int:
+    n = len(coins)
+    dp = [[0] * (amount + 1) for _ in range(n + 1)]
+    dp[0][0] = 1
+    for i in range(1, n + 1):
+        for a in range(amount + 1):
+            dp[i][a] = dp[i - 1][a]
+            if a >= coins[i - 1]:
+                dp[i][a] += dp[i][a - coins[i - 1]]
+    return dp[n][amount]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 13],
+    watch: ['i', 'a', 'coins[i - 1]', 'dp[i][a]'],
+    iterationColumns: ['i', 'dp[i]'],
+  },
   watch: ['i', 'a', 'coins[i - 1]', 'dp[i][a]'],
   iterationColumns: ['i', 'dp[i]'],
   cases: CASES,
@@ -98,6 +114,19 @@ const oneRow: SolutionSource = {
   complexity: { time: 'O(n · amount)', space: 'O(amount)' },
   functionName: 'change',
   code: ROW_CODE,
+  python: {
+    functionName: 'change',
+    code: `def change(amount: int, coins: list[int]) -> int:
+    dp = [0] * (amount + 1)
+    dp[0] = 1
+    for coin in coins:
+        for a in range(coin, amount + 1):
+            dp[a] += dp[a - coin]
+    return dp[amount]`,
+    lines: [1, 2, 3, 4, 5, 6, 9],
+    watch: ['coin', 'a', 'dp[a - coin] if a >= coin else None', 'dp'],
+    iterationColumns: ['coin', 'dp'],
+  },
   watch: ['coin', 'a', 'dp[a - coin]', 'dp'],
   iterationColumns: ['coin', 'dp'],
   cases: CASES,

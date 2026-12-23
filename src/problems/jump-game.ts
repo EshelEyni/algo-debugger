@@ -44,6 +44,22 @@ const marks: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(n)' },
   functionName: 'canJump',
   code: MARKS_CODE,
+  python: {
+    functionName: 'can_jump',
+    code: `def can_jump(nums: list[int]) -> bool:
+    n = len(nums)
+    reach = [False] * n
+    reach[0] = True
+    for i in range(n):
+        if not reach[i]:
+            continue
+        for j in range(i + 1, min(i + nums[i] + 1, n)):
+            reach[j] = True
+    return reach[n - 1]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 13],
+    watch: ['i', 'nums[i]', 'j', 'reach'],
+    iterationColumns: ['i', 'reach'],
+  },
   watch: ['i', 'nums[i]', 'j', 'reach'],
   iterationColumns: ['i', 'reach'],
   cases: CASES,
@@ -88,6 +104,18 @@ const greedyGoal: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'canJump',
   code: GOAL_CODE,
+  python: {
+    functionName: 'can_jump',
+    code: `def can_jump(nums: list[int]) -> bool:
+    goal = len(nums) - 1
+    for i in range(len(nums) - 2, -1, -1):
+        if i + nums[i] >= goal:
+            goal = i
+    return goal == 0`,
+    lines: [1, 2, 3, 4, 5, 8],
+    watch: ['i', 'i + nums[i]', 'goal'],
+    iterationColumns: ['i', 'goal'],
+  },
   watch: ['i', 'i + nums[i]', 'goal'],
   iterationColumns: ['i', 'goal'],
   cases: CASES,

@@ -46,6 +46,23 @@ const bruteForce: SolutionSource = {
   complexity: { time: 'O(n · q)', space: 'O(1) besides the output' },
   functionName: 'minInterval',
   code: BRUTE_CODE,
+  python: {
+    functionName: 'min_interval',
+    code: `def min_interval(intervals: list[list[int]], queries: list[int]) -> list[int]:
+    res = []
+    for q in queries:
+        best = -1
+        for start, end in intervals:
+            if start <= q <= end:
+                size = end - start + 1
+                if best == -1 or size < best:
+                    best = size
+        res.append(best)
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 15],
+    watch: ['q', 'start', 'end', 'best'],
+    iterationColumns: ['q', 'best', 'res'],
+  },
   watch: ['q', 'start', 'end', 'best'],
   iterationColumns: ['q', 'best', 'res'],
   cases: CASES,
@@ -106,6 +123,38 @@ const sortAndHeap: SolutionSource = {
   complexity: { time: 'O((n + q) log n)', space: 'O(n + q)' },
   functionName: 'minInterval',
   code: HEAP_SOLUTION_CODE,
+  python: {
+    functionName: 'min_interval',
+    approach:
+      'Sort the intervals by start, and answer the queries from smallest to largest (remembering their places). For a query q, push every interval ' +
+      'that starts by q onto a min-heap of (size, end). Then pop the smallest while it ends before q: it can never contain a later query either. ' +
+      'The top of the heap, if any, is the smallest interval that contains q. ' +
+      'heapq compares tuples item by item, so with the size first, the smallest interval is on top.',
+    code: `import heapq
+
+
+def min_interval(intervals: list[list[int]], queries: list[int]) -> list[int]:
+    by_start = sorted(intervals)
+    order = sorted(range(len(queries)), key=lambda k: queries[k])
+    res = [-1] * len(queries)
+    heap = []
+    i = 0
+    for k in order:
+        q = queries[k]
+        while i < len(by_start) and by_start[i][0] <= q:
+            start, end = by_start[i]
+            heapq.heappush(heap, (end - start + 1, end))
+            i += 1
+        while heap and heap[0][1] < q:
+            heapq.heappop(heap)
+        if heap:
+            res[k] = heap[0][0]
+    return res`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 15, 16, 18, 19, 22],
+    vars: { by_start: 'sorted' },
+    watch: ['q', 'i', 'heap[0] if heap else None', 'res'],
+    iterationColumns: ['q', 'res'],
+  },
   watch: ['q', 'i', 'heap[0]', 'res'],
   iterationColumns: ['q', 'res'],
   cases: CASES,

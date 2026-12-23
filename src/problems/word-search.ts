@@ -88,6 +88,42 @@ const copyPath: SolutionSource = {
     }
     return false;
 }`,
+  python: {
+    functionName: 'exist',
+    approach:
+      'From each start cell, run a depth-first search with a stack of (i, j, k, path): cell (i, j) should hold word[k], and path lists ' +
+      'the cells used before it, as (row, column) tuples. A cell outside the board, with the wrong letter, or already on the path ends that branch. ' +
+      'Matching the last letter means the word is there. Each new item copies the path, which costs O(L).',
+    code: `def exist(board: list[list[str]], word: str) -> bool:
+    rows, cols = len(board), len(board[0])
+    for r in range(rows):
+        for c in range(cols):
+            stack = [(r, c, 0, [])]
+            while stack:
+                i, j, k, path = stack.pop()
+                if (
+                    not (0 <= i < rows and 0 <= j < cols)
+                    or board[i][j] != word[k]
+                    or (i, j) in path
+                ):
+                    continue
+                if k == len(word) - 1:
+                    return True
+                next_path = path + [(i, j)]
+                stack += [
+                    (i + 1, j, k + 1, next_path),
+                    (i - 1, j, k + 1, next_path),
+                    (i, j + 1, k + 1, next_path),
+                    (i, j - 1, k + 1, next_path),
+                ]
+    return False`,
+    lines: [1, 2, 4, 5, 6, 7, 8, 9, 0, 0, 0, 0, 10, 12, 13, 15, 16, 0, 0, 0, 0, 0, 20],
+    vars: { next_path: 'next' },
+    // The drawing reads a cell as one number: i * cols + j.
+    convert: (v) => (v.path === undefined ? v : { ...v, path: (v.path as [number, number][]).map(([i, j]) => i * (v.cols as number) + j) }),
+    watch: ['i', 'j', 'k', 'path'],
+    iterationColumns: ['r', 'c'],
+  },
   watch: ['i', 'j', 'k', 'path'],
   iterationColumns: ['r', 'c'],
   cases: cases(),
@@ -133,6 +169,38 @@ const markInPlace: SolutionSource = {
     }
     return false;
 }`,
+  python: {
+    functionName: 'exist',
+    code: `def exist(board: list[list[str]], word: str) -> bool:
+    rows, cols = len(board), len(board[0])
+    for r in range(rows):
+        for c in range(cols):
+            stack = [(r, c, 0, False)]
+            while stack:
+                i, j, k, leaving = stack.pop()
+                if leaving:
+                    board[i][j] = word[k]
+                    continue
+                if (
+                    not (0 <= i < rows and 0 <= j < cols)
+                    or board[i][j] != word[k]
+                ):
+                    continue
+                if k == len(word) - 1:
+                    return True
+                board[i][j] = "#"
+                stack.append((i, j, k, True))
+                stack += [
+                    (i + 1, j, k + 1, False),
+                    (i - 1, j, k + 1, False),
+                    (i, j + 1, k + 1, False),
+                    (i, j - 1, k + 1, False),
+                ]
+    return False`,
+    lines: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 13, 0, 0, 0, 14, 16, 17, 19, 20, 21, 0, 0, 0, 0, 0, 25],
+    watch: ['i', 'j', 'k', 'leaving'],
+    iterationColumns: ['r', 'c'],
+  },
   watch: ['i', 'j', 'k', 'leaving'],
   iterationColumns: ['r', 'c'],
   cases: cases(),

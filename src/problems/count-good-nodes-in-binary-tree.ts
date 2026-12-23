@@ -87,6 +87,29 @@ const dfs: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(h), h = the height' },
   functionName: 'goodNodes',
   code: code('stack', 'pop'),
+  python: {
+    functionName: 'good_nodes',
+    code: `def good_nodes(root: TreeNode) -> int:
+    good = 0
+    stack = [(root, float("-inf"))]
+    while stack:
+        node, max_above = stack.pop()
+        if node.val >= max_above:
+            good += 1
+        biggest = max(max_above, node.val)
+        if node.left:
+            stack.append((node.left, biggest))
+        if node.right:
+            stack.append((node.right, biggest))
+    return good`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 13, 14, 17],
+    vars: { max_above: 'maxAbove', biggest: 'max' },
+    watch: ['node', 'max_above', 'good'],
+    iterationColumns: ['node.val', 'max_above', 'good'],
+    approach:
+      'Keep (node, max_above) pairs on a stack, where max_above is the biggest value on the path from the root down to the node\'s parent. ' +
+      'The root starts with −∞, written float("-inf"). A node is good when node.val ≥ max_above. Its children get max(max_above, node.val).',
+  },
   watch: ['node', 'maxAbove', 'good'],
   iterationColumns: ['node.val', 'maxAbove', 'good'],
   cases: CASES,
@@ -104,6 +127,29 @@ const bfs: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(w), w = the widest level' },
   functionName: 'goodNodes',
   code: code('queue', 'shift'),
+  python: {
+    functionName: 'good_nodes',
+    code: `from collections import deque
+
+
+def good_nodes(root: TreeNode) -> int:
+    good = 0
+    queue = deque([(root, float("-inf"))])
+    while queue:
+        node, max_above = queue.popleft()
+        if node.val >= max_above:
+            good += 1
+        biggest = max(max_above, node.val)
+        if node.left:
+            queue.append((node.left, biggest))
+        if node.right:
+            queue.append((node.right, biggest))
+    return good`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 13, 14, 17],
+    vars: { max_above: 'maxAbove', biggest: 'max' },
+    watch: ['node', 'max_above', 'good'],
+    iterationColumns: ['node.val', 'max_above', 'good'],
+  },
   watch: ['node', 'maxAbove', 'good'],
   iterationColumns: ['node.val', 'maxAbove', 'good'],
   cases: CASES,

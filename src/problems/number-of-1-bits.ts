@@ -39,6 +39,18 @@ const everyBit: SolutionSource = {
   complexity: { time: 'O(32)', space: 'O(1)' },
   functionName: 'hammingWeight',
   code: EVERY_CODE,
+  python: {
+    functionName: 'hamming_weight',
+    code: `def hamming_weight(n: int) -> int:
+    count = 0
+    for i in range(32):
+        if (n >> i) & 1:
+            count += 1
+    return count`,
+    lines: [1, 2, 3, 4, 5, 8],
+    watch: ['i', 'count'],
+    iterationColumns: ['i', 'count'],
+  },
   watch: ['i', 'count'],
   iterationColumns: ['i', 'count'],
   cases: CASES,
@@ -69,6 +81,22 @@ const dropLowest: SolutionSource = {
   complexity: { time: 'O(number of 1 bits)', space: 'O(1)' },
   functionName: 'hammingWeight',
   code: DROP_CODE,
+  python: {
+    functionName: 'hamming_weight',
+    approach:
+      'n - 1 flips the lowest 1 bit of n to 0 and every 0 below it to 1. So n & (n - 1) is n with its lowest 1 bit cleared. ' +
+      'Repeat until n is 0, counting the rounds: one round per 1 bit. ' +
+      'Python also has a built-in way: n.bit_count(), or bin(n).count("1").',
+    code: `def hamming_weight(n: int) -> int:
+    count = 0
+    while n:
+        n &= n - 1
+        count += 1
+    return count`,
+    lines: [1, 2, 3, 4, 5, 7],
+    watch: ['n', 'count'],
+    iterationColumns: ['n', 'count'],
+  },
   watch: ['n', 'count'],
   iterationColumns: ['n', 'count'],
   cases: CASES,

@@ -65,6 +65,26 @@ const bruteForce: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(1)' },
   functionName: 'canCompleteCircuit',
   code: BRUTE_CODE,
+  python: {
+    functionName: 'can_complete_circuit',
+    code: `def can_complete_circuit(gas: list[int], cost: list[int]) -> int:
+    n = len(gas)
+    for start in range(n):
+        tank = 0
+        k = 0
+        while k < n:
+            at = (start + k) % n
+            tank += gas[at] - cost[at]
+            if tank < 0:
+                break
+            k += 1
+        if k == n:
+            return start
+    return -1`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 18],
+    watch: ['start', 'k', 'at', 'tank'],
+    iterationColumns: ['start', 'k'],
+  },
   watch: ['start', 'k', 'at', 'tank'],
   iterationColumns: ['start', 'k'],
   cases: CASES,
@@ -107,6 +127,23 @@ const greedy: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'canCompleteCircuit',
   code: GREEDY_CODE,
+  python: {
+    functionName: 'can_complete_circuit',
+    code: `def can_complete_circuit(gas: list[int], cost: list[int]) -> int:
+    total = 0
+    tank = 0
+    start = 0
+    for i in range(len(gas)):
+        total += gas[i] - cost[i]
+        tank += gas[i] - cost[i]
+        if tank < 0:
+            tank = 0
+            start = i + 1
+    return start if total >= 0 else -1`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13],
+    watch: ['i', 'tank', 'total', 'start'],
+    iterationColumns: ['i', 'tank', 'start'],
+  },
   watch: ['i', 'tank', 'total', 'start'],
   iterationColumns: ['i', 'tank', 'start'],
   cases: CASES,

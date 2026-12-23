@@ -69,6 +69,24 @@ const everySpeed: SolutionSource = {
         k++;
     }
 }`,
+  python: {
+    functionName: 'min_eating_speed',
+    code: `import math
+
+
+def min_eating_speed(piles: list[int], h: int) -> int:
+    k = 1
+    while True:
+        hours = 0
+        for p in piles:
+            hours += math.ceil(p / k)
+        if hours <= h:
+            return k
+        k += 1`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 8, 9, 11],
+    watch: ['k', 'hours', 'h'],
+    iterationColumns: ['k', 'hours'],
+  },
   watch: ['k', 'hours', 'h'],
   iterationColumns: ['k', 'hours'],
   cases: CASES,
@@ -112,6 +130,30 @@ const binary: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'min_eating_speed',
+    code: `import math
+
+
+def min_eating_speed(piles: list[int], h: int) -> int:
+    l = 1
+    r = max(piles)
+    res = r
+    while l <= r:
+        k = (l + r) // 2
+        hours = 0
+        for p in piles:
+            hours += math.ceil(p / k)
+        if hours <= h:
+            res = k
+            r = k - 1
+        else:
+            l = k + 1
+    return res`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 18],
+    watch: ['k', 'hours', 'h', 'res'],
+    iterationColumns: ['l', 'r', 'k', 'hours'],
+  },
   watch: ['k', 'hours', 'h', 'res'],
   iterationColumns: ['l', 'r', 'k', 'hours'],
   cases: CASES,

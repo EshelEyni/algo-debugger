@@ -51,6 +51,28 @@ const roomList: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(n)' },
   functionName: 'minMeetingRooms',
   code: ROOMS_CODE,
+  python: {
+    functionName: 'min_meeting_rooms',
+    approach:
+      'Sort the meetings by start. rooms[r] is the time room r becomes free. For each meeting, look for a room that is free by its start. ' +
+      'If there is one, the meeting takes it. If not, open a new room. The answer is the number of rooms opened. ' +
+      'The else belongs to the for loop. It runs only when the loop ends without a break, so when no room was free.',
+    code: `def min_meeting_rooms(intervals: list[list[int]]) -> int:
+    meetings = sorted(intervals)
+    rooms = []
+    for start, end in meetings:
+        for r, free_at in enumerate(rooms):
+            if free_at <= start:
+                rooms[r] = end
+                break
+        else:
+            rooms.append(end)
+    return len(rooms)`,
+    lines: [1, 2, 3, 4, 6, 7, 8, 9, 14, 13, 18],
+    vars: { meetings: 'sorted' },
+    watch: ['start', 'end', 'r', 'rooms'],
+    iterationColumns: ['start', 'end', 'rooms'],
+  },
   watch: ['start', 'end', 'r', 'rooms'],
   iterationColumns: ['start', 'end', 'rooms'],
   cases: CASES,
@@ -107,6 +129,25 @@ const startsAndEnds: SolutionSource = {
   complexity: { time: 'O(n log n)', space: 'O(n)' },
   functionName: 'minMeetingRooms',
   code: SWEEP_CODE,
+  python: {
+    functionName: 'min_meeting_rooms',
+    code: `def min_meeting_rooms(intervals: list[list[int]]) -> int:
+    starts = sorted(start for start, _ in intervals)
+    ends = sorted(end for _, end in intervals)
+    rooms = 0
+    most = 0
+    e = 0
+    for s in range(len(starts)):
+        while ends[e] <= starts[s]:
+            rooms -= 1
+            e += 1
+        rooms += 1
+        most = max(most, rooms)
+    return most`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 15],
+    watch: ['starts[s]', 'ends[e]', 'rooms', 'most'],
+    iterationColumns: ['s', 'rooms', 'most'],
+  },
   watch: ['starts[s]', 'ends[e]', 'rooms', 'most'],
   iterationColumns: ['s', 'rooms', 'most'],
   cases: CASES,

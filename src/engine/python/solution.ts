@@ -10,7 +10,7 @@ import type { PythonRuntime } from './runtime';
  */
 export function resolvePython(src: SolutionSource, py: PythonSource, js?: Pick<Instrumented, 'endLine' | 'scopes'>): SolutionSource {
   const { python: _python, note: _note, ...shared } = src;
-  return {
+  const resolved: SolutionSource = {
     ...shared,
     approach: py.approach ?? src.approach,
     complexity: py.complexity ?? src.complexity,
@@ -20,16 +20,59 @@ export function resolvePython(src: SolutionSource, py: PythonSource, js?: Pick<I
     iterationColumns: py.iterationColumns,
     output: py.output ?? src.output,
     note: py.note,
-    visualize: py.visualize ?? ((ctx) => inPython(src.visualize(asJavaScript(ctx, py, js)), ctx)),
+    visualize: py.visualize ?? ((ctx) => inPython(src.visualize(asJavaScript(ctx, py, js)), ctx, py)),
   };
+  versions.set(resolved, py);
+  return resolved;
 }
 
-/** A "Returned true" message says "Returned True" for a Python run. */
-function inPython(visual: Visual, ctx: StepContext): Visual {
+/** What each resolved Python solution was made from. scripts/compare-python.ts reads it. */
+export const versions = new WeakMap<SolutionSource, PythonSource>();
+
+/** Words the JavaScript drawing the Python way: "Returned true" says "Returned True", and minStack says min_stack. */
+function inPython(visual: Visual, ctx: StepContext, py: PythonSource): Visual {
+  const out = withPythonNames(visual, py.vars);
   const message = visual.message;
-  const js = [`Returned ${ctx.returned}`, `Returned ${JSON.stringify(ctx.returned)}`];
-  if (!ctx.done || !message || !js.includes(message.text)) return visual;
-  return { ...visual, message: { ...message, text: `Returned ${formatPython(ctx.returned)}` } };
+  if (!ctx.done || !message || !isReturned(message.text, ctx.returned)) return out;
+  return { ...out, message: { ...message, text: `Returned ${formatPython(ctx.returned)}` } };
+}
+
+function isReturned(text: string, returned: Value | undefined): boolean {
+  if (text === `Returned ${returned}`) return true;
+  try {
+    return text === `Returned ${JSON.stringify(returned)}`;
+  } catch {
+    return false; // JSON can't write a cycle, e.g. a cloned graph
+  }
+}
+
+const CONSTANTS: Record<string, string> = { true: 'True', false: 'False', null: 'None', undefined: 'None' };
+
+/**
+ * Shows the Python variable names in a drawing made by the JavaScript visualize().
+ * Pointers and labels that start with a name are renamed. Inside other text, only names like minStack are,
+ * because a name like next may also be a normal word. The small labels under cells say True instead of true.
+ */
+export function withPythonNames(visual: Visual, vars: PythonSource['vars'] = {}): Visual {
+  const names = new Map<string, string>();
+  for (const [python, js] of Object.entries(vars)) if (!names.has(js)) names.set(js, python);
+  const inText = (text: string) => text.replace(/\b[a-z]+[A-Z]\w*\b/g, (word) => names.get(word) ?? word);
+  const inLabel = (label: string) => inText(label.replace(/^[A-Za-z_]\w*(?=$| \(|\[)/, (word) => names.get(word) ?? word));
+  const rename = <T extends { label: string; pointers?: { name: string }[] }>(part: T): T => ({
+    ...part,
+    label: inLabel(part.label),
+    ...(part.pointers && { pointers: part.pointers.map((p) => ({ ...p, name: inLabel(p.name) })) }),
+  });
+  return {
+    ...visual,
+    arrays: visual.arrays.map((a) => ({
+      ...rename(a),
+      ...(a.indexLabels && { indexLabels: a.indexLabels.map((text) => text.replace(/\b(true|false|null|undefined)\b/g, (w) => CONSTANTS[w])) }),
+    })),
+    ...(visual.graphs && { graphs: visual.graphs.map(rename) }),
+    ...(visual.grids && { grids: visual.grids.map(rename) }),
+    ...(visual.message && { message: { ...visual.message, text: inText(visual.message.text) } }),
+  };
 }
 
 /**
@@ -40,16 +83,21 @@ function inPython(visual: Visual, ctx: StepContext): Visual {
  * This is only for the drawing. Scope and Watch still show what Python really has.
  */
 function asJavaScript(ctx: StepContext, py: PythonSource, js?: Pick<Instrumented, 'endLine' | 'scopes'>): StepContext {
+  const codeLines = py.code.split('\n').length;
+  if (py.lines && py.lines.length !== codeLines) {
+    throw new Error(`python.lines has ${py.lines.length} entries, but the Python code has ${codeLines} lines.`);
+  }
   const line = (n: number) => {
     const mapped = py.lines?.[n - 1];
-    if (mapped === undefined) throw new Error(`python.lines has no JavaScript line for Python line ${n}.`);
+    if (!mapped) throw new Error(`python.lines has no JavaScript line for Python line ${n}.`);
     return mapped;
   };
   const rename = (vars: Record<string, Value>) =>
     Object.fromEntries(Object.entries(vars).map(([k, v]) => [py.vars?.[k] ?? k, v]));
   const jsLine = ctx.done ? (js?.endLine ?? 1) : line(ctx.line);
-  let vars = rename(ctx.vars);
-  const scope = ctx.done || ctx.kind === 'call' ? undefined : js?.scopes.get(jsLine);
+  const convert = (vars: Record<string, Value>) => (py.convert ? py.convert(rename(vars)) : rename(vars));
+  let vars = convert(ctx.vars);
+  const scope = ctx.kind === 'call' ? undefined : js?.scopes.get(jsLine);
   if (scope) {
     const names = ctx.kind === 'loop' && !ctx.cond ? (scope.after ?? scope.names) : scope.names;
     vars = Object.fromEntries(Object.entries(vars).filter(([k]) => names.includes(k)));
@@ -58,7 +106,7 @@ function asJavaScript(ctx: StepContext, py: PythonSource, js?: Pick<Instrumented
     ...ctx,
     line: jsLine,
     vars,
-    next: ctx.next && rename(ctx.next),
+    next: ctx.next && convert(ctx.next),
     input: rename(ctx.input),
     loop: ctx.loop && { ...ctx.loop, line: line(ctx.loop.line) },
   };

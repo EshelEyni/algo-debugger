@@ -41,6 +41,20 @@ const bruteForce: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(1)' },
   functionName: 'maxProduct',
   code: BRUTE_CODE,
+  python: {
+    functionName: 'max_product',
+    code: `def max_product(nums: list[int]) -> int:
+    best = nums[0]
+    for i in range(len(nums)):
+        product = 1
+        for j in range(i, len(nums)):
+            product *= nums[j]
+            best = max(best, product)
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 10],
+    watch: ['i', 'j', 'product', 'best'],
+    iterationColumns: ['i', 'best'],
+  },
   watch: ['i', 'j', 'product', 'best'],
   iterationColumns: ['i', 'best'],
   cases: CASES,
@@ -88,6 +102,23 @@ const track: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'maxProduct',
   code: TRACK_CODE,
+  python: {
+    functionName: 'max_product',
+    code: `def max_product(nums: list[int]) -> int:
+    best = nums[0]
+    hi = 1
+    lo = 1
+    for x in nums:
+        a = hi * x
+        b = lo * x
+        hi = max(x, a, b)
+        lo = min(x, a, b)
+        best = max(best, hi)
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12],
+    watch: ['x', 'hi', 'lo', 'best'],
+    iterationColumns: ['x', 'hi', 'lo', 'best'],
+  },
   watch: ['x', 'hi', 'lo', 'best'],
   iterationColumns: ['x', 'hi', 'lo', 'best'],
   cases: CASES,

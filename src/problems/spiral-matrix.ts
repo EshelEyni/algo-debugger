@@ -52,6 +52,28 @@ const walk: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(m · n) for seen' },
   functionName: 'spiralOrder',
   code: WALK_CODE,
+  python: {
+    functionName: 'spiral_order',
+    code: `def spiral_order(matrix: list[list[int]]) -> list[int]:
+    rows, cols = len(matrix), len(matrix[0])
+    seen = [[False] * cols for _ in range(rows)]
+    dirs = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+    res = []
+    r = c = d = 0
+    for _ in range(rows * cols):
+        res.append(matrix[r][c])
+        seen[r][c] = True
+        nr = r + dirs[d][0]
+        nc = c + dirs[d][1]
+        if not (0 <= nr < rows and 0 <= nc < cols) or seen[nr][nc]:
+            d = (d + 1) % 4
+        r += dirs[d][0]
+        c += dirs[d][1]
+    return res`,
+    lines: [1, 2, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 18, 19, 21],
+    watch: ['r', 'c', 'd', 'res'],
+    iterationColumns: ['len(res)', 'r', 'c', 'd'],
+  },
   watch: ['r', 'c', 'd', 'res'],
   iterationColumns: ['k', 'r', 'c', 'd'],
   cases: CASES,
@@ -115,6 +137,32 @@ const bounds: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(1) besides the output' },
   functionName: 'spiralOrder',
   code: BOUNDS_CODE,
+  python: {
+    functionName: 'spiral_order',
+    code: `def spiral_order(matrix: list[list[int]]) -> list[int]:
+    res = []
+    top, bottom = 0, len(matrix) - 1
+    left, right = 0, len(matrix[0]) - 1
+    while top <= bottom and left <= right:
+        for c in range(left, right + 1):
+            res.append(matrix[top][c])
+        top += 1
+        for r in range(top, bottom + 1):
+            res.append(matrix[r][right])
+        right -= 1
+        if top <= bottom:
+            for c in reversed(range(left, right + 1)):
+                res.append(matrix[bottom][c])
+            bottom -= 1
+        if left <= right:
+            for r in reversed(range(top, bottom + 1)):
+                res.append(matrix[r][left])
+            left += 1
+    return res`,
+    lines: [1, 2, 3, 5, 7, 8, 9, 11, 12, 13, 15, 16, 17, 18, 20, 22, 23, 24, 26, 29],
+    watch: ['top', 'bottom', 'left', 'right'],
+    iterationColumns: ['top', 'bottom', 'left', 'right'],
+  },
   watch: ['top', 'bottom', 'left', 'right'],
   iterationColumns: ['top', 'bottom', 'left', 'right'],
   cases: CASES,

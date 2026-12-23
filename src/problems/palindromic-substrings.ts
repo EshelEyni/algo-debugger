@@ -45,6 +45,22 @@ const table: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(n²)' },
   functionName: 'countSubstrings',
   code: TABLE_CODE,
+  python: {
+    functionName: 'count_substrings',
+    code: `def count_substrings(s: str) -> int:
+    n = len(s)
+    dp = [[False] * n for _ in range(n)]
+    count = 0
+    for i in range(n - 1, -1, -1):
+        for j in range(i, n):
+            if s[i] == s[j] and (j - i < 3 or dp[i + 1][j - 1]):
+                dp[i][j] = True
+                count += 1
+    return count`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 13],
+    watch: ['i', 'j', 's[i:j + 1]', 'count'],
+    iterationColumns: ['i', 'count'],
+  },
   watch: ['i', 'j', 's.slice(i, j + 1)', 'count'],
   iterationColumns: ['i', 'count'],
   cases: CASES,
@@ -83,6 +99,26 @@ const expand: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(1)' },
   functionName: 'countSubstrings',
   code: EXPAND_CODE,
+  python: {
+    functionName: 'count_substrings',
+    approach:
+      'There are 2n - 1 centers: each letter and each gap. From a center, step l left and r right while s[l] == s[r]. ' +
+      'Each successful step is a new palindrome s[l..r], so add 1 to the count each time. ' +
+      'Check l >= 0 yourself: in Python, s[-1] is the last letter and not an error.',
+    code: `def count_substrings(s: str) -> int:
+    count = 0
+    for c in range(2 * len(s) - 1):
+        l = c // 2
+        r = l + c % 2
+        while l >= 0 and r < len(s) and s[l] == s[r]:
+            count += 1
+            l -= 1
+            r += 1
+    return count`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 12],
+    watch: ['c', 'l', 'r', 'count'],
+    iterationColumns: ['c', 'count'],
+  },
   watch: ['c', 'l', 'r', 'count'],
   iterationColumns: ['c', 'count'],
   cases: CASES,

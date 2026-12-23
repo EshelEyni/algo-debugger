@@ -51,6 +51,27 @@ const bruteForce: SolutionSource = {
   complexity: { time: 'O(n!)', space: 'O(n²) on the stack' },
   functionName: 'maxCoins',
   code: BRUTE_CODE,
+  python: {
+    functionName: 'max_coins',
+    code: `def max_coins(nums: list[int]) -> int:
+    best = 0
+    stack = [(nums, 0)]
+    while stack:
+        left, coins = stack.pop()
+        if not left:
+            best = max(best, coins)
+            continue
+        for i in range(len(left)):
+            before = left[i - 1] if i > 0 else 1
+            after = left[i + 1] if i + 1 < len(left) else 1
+            gain = before * left[i] * after
+            rest = left[:i] + left[i + 1:]
+            stack.append((rest, coins + gain))
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 11, 11, 12, 13, 16],
+    watch: ['left', 'coins', 'i', 'gain', 'best'],
+    iterationColumns: ['left', 'coins', 'best'],
+  },
   watch: ['left', 'coins', 'i', 'gain', 'best'],
   iterationColumns: ['left', 'coins', 'best'],
   cases: CASES,
@@ -102,6 +123,27 @@ const intervalDp: SolutionSource = {
   complexity: { time: 'O(n³)', space: 'O(n²)' },
   functionName: 'maxCoins',
   code: DP_CODE,
+  python: {
+    functionName: 'max_coins',
+    approach:
+      'Add a 1 at both ends: a = [1, *nums, 1]. dp[l][r] is the most coins from bursting every balloon strictly between l and r, ' +
+      'with l and r still standing. Choose the balloon k that bursts last in there: at that moment its neighbors are l and r, so it pays ' +
+      'a[l] · a[k] · a[r], plus dp[l][k] and dp[k][r] for the two sides. Fill short gaps first. The answer is dp[0][n - 1].',
+    code: `def max_coins(nums: list[int]) -> int:
+    a = [1, *nums, 1]
+    n = len(a)
+    dp = [[0] * n for _ in range(n)]
+    for gap in range(2, n):
+        for l in range(n - gap):
+            r = l + gap
+            for k in range(l + 1, r):
+                dp[l][r] = max(dp[l][r], dp[l][k] + a[l] * a[k] * a[r] + dp[k][r])
+    return dp[0][n - 1]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 13],
+    vars: { gap: 'len' },
+    watch: ['l', 'r', 'k', 'dp[l][r]'],
+    iterationColumns: ['gap', 'dp'],
+  },
   watch: ['l', 'r', 'k', 'dp[l][r]'],
   iterationColumns: ['len', 'dp'],
   cases: CASES,

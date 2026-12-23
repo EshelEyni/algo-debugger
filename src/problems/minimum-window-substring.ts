@@ -38,7 +38,7 @@ function sArray(s: string, need: Map<Value, Value> | undefined, from: number | u
 function countArrays(ctx: { vars: Record<string, Value> }) {
   const need = ctx.vars.need as Map<Value, Value> | undefined;
   const have = ctx.vars.have as Map<Value, Value> | undefined;
-  const n = need ? mapArray('need', need, 'need (Map: char → count)') : undefined;
+  const n = need ? mapArray('need', need, 'need (char → count)') : undefined;
   let h;
   if (need && have) {
     const keys = [...need.keys()];
@@ -88,6 +88,36 @@ const bruteForce: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'min_window',
+    approach:
+      'Counter(t) counts the characters of t. For every start i, grow a window to the right, counting its characters in have. ' +
+      'When a character reaches the count t needs, formed goes up by one. Once formed equals the number of distinct characters of t, ' +
+      'the window covers t: keep it if it is the shortest so far, and move to the next start. ' +
+      'A Counter gives 0 for a missing key, so there is no need to check for the key first.',
+    code: `from collections import Counter
+
+
+def min_window(s: str, t: str) -> str:
+    need = Counter(t)
+    res = ""
+    for i in range(len(s)):
+        have = Counter()
+        formed = 0
+        for j in range(i, len(s)):
+            c = s[j]
+            have[c] += 1
+            if have[c] == need[c]:
+                formed += 1
+            if formed == len(need):
+                if not res or j - i + 1 < len(res):
+                    res = s[i:j + 1]
+                break
+    return res`,
+    lines: [0, 0, 0, 1, 2, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 20, 24],
+    watch: ['s[j]', 'formed', 'len(need)', 'res'],
+    iterationColumns: ['i', 'res'],
+  },
   watch: ['s[j]', 'formed', 'need.size', 'res'],
   iterationColumns: ['i', 'res'],
   cases: CASES,
@@ -144,6 +174,40 @@ const slidingWindow: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'min_window',
+    approach:
+      'Grow the window on the right, counting characters in have. When formed reaches len(need), the window covers t. ' +
+      'Then shrink it from the left as long as it still covers t, saving each window that is the shortest so far. ' +
+      'Removing a character can drop its count below what t needs; then formed goes down and the window grows again. ' +
+      'Each character enters and leaves once, so the run is O(n). ' +
+      'A Counter gives 0 for a missing key, so a character that is not in t never needs a check of its own.',
+    code: `from collections import Counter
+
+
+def min_window(s: str, t: str) -> str:
+    need = Counter(t)
+    have = Counter()
+    formed = 0
+    l = 0
+    res = ""
+    for r, c in enumerate(s):
+        have[c] += 1
+        if have[c] == need[c]:
+            formed += 1
+        while formed == len(need):
+            if not res or r - l + 1 < len(res):
+                res = s[l:r + 1]
+            out = s[l]
+            have[out] -= 1
+            if have[out] < need[out]:
+                formed -= 1
+            l += 1
+    return res`,
+    lines: [0, 0, 0, 1, 2, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 25, 28],
+    watch: ['c', 'formed', 'len(need)', 'res'],
+    iterationColumns: ['r', 'c', 'formed', 'res'],
+  },
   watch: ['s[r]', 'formed', 'need.size', 'res'],
   iterationColumns: ['r', 's[r]', 'formed', 'res'],
   cases: CASES,

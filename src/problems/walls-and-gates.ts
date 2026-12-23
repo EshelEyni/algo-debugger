@@ -86,6 +86,43 @@ const fromEachLand: SolutionSource = {
         }
     }
 }`,
+  python: {
+    functionName: 'islands_and_treasure',
+    code: `INF = 2**31 - 1
+
+
+def islands_and_treasure(grid: list[list[int]]) -> None:
+    rows, cols = len(grid), len(grid[0])
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] != INF:
+                continue
+            seen = {(r, c)}
+            queue = [(r, c)]
+            dist = 0
+            found = False
+            while queue and not found:
+                next_queue = []
+                for cr, cc in queue:
+                    if grid[cr][cc] == 0:
+                        grid[r][c] = dist
+                        found = True
+                        break
+                    for dr, dc in dirs:
+                        nr, nc = cr + dr, cc + dc
+                        if (0 <= nr < rows and 0 <= nc < cols
+                                and grid[nr][nc] != -1
+                                and (nr, nc) not in seen):
+                            seen.add((nr, nc))
+                            next_queue.append((nr, nc))
+                queue = next_queue
+                dist += 1`,
+    lines: [0, 0, 0, 1, 2, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 24, 26, 26, 26, 27, 28, 32, 33],
+    vars: { next_queue: 'next' },
+    watch: ['dist', 'queue', 'next_queue'],
+    iterationColumns: ['r', 'grid[r]'],
+  },
   watch: ['dist', 'queue', 'next'],
   iterationColumns: ['r', 'grid[r]'],
   cases: CASES,
@@ -144,6 +181,38 @@ const fromTreasures: SolutionSource = {
         }
     }
 }`,
+  python: {
+    functionName: 'islands_and_treasure',
+    approach:
+      'Put every treasure in one queue, then run a single BFS. Cells leave the queue in order of distance, ' +
+      'so the first time the search reaches a land cell (still INF), it comes from the nearest treasure: ' +
+      'its distance is the distance of the cell it came from, plus 1. Every cell is visited once. ' +
+      'The queue is a deque, because popleft() is O(1). On a list, pop(0) is O(n).',
+    code: `from collections import deque
+
+INF = 2**31 - 1
+
+
+def islands_and_treasure(grid: list[list[int]]) -> None:
+    rows, cols = len(grid), len(grid[0])
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    queue = deque()
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == 0:
+                queue.append((r, c))
+    while queue:
+        cr, cc = queue.popleft()
+        for dr, dc in dirs:
+            nr, nc = cr + dr, cc + dc
+            if (0 <= nr < rows and 0 <= nc < cols
+                    and grid[nr][nc] == INF):
+                grid[nr][nc] = grid[cr][cc] + 1
+                queue.append((nr, nc))`,
+    lines: [0, 0, 0, 0, 0, 1, 2, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 19, 19, 20, 21],
+    watch: ['queue', 'grid[cr][cc]'],
+    iterationColumns: ['r', 'len(queue)'],
+  },
   watch: ['queue', 'grid[cr]?.[cc]'],
   iterationColumns: ['r', 'queue.length'],
   cases: CASES,

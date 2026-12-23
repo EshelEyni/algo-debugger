@@ -44,6 +44,28 @@ const addSortMerge: SolutionSource = {
   complexity: { time: 'O(n log n)', space: 'O(n)' },
   functionName: 'insert',
   code: SORT_CODE,
+  python: {
+    functionName: 'insert',
+    approach:
+      'Put the new interval in with the others and sort. Python compares lists item by item, so sorted() orders them by start. ' +
+      'Then sweep: if an interval starts before the last result, res[-1], ends, they overlap, so stretch the last result. ' +
+      'Otherwise it starts a new result.',
+    code: `def insert(intervals: list[list[int]], new_interval: list[int]) -> list[list[int]]:
+    by_start = sorted(intervals + [new_interval])
+    res = []
+    for start, end in by_start:
+        if res and start <= res[-1][1]:
+            res[-1][1] = max(res[-1][1], end)
+        else:
+            res.append([start, end])
+    return res`,
+    lines: [1, 2, 3, 4, 6, 7, 8, 9, 12],
+    vars: { new_interval: 'newInterval', by_start: 'all' },
+    // Python uses res[-1] where the JavaScript has a variable.
+    convert: (v) => (Array.isArray(v.res) && v.res.length ? { ...v, last: v.res[v.res.length - 1] } : v),
+    watch: ['start', 'end', 'res[-1] if res else None', 'res'],
+    iterationColumns: ['start', 'end', 'res'],
+  },
   watch: ['start', 'end', 'last', 'res'],
   iterationColumns: ['start', 'end', 'res'],
   cases: CASES,
@@ -97,6 +119,31 @@ const onePass: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(n)' },
   functionName: 'insert',
   code: PASS_CODE,
+  python: {
+    functionName: 'insert',
+    approach:
+      'The intervals are already sorted. First copy every interval that ends before the new one starts. Then every interval that starts ' +
+      'before the new one ends overlaps it: grow [start, end] to cover it. Add the grown interval. ' +
+      'The rest, intervals[i:], is copied in one step with extend.',
+    code: `def insert(intervals: list[list[int]], new_interval: list[int]) -> list[list[int]]:
+    res = []
+    start, end = new_interval
+    i = 0
+    while i < len(intervals) and intervals[i][1] < start:
+        res.append(intervals[i])
+        i += 1
+    while i < len(intervals) and intervals[i][0] <= end:
+        start = min(start, intervals[i][0])
+        end = max(end, intervals[i][1])
+        i += 1
+    res.append([start, end])
+    res.extend(intervals[i:])
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 19],
+    vars: { new_interval: 'newInterval' },
+    watch: ['i', 'start', 'end', 'res'],
+    iterationColumns: ['i', 'start', 'end'],
+  },
   watch: ['i', 'start', 'end', 'res'],
   iterationColumns: ['i', 'start', 'end'],
   cases: CASES,

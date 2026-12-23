@@ -38,6 +38,21 @@ const bruteForce: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'max_sliding_window',
+    code: `def max_sliding_window(nums: list[int], k: int) -> list[int]:
+    res = []
+    for i in range(len(nums) - k + 1):
+        best = nums[i]
+        for j in range(i + 1, i + k):
+            best = max(best, nums[j])
+        res.append(best)
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 10],
+    vars: { best: 'max' },
+    watch: ['nums[j]', 'best', 'res'],
+    iterationColumns: ['i', 'best'],
+  },
   watch: ['nums[j]', 'max', 'res'],
   iterationColumns: ['i', 'max'],
   cases: CASES,
@@ -89,6 +104,32 @@ const deque: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'max_sliding_window',
+    approach:
+      'dq holds indexes, and their values get smaller from front to back. So the front is always the max of the window. ' +
+      'When nums[r] comes in, pop smaller values from the back: they can never be a max again, because nums[r] is bigger and stays longer. ' +
+      'If the front index has left the window, remove it with popleft(). Once the first full window is reached, record nums[dq[0]]. ' +
+      'Use a deque: popleft() is O(1), but pop(0) on a list is O(n).',
+    code: `from collections import deque
+
+
+def max_sliding_window(nums: list[int], k: int) -> list[int]:
+    dq = deque()
+    res = []
+    for r, num in enumerate(nums):
+        while dq and nums[dq[-1]] < num:
+            dq.pop()
+        dq.append(r)
+        if dq[0] <= r - k:
+            dq.popleft()
+        if r >= k - 1:
+            res.append(nums[dq[0]])
+    return res`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 16],
+    watch: ['num', 'dq', 'nums[dq[0]] if dq else None', 'res'],
+    iterationColumns: ['r', 'num', 'dq'],
+  },
   watch: ['nums[r]', 'dq', 'nums[dq[0]]', 'res'],
   iterationColumns: ['r', 'nums[r]', 'dq'],
   cases: CASES,
@@ -114,7 +155,7 @@ const deque: SolutionSource = {
         mark(d, [[dq.length - 1, 'mismatch']]);
         message = { text: `${nums[dq[dq.length - 1]]} < ${nums[r!]}: pop it`, tone: 'warning' };
       }
-      if (ctx.line === 9 && ctx.kind === 'test' && ctx.cond) message = { text: `Index ${dq[0]} left the window: shift`, tone: 'warning' };
+      if (ctx.line === 9 && ctx.kind === 'test' && ctx.cond) message = { text: `Index ${dq[0]} left the window: drop it from the front`, tone: 'warning' };
       if (ctx.line === 13) message = { text: `Window max: ${nums[dq[0]]}`, tone: 'success' };
     }
     const res = ctx.vars.res as number[] | undefined;

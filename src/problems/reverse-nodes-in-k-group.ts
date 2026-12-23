@@ -50,6 +50,34 @@ const arrayOfNodes: SolutionSource = {
     nodes[nodes.length - 1].next = null;
     return nodes[0];
 }`,
+  python: {
+    functionName: 'reverse_k_group',
+    approach:
+      'Put the nodes in an array. For each full group of k (start, start + k, …), reverse that part of the array with two pointers. ' +
+      'Python swaps two items in one line, without a temporary variable. ' +
+      'A last group shorter than k stays as it is. Then link the nodes in array order and end the list with None.',
+    code: `def reverse_k_group(head: ListNode | None, k: int) -> ListNode | None:
+    nodes = []
+    curr = head
+    while curr:
+        nodes.append(curr)
+        curr = curr.next
+    for start in range(0, len(nodes) - k + 1, k):
+        left = start
+        right = start + k - 1
+        while left < right:
+            nodes[left], nodes[right] = nodes[right], nodes[left]
+            left += 1
+            right -= 1
+    for i in range(len(nodes) - 1):
+        nodes[i].next = nodes[i + 1]
+    nodes[-1].next = None
+    return nodes[0]`,
+    lines: [1, 2, 3, 3, 4, 3, 6, 7, 8, 9, 10, 13, 14, 17, 18, 20, 21],
+    vars: { left: 'l', right: 'r' },
+    watch: ['start', 'nodes[left].val', 'nodes[right].val'],
+    iterationColumns: ['start', 'i'],
+  },
   watch: ['start', 'nodes[l]?.val', 'nodes[r]?.val'],
   iterationColumns: ['start', 'i'],
   cases: CASES,
@@ -129,6 +157,43 @@ const inPlace: SolutionSource = {
     }
     return dummy.next;
 }` + LIST_NODE,
+  python: {
+    functionName: 'reverse_k_group',
+    approach:
+      'group_prev is the node just before the next group (a dummy at first). Walk k nodes from it to find kth. If there are fewer than k, stop. ' +
+      'Reverse the group like Reverse Linked List, but start prev at group_next (the node after the group), so the group\'s new end links to the rest. ' +
+      'Then point group_prev at kth (the group\'s new first node), and move group_prev to the group\'s old first node, which is now its last.',
+    code: `def reverse_k_group(head: ListNode | None, k: int) -> ListNode | None:
+    dummy = ListNode(0, head)
+    group_prev = dummy
+    while True:
+        kth = group_prev
+        for _ in range(k):
+            kth = kth.next if kth else None
+        if kth is None:
+            break
+        group_next = kth.next
+        prev = group_next
+        curr = group_prev.next
+        while curr is not group_next:
+            nxt = curr.next
+            curr.next = prev
+            prev = curr
+            curr = nxt
+        first = group_prev.next
+        group_prev.next = kth
+        group_prev = first
+    return dummy.next`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25],
+    vars: { group_prev: 'groupPrev', group_next: 'groupNext', nxt: 'next' },
+    watch: [
+      'group_prev.val',
+      'kth.val if kth else None',
+      'prev.val if prev else None',
+      'curr.val if curr else None',
+    ],
+    iterationColumns: ['group_prev.val', 'kth.val if kth else None'],
+  },
   watch: ['groupPrev?.val', 'kth?.val', 'prev?.val', 'curr?.val'],
   iterationColumns: ['groupPrev.val', 'kth?.val'],
   cases: CASES,

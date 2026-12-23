@@ -64,6 +64,33 @@ const backtracking: SolutionSource = {
     }
     return route;
 }`,
+  python: {
+    functionName: 'find_itinerary',
+    code: `def find_itinerary(tickets: list[list[str]]) -> list[str]:
+    ordered = sorted(tickets, key=lambda ticket: ticket[1])
+    used = [False] * len(ordered)
+    route = ["JFK"]
+    stack = [0]
+    while len(route) < len(ordered) + 1:
+        airport = route[-1]
+        i = stack[-1]
+        while i < len(ordered) and (used[i] or ordered[i][0] != airport):
+            i += 1
+        if i < len(ordered):
+            stack[-1] = i + 1
+            used[i] = True
+            route.append(ordered[i][1])
+            stack.append(0)
+        else:
+            stack.pop()
+            route.pop()
+            used[stack[-1] - 1] = False
+    return route`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 23],
+    vars: { ordered: 'sorted', airport: 'from' },
+    watch: ['airport', 'i', 'route'],
+    iterationColumns: ['airport', 'route'],
+  },
   watch: ['from', 'i', 'route'],
   iterationColumns: ['from', 'route'],
   cases: CASES,
@@ -127,6 +154,35 @@ const hierholzer: SolutionSource = {
     }
     return route.reverse();
 }`,
+  python: {
+    functionName: 'find_itinerary',
+    approach:
+      'Keep each airport\'s destinations in reverse order, so pop() takes the smallest from the end in O(1). ' +
+      'Walk with a stack: from the top airport, take its next ticket and push the destination. When the top has no tickets left, ' +
+      'it can only be the end of what is left of the trip: move it to route. Every airport is added once its tickets are all used, ' +
+      'so route comes out backwards; reverse it at the end. No step is ever undone. ' +
+      'defaultdict(list) gives an empty list for an airport that no ticket leaves from.',
+    code: `from collections import defaultdict
+
+
+def find_itinerary(tickets: list[list[str]]) -> list[str]:
+    adj = defaultdict(list)
+    for src, dst in sorted(tickets, reverse=True):
+        adj[src].append(dst)
+    route = []
+    stack = ["JFK"]
+    while stack:
+        top = stack[-1]
+        if adj[top]:
+            stack.append(adj[top].pop())
+        else:
+            route.append(stack.pop())
+    return route[::-1]`,
+    lines: [0, 0, 0, 1, 3, 4, 8, 10, 11, 12, 13, 15, 16, 17, 18, 21],
+    vars: { src: 'from', dst: 'to' },
+    watch: ['top', 'stack', 'route'],
+    iterationColumns: ['top', 'stack', 'route'],
+  },
   watch: ['top', 'stack', 'route'],
   iterationColumns: ['top', 'stack', 'route'],
   cases: CASES,

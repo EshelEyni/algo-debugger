@@ -84,6 +84,38 @@ const twoPasses: SolutionSource = {
     }
     return copies.get(node);
 }` + GRAPH_NODE,
+  python: {
+    functionName: 'clone_graph',
+    approach:
+      'Pass 1: walk the whole graph with a stack and make a copy of each node (value only). The dict copies holds old node → copy. ' +
+      'A class instance can be a dict key: two nodes are the same key only if they are the same object. ' +
+      'Pass 2: for each old node, append the copy of each neighbor to the copy\'s neighbors. The dict finds any copy in O(1).',
+    complexity: { time: 'O(V + E)', space: 'O(V + E) for the dict and the stack' },
+    code: `class Node:
+    def __init__(self, val=0, neighbors=None):
+        self.val = val
+        self.neighbors = neighbors if neighbors is not None else []
+
+
+def clone_graph(node: Node | None) -> Node | None:
+    if node is None:
+        return None
+    copies = {}
+    stack = [node]
+    while stack:
+        curr = stack.pop()
+        if curr in copies:
+            continue
+        copies[curr] = Node(curr.val)
+        stack.extend(curr.neighbors)
+    for old, copy in copies.items():
+        for nb in old.neighbors:
+            copy.neighbors.append(copies[nb])
+    return copies[node]`,
+    lines: [0, 0, 0, 0, 0, 0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 14, 17, 18, 19, 22],
+    watch: ['curr.val', 'len(copies)', 'stack'],
+    iterationColumns: ['curr.val', 'len(copies)'],
+  },
   watch: ['curr?.val', 'copies.size', 'stack'],
   iterationColumns: ['curr?.val', 'copies.size'],
   cases: CASES,
@@ -125,6 +157,39 @@ const oneBfs: SolutionSource = {
     }
     return copies.get(node);
 }` + GRAPH_NODE,
+  python: {
+    functionName: 'clone_graph',
+    approach:
+      'Copy node, and start a BFS from it. For each neighbor of the current node: if it has no copy yet, make one and add the neighbor to the queue. ' +
+      'Then link the current node\'s copy to the neighbor\'s copy. Every node and every edge is handled once. ' +
+      'The queue is a deque, because popleft() is O(1). On a list, pop(0) is O(n).',
+    complexity: { time: 'O(V + E)', space: 'O(V) for the dict and the queue' },
+    code: `from collections import deque
+
+
+class Node:
+    def __init__(self, val=0, neighbors=None):
+        self.val = val
+        self.neighbors = neighbors if neighbors is not None else []
+
+
+def clone_graph(node: Node | None) -> Node | None:
+    if node is None:
+        return None
+    copies = {node: Node(node.val)}
+    queue = deque([node])
+    while queue:
+        curr = queue.popleft()
+        for nb in curr.neighbors:
+            if nb not in copies:
+                copies[nb] = Node(nb.val)
+                queue.append(nb)
+            copies[curr].neighbors.append(copies[nb])
+    return copies[node]`,
+    lines: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 15, 18],
+    watch: ['curr.val', 'nb.val', 'len(copies)'],
+    iterationColumns: ['curr.val', 'len(copies)'],
+  },
   watch: ['curr?.val', 'nb?.val', 'copies.size'],
   iterationColumns: ['curr?.val', 'copies.size'],
   cases: CASES,

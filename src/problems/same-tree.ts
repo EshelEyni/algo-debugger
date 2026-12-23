@@ -23,7 +23,7 @@ const CASES = [
   { name: 'Example 3', args: [tree([1, 2, 3]), tree([1, 3, 2])], expected: false },
 ];
 
-const val = (n: Value) => (n === null ? 'null' : String((n as Record<string, Value>).val));
+const val = (n: Value) => (n === null ? 'empty' : String((n as Record<string, Value>).val));
 
 /** Both trees, the pair being compared, and the waiting pairs. */
 function draw(ctx: StepContext, list: string, label: string, testLine: number): Visual {
@@ -70,6 +70,26 @@ const stackPairs: SolutionSource = {
     }
     return true;
 }`,
+  python: {
+    functionName: 'is_same_tree',
+    code: `def is_same_tree(p: TreeNode | None, q: TreeNode | None) -> bool:
+    stack = [(p, q)]
+    while stack:
+        a, b = stack.pop()
+        if a is None and b is None:
+            continue
+        if a is None or b is None or a.val != b.val:
+            return False
+        stack.append((a.left, b.left))
+        stack.append((a.right, b.right))
+    return True`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 9, 11, 12, 14],
+    watch: ['a', 'b', 'len(stack)'],
+    iterationColumns: ['a and a.val', 'b and b.val'],
+    approach:
+      'Start with the pair (p, q) on a stack. Pop a pair. If both are None, this branch matches. If only one is None, ' +
+      'or the values differ, the trees are not the same. Otherwise push the pair of left children and the pair of right children.',
+  },
   watch: ['a', 'b', 'stack.length'],
   iterationColumns: ['a && a.val', 'b && b.val'],
   cases: CASES,
@@ -100,6 +120,26 @@ const queuePairs: SolutionSource = {
     }
     return true;
 }`,
+  python: {
+    functionName: 'is_same_tree',
+    code: `from collections import deque
+
+
+def is_same_tree(p: TreeNode | None, q: TreeNode | None) -> bool:
+    queue = deque([(p, q)])
+    while queue:
+        a, b = queue.popleft()
+        if a is None and b is None:
+            continue
+        if a is None or b is None or a.val != b.val:
+            return False
+        queue.append((a.left, b.left))
+        queue.append((a.right, b.right))
+    return True`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 8, 9, 11, 12, 14],
+    watch: ['a', 'b', 'len(queue)'],
+    iterationColumns: ['a and a.val', 'b and b.val'],
+  },
   watch: ['a', 'b', 'queue.length'],
   iterationColumns: ['a && a.val', 'b && b.val'],
   cases: CASES,

@@ -41,6 +41,22 @@ const bruteForce: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(1)' },
   functionName: 'canAttendMeetings',
   code: BRUTE_CODE,
+  python: {
+    functionName: 'can_attend_meetings',
+    approach:
+      'Two meetings overlap when each starts before the other ends. Check every pair. If any pair overlaps, the answer is False. ' +
+      'itertools.combinations(intervals, 2) gives the same pairs without indexes.',
+    code: `def can_attend_meetings(intervals: list[list[int]]) -> bool:
+    for i in range(len(intervals)):
+        for j in range(i + 1, len(intervals)):
+            a, b = intervals[i], intervals[j]
+            if a[0] < b[1] and b[0] < a[1]:
+                return False
+    return True`,
+    lines: [1, 2, 3, 4, 5, 6, 10],
+    watch: ['i', 'j', 'a', 'b'],
+    iterationColumns: ['i', 'intervals[i]'],
+  },
   watch: ['i', 'j', 'a', 'b'],
   iterationColumns: ['i', 'intervals[i]'],
   cases: CASES,
@@ -80,6 +96,19 @@ const sortByStart: SolutionSource = {
   complexity: { time: 'O(n log n)', space: 'O(n) for the sorted copy' },
   functionName: 'canAttendMeetings',
   code: SORT_CODE,
+  python: {
+    functionName: 'can_attend_meetings',
+    code: `def can_attend_meetings(intervals: list[list[int]]) -> bool:
+    meetings = sorted(intervals)
+    for i in range(1, len(meetings)):
+        if meetings[i][0] < meetings[i - 1][1]:
+            return False
+    return True`,
+    lines: [1, 2, 3, 4, 5, 8],
+    vars: { meetings: 'sorted' },
+    watch: ['i', 'meetings[i - 1]', 'meetings[i]'],
+    iterationColumns: ['i', 'meetings[i]'],
+  },
   watch: ['i', 'sorted[i - 1]', 'sorted[i]'],
   iterationColumns: ['i', 'sorted[i]'],
   cases: CASES,

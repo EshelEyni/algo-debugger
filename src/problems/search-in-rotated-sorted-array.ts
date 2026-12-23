@@ -60,6 +60,37 @@ const pivotThenSearch: SolutionSource = {
     }
     return -1;
 }`,
+  python: {
+    functionName: 'search',
+    code: `def search(nums: list[int], target: int) -> int:
+    l = 0
+    r = len(nums) - 1
+    while l < r:
+        m = (l + r) // 2
+        if nums[m] > nums[r]:
+            l = m + 1
+        else:
+            r = m
+    pivot = l
+    if nums[pivot] <= target <= nums[-1]:
+        l = pivot
+        r = len(nums) - 1
+    else:
+        l = 0
+        r = pivot - 1
+    while l <= r:
+        m = (l + r) // 2
+        if nums[m] == target:
+            return m
+        if nums[m] < target:
+            l = m + 1
+        else:
+            r = m - 1
+    return -1`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 25, 26, 27, 28, 31],
+    watch: ['nums[m]', 'pivot', 'target', 'l', 'r'],
+    iterationColumns: ['l', 'r', 'm', 'nums[m]'],
+  },
   watch: ['nums[m]', 'pivot', 'target', 'l', 'r'],
   iterationColumns: ['l', 'r', 'm', 'nums[m]'],
   cases: CASES,
@@ -114,6 +145,30 @@ const oneSearch: SolutionSource = {
     }
     return -1;
 }`,
+  python: {
+    functionName: 'search',
+    code: `def search(nums: list[int], target: int) -> int:
+    l = 0
+    r = len(nums) - 1
+    while l <= r:
+        m = (l + r) // 2
+        if nums[m] == target:
+            return m
+        if nums[l] <= nums[m]:
+            if nums[l] <= target < nums[m]:
+                r = m - 1
+            else:
+                l = m + 1
+        else:
+            if nums[m] < target <= nums[r]:
+                l = m + 1
+            else:
+                r = m - 1
+    return -1`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 23],
+    watch: ['nums[l] if l < len(nums) else None', 'nums[m]', 'nums[r] if r >= 0 else None', 'target'],
+    iterationColumns: ['l', 'r', 'm', 'nums[m]'],
+  },
   watch: ['nums[l]', 'nums[m]', 'nums[r]', 'target'],
   iterationColumns: ['l', 'r', 'm', 'nums[m]'],
   cases: CASES,

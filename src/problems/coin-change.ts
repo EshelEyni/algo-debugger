@@ -43,6 +43,20 @@ const dpArray: SolutionSource = {
   complexity: { time: 'O(amount · coins)', space: 'O(amount)' },
   functionName: 'coinChange',
   code: DP_CODE,
+  python: {
+    functionName: 'coin_change',
+    code: `def coin_change(coins: list[int], amount: int) -> int:
+    dp = [float("inf")] * (amount + 1)
+    dp[0] = 0
+    for a in range(1, amount + 1):
+        for coin in coins:
+            if coin <= a and dp[a - coin] + 1 < dp[a]:
+                dp[a] = dp[a - coin] + 1
+    return dp[amount] if dp[amount] != float("inf") else -1`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 11],
+    watch: ['a', 'coin', 'dp[a - coin] + 1 if coin <= a else None', 'dp[a]'],
+    iterationColumns: ['a', 'dp[a]'],
+  },
   watch: ['a', 'coin', 'dp[a - coin] + 1', 'dp[a]'],
   iterationColumns: ['a', 'dp[a]'],
   cases: CASES,
@@ -105,6 +119,30 @@ const bfs: SolutionSource = {
   complexity: { time: 'O(amount · coins)', space: 'O(amount)' },
   functionName: 'coinChange',
   code: BFS_CODE,
+  python: {
+    functionName: 'coin_change',
+    code: `def coin_change(coins: list[int], amount: int) -> int:
+    seen = {0}
+    queue = [0]
+    count = 0
+    while queue:
+        if amount in queue:
+            return count
+        next_queue = []
+        for total in queue:
+            for coin in coins:
+                new_total = total + coin
+                if new_total <= amount and new_total not in seen:
+                    seen.add(new_total)
+                    next_queue.append(new_total)
+        queue = next_queue
+        count += 1
+    return -1`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 19, 20, 22],
+    vars: { next_queue: 'next', new_total: 'sum' },
+    watch: ['count', 'total', 'coin', 'new_total'],
+    iterationColumns: ['count', 'queue'],
+  },
   watch: ['count', 'total', 'coin', 'sum'],
   iterationColumns: ['count', 'queue'],
   cases: CASES,

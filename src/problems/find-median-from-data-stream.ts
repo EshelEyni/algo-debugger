@@ -67,6 +67,38 @@ const sorted: SolutionSource = {
     }
     return out;
 }`,
+  python: {
+    functionName: 'run_median_finder',
+    approach:
+      'Keep every number in increasing order. addNum inserts the new number in its place. bisect_right finds that place with a binary search, in O(log n). ' +
+      'findMedian reads the middle: one value for an odd count, the average of two for an even count. ' +
+      'Inserting shifts the list, so add is still O(n). bisect.insort(nums, num) finds the place and inserts in one call.',
+    code: `import bisect
+
+
+def run_median_finder(ops: list[str], args: list[list[int]]) -> list[float | None]:
+    nums = []
+    out = []
+    for i, op in enumerate(ops):
+        if op == "MedianFinder":
+            nums = []
+            out.append(None)
+        elif op == "addNum":
+            num = args[i][0]
+            j = bisect.bisect_right(nums, num)
+            nums.insert(j, num)
+            out.append(None)
+        else:
+            mid = len(nums) // 2
+            if len(nums) % 2 == 1:
+                out.append(nums[mid])
+            else:
+                out.append((nums[mid - 1] + nums[mid]) / 2)
+    return out`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 15, 16, 17, 18, 19, 19, 19, 19, 22],
+    watch: ['num', 'j', 'mid'],
+    iterationColumns: ['op', 'nums', 'out'],
+  },
   watch: ['num', 'j', 'mid'],
   iterationColumns: ['op', 'nums', 'out'],
   cases: CASES,
@@ -122,6 +154,39 @@ const twoHeaps: SolutionSource = {
     }
     return out;
 }${HEAP_CODE}`,
+  python: {
+    functionName: 'run_median_finder',
+    approach:
+      'small is a max-heap with the smaller half of the numbers; large is a min-heap with the bigger half. small may hold one extra. ' +
+      'addNum pushes into small, then moves small\'s top to large (so every number in small stays ≤ every number in large), ' +
+      'and moves large\'s top back if large got bigger. The median is small\'s top, or the average of both tops. ' +
+      'heapq has only a min-heap, so small stores negative numbers. The sign changes each time a number goes in or out of small.',
+    code: `import heapq
+
+
+def run_median_finder(ops: list[str], args: list[list[int]]) -> list[float | None]:
+    small = []  # max-heap: holds negative numbers
+    large = []  # min-heap
+    out = []
+    for i, op in enumerate(ops):
+        if op == "MedianFinder":
+            out.append(None)
+        elif op == "addNum":
+            heapq.heappush(small, -args[i][0])
+            heapq.heappush(large, -heapq.heappop(small))
+            if len(large) > len(small):
+                heapq.heappush(small, -heapq.heappop(large))
+            out.append(None)
+        elif len(small) > len(large):
+            out.append(-small[0])
+        else:
+            out.append((-small[0] + large[0]) / 2)
+    return out`,
+    lines: [0, 0, 0, 1, 2, 3, 6, 7, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 24],
+    convert: (v) => (v.small ? { ...v, small: (v.small as number[]).map((x) => -x) } : v),
+    watch: ['-small[0] if small else None', 'large[0] if large else None', 'len(small)', 'len(large)'],
+    iterationColumns: ['op', 'small', 'large', 'out'],
+  },
   watch: ['small[0]', 'large[0]', 'small.length', 'large.length'],
   iterationColumns: ['op', 'small', 'large', 'out'],
   cases: CASES,

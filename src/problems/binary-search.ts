@@ -32,6 +32,18 @@ const linear: SolutionSource = {
     }
     return -1;
 }`,
+  python: {
+    functionName: 'search',
+    approach: 'Check every number from the left until one is the target. enumerate gives the index and the number together. It ignores that the array is sorted, so it is O(n).',
+    code: `def search(nums: list[int], target: int) -> int:
+    for i, num in enumerate(nums):
+        if num == target:
+            return i
+    return -1`,
+    lines: [1, 2, 3, 4, 7],
+    watch: ['num', 'target'],
+    iterationColumns: ['i', 'num'],
+  },
   watch: ['nums[i]', 'target'],
   iterationColumns: ['i', 'nums[i]'],
   cases: CASES,
@@ -73,6 +85,24 @@ const binary: SolutionSource = {
     }
     return -1;
 }`,
+  python: {
+    functionName: 'search',
+    code: `def search(nums: list[int], target: int) -> int:
+    l = 0
+    r = len(nums) - 1
+    while l <= r:
+        m = (l + r) // 2
+        if nums[m] == target:
+            return m
+        if nums[m] < target:
+            l = m + 1
+        else:
+            r = m - 1
+    return -1`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 15],
+    watch: ['nums[m]', 'target', 'l', 'r'],
+    iterationColumns: ['l', 'r', 'm', 'nums[m]'],
+  },
   watch: ['nums[m]', 'target', 'l', 'r'],
   iterationColumns: ['l', 'r', 'm', 'nums[m]'],
   cases: CASES,

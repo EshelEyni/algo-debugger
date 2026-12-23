@@ -76,6 +76,39 @@ const eachRegion: SolutionSource = {
         }
     }
 }`,
+  python: {
+    functionName: 'solve',
+    code: `def solve(board: list[list[str]]) -> None:
+    rows, cols = len(board), len(board[0])
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    seen = [[False] * cols for _ in range(rows)]
+    for r in range(rows):
+        for c in range(cols):
+            if board[r][c] != "O" or seen[r][c]:
+                continue
+            region = []
+            touches_edge = False
+            stack = [(r, c)]
+            seen[r][c] = True
+            while stack:
+                cr, cc = stack.pop()
+                region.append((cr, cc))
+                if cr in (0, rows - 1) or cc in (0, cols - 1):
+                    touches_edge = True
+                for dr, dc in dirs:
+                    nr, nc = cr + dr, cc + dc
+                    if (0 <= nr < rows and 0 <= nc < cols
+                            and board[nr][nc] == "O" and not seen[nr][nc]):
+                        seen[nr][nc] = True
+                        stack.append((nr, nc))
+            if not touches_edge:
+                for rr, rc in region:
+                    board[rr][rc] = "X"`,
+    lines: [1, 2, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 24, 24, 25, 26, 30, 31, 32],
+    vars: { touches_edge: 'touchesEdge' },
+    watch: ['touches_edge', 'region', 'stack'],
+    iterationColumns: ['r', 'board[r]'],
+  },
   watch: ['touchesEdge', 'region', 'stack'],
   iterationColumns: ['r', 'board[r]'],
   cases: CASES,
@@ -153,6 +186,36 @@ const fromBorder: SolutionSource = {
         }
     }
 }`,
+  python: {
+    functionName: 'solve',
+    code: `def solve(board: list[list[str]]) -> None:
+    rows, cols = len(board), len(board[0])
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    stack = []
+    for r in range(rows):
+        for c in range(cols):
+            border = r in (0, rows - 1) or c in (0, cols - 1)
+            if border and board[r][c] == "O":
+                board[r][c] = "T"
+                stack.append((r, c))
+    while stack:
+        cr, cc = stack.pop()
+        for dr, dc in dirs:
+            nr, nc = cr + dr, cc + dc
+            if (0 <= nr < rows and 0 <= nc < cols
+                    and board[nr][nc] == "O"):
+                board[nr][nc] = "T"
+                stack.append((nr, nc))
+    for r in range(rows):
+        for c in range(cols):
+            if board[r][c] == "O":
+                board[r][c] = "X"
+            elif board[r][c] == "T":
+                board[r][c] = "O"`,
+    lines: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 15, 16, 17, 18, 20, 20, 21, 22, 26, 27, 28, 29, 30, 31],
+    watch: ['stack', 'board[r]'],
+    iterationColumns: ['r', 'board[r]'],
+  },
   watch: ['stack', 'board[r]'],
   iterationColumns: ['r', 'board[r]'],
   cases: CASES,

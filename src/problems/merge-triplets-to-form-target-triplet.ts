@@ -50,6 +50,23 @@ const bruteForce: SolutionSource = {
   complexity: { time: 'O(2^n · n)', space: 'O(1)' },
   functionName: 'mergeTriplets',
   code: BRUTE_CODE,
+  python: {
+    functionName: 'merge_triplets',
+    code: `def merge_triplets(triplets: list[list[int]], target: list[int]) -> bool:
+    n = len(triplets)
+    for mask in range(1, 1 << n):
+        merged = [0, 0, 0]
+        for i in range(n):
+            if mask & (1 << i):
+                for k in range(3):
+                    merged[k] = max(merged[k], triplets[i][k])
+        if merged == target:
+            return True
+    return False`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 12, 13, 16],
+    watch: ['mask', 'bin(mask)', 'i', 'merged'],
+    iterationColumns: ['mask', 'merged'],
+  },
   watch: ['mask', 'i', 'merged'],
   iterationColumns: ['mask', 'merged'],
   cases: CASES,
@@ -94,6 +111,21 @@ const greedy: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'mergeTriplets',
   code: GREEDY_CODE,
+  python: {
+    functionName: 'merge_triplets',
+    code: `def merge_triplets(triplets: list[list[int]], target: list[int]) -> bool:
+    good = [False, False, False]
+    for t in triplets:
+        if t[0] > target[0] or t[1] > target[1] or t[2] > target[2]:
+            continue
+        for k in range(3):
+            if t[k] == target[k]:
+                good[k] = True
+    return all(good)`,
+    lines: [1, 2, 3, 4, 5, 7, 8, 9, 13],
+    watch: ['t', 'k', 'good'],
+    iterationColumns: ['t', 'good'],
+  },
   watch: ['t', 'k', 'good'],
   iterationColumns: ['t', 'good'],
   cases: CASES,

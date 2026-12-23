@@ -47,6 +47,24 @@ const sortRounds: SolutionSource = {
     }
     return pile.length === 1 ? pile[0] : 0;
 }`,
+  python: {
+    functionName: 'last_stone_weight',
+    code: `def last_stone_weight(stones: list[int]) -> int:
+    pile = stones.copy()
+    while len(pile) > 1:
+        pile.sort()
+        y = pile.pop()
+        x = pile.pop()
+        if y > x:
+            pile.append(y - x)
+    return pile[0] if pile else 0`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 11],
+    approach:
+      'Each round, sort the pile, so the two heaviest stones are the last two. Pop them as y and x. If y > x, append y - x. ' +
+      'Sorting every round costs O(n log n), and there are up to n rounds.',
+    watch: ['pile', 'y', 'x'],
+    iterationColumns: ['pile', 'y', 'x'],
+  },
   watch: ['pile', 'y', 'x'],
   iterationColumns: ['pile', 'y', 'x'],
   cases: CASES,
@@ -89,6 +107,29 @@ const maxHeap: SolutionSource = {
     }
     return heap.length === 1 ? heap[0] : 0;
 }${HEAP_CODE}`,
+  python: {
+    functionName: 'last_stone_weight',
+    approach:
+      'Put every stone in a max-heap, so the heaviest is on top. Each round pops the top two (y, then x). ' +
+      'If y > x, push y - x. Each push or pop costs O(log n). heapq has only a min-heap, so the heap stores negative weights: ' +
+      'the heaviest stone is the smallest number. heapify turns the whole list into a heap in O(n).',
+    code: `import heapq
+
+
+def last_stone_weight(stones: list[int]) -> int:
+    heap = [-s for s in stones]  # max-heap: holds negative weights
+    heapq.heapify(heap)
+    while len(heap) > 1:
+        y = -heapq.heappop(heap)
+        x = -heapq.heappop(heap)
+        if y > x:
+            heapq.heappush(heap, -(y - x))
+    return -heap[0] if heap else 0`,
+    lines: [0, 0, 0, 1, 2, 5, 7, 8, 9, 10, 11, 14],
+    convert: (v) => (v.heap ? { ...v, heap: (v.heap as number[]).map((x) => -x) } : v),
+    watch: ['-heap[0] if heap else None', 'y', 'x'],
+    iterationColumns: ['heap', 'y', 'x'],
+  },
   watch: ['heap[0]', 'y', 'x'],
   iterationColumns: ['heap', 'y', 'x'],
   cases: CASES,

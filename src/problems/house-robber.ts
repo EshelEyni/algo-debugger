@@ -40,6 +40,19 @@ const dpArray: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(n)' },
   functionName: 'rob',
   code: ARRAY_CODE,
+  python: {
+    functionName: 'rob',
+    code: `def rob(nums: list[int]) -> int:
+    n = len(nums)
+    dp = [0] * (n + 1)
+    dp[1] = nums[0]
+    for i in range(2, n + 1):
+        dp[i] = max(dp[i - 1], dp[i - 2] + nums[i - 1])
+    return dp[n]`,
+    lines: [1, 2, 3, 4, 5, 6, 8],
+    watch: ['i', 'dp[i - 1]', 'dp[i - 2] + nums[i - 1]', 'dp'],
+    iterationColumns: ['i', 'dp[i]'],
+  },
   watch: ['i', 'dp[i - 1]', 'dp[i - 2] + nums[i - 1]', 'dp'],
   iterationColumns: ['i', 'dp[i]'],
   cases: CASES,
@@ -85,6 +98,23 @@ const twoVariables: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'rob',
   code: VARS_CODE,
+  python: {
+    functionName: 'rob',
+    approach:
+      'best is the most money from the houses so far, and before is the same one house earlier. For the next house x: ' +
+      'skip it (best) or rob it (before + x). Then shift both in one line: before, best = best, next_best.',
+    code: `def rob(nums: list[int]) -> int:
+    before = 0
+    best = 0
+    for x in nums:
+        next_best = max(best, before + x)
+        before, best = best, next_best
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 9],
+    vars: { next_best: 'next' },
+    watch: ['x', 'before', 'best', 'next_best'],
+    iterationColumns: ['x', 'before', 'best'],
+  },
   watch: ['x', 'before', 'best', 'next'],
   iterationColumns: ['x', 'before', 'best'],
   cases: CASES,

@@ -81,6 +81,27 @@ const table: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(m · n)' },
   functionName: 'minDistance',
   code: TABLE_CODE,
+  python: {
+    functionName: 'min_distance',
+    code: `def min_distance(word1: str, word2: str) -> int:
+    m = len(word1)
+    n = len(word2)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    for i in range(m + 1):
+        dp[i][0] = i
+    for j in range(n + 1):
+        dp[0][j] = j
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if word1[i - 1] == word2[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1]
+            else:
+                dp[i][j] = 1 + min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])
+    return dp[m][n]`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 9, 11, 12, 13, 14, 15, 16, 20],
+    watch: ['i', 'j', 'word1[i - 1]', 'word2[j - 1]', 'dp[i][j]'],
+    iterationColumns: ['i', 'dp[i]'],
+  },
   watch: ['i', 'j', 'word1[i - 1]', 'word2[j - 1]', 'dp[i][j]'],
   iterationColumns: ['i', 'dp[i]'],
   cases: CASES,
@@ -131,6 +152,24 @@ const twoRows: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(n)' },
   functionName: 'minDistance',
   code: ROWS_CODE,
+  python: {
+    functionName: 'min_distance',
+    code: `def min_distance(word1: str, word2: str) -> int:
+    n = len(word2)
+    prev = list(range(n + 1))
+    for i in range(1, len(word1) + 1):
+        cur = [i] + [0] * n
+        for j in range(1, n + 1):
+            if word1[i - 1] == word2[j - 1]:
+                cur[j] = prev[j - 1]
+            else:
+                cur[j] = 1 + min(prev[j], cur[j - 1], prev[j - 1])
+        prev = cur
+    return prev[n]`,
+    lines: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 14, 16],
+    watch: ['i', 'j', 'prev', 'cur'],
+    iterationColumns: ['i', 'prev'],
+  },
   watch: ['i', 'j', 'prev', 'cur'],
   iterationColumns: ['i', 'prev'],
   cases: CASES,

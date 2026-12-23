@@ -40,6 +40,23 @@ const seenSet: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(n)' },
   functionName: 'singleNumber',
   code: SET_CODE,
+  python: {
+    functionName: 'single_number',
+    approach:
+      'Walk the numbers. The first time a number appears, add it to a set. The second time, remove it. Only the single number stays. ' +
+      'pop() takes it out of the set and returns it.',
+    code: `def single_number(nums: list[int]) -> int:
+    seen = set()
+    for x in nums:
+        if x in seen:
+            seen.remove(x)
+        else:
+            seen.add(x)
+    return seen.pop()`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 10],
+    watch: ['x', 'seen'],
+    iterationColumns: ['x', 'seen'],
+  },
   watch: ['x', 'seen'],
   iterationColumns: ['x', 'seen'],
   cases: CASES,
@@ -73,6 +90,17 @@ const xor: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'singleNumber',
   code: XOR_CODE,
+  python: {
+    functionName: 'single_number',
+    code: `def single_number(nums: list[int]) -> int:
+    res = 0
+    for x in nums:
+        res ^= x
+    return res`,
+    lines: [1, 2, 3, 4, 6],
+    watch: ['x', 'res'],
+    iterationColumns: ['x', 'res'],
+  },
   watch: ['x', 'res'],
   iterationColumns: ['x', 'res'],
   cases: CASES,

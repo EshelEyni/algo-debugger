@@ -51,6 +51,31 @@ const dedupe: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'subsets_with_dup',
+    approach:
+      'Sort nums, then build all 2ⁿ subsets as in Subsets: each number is added to a copy of every subset so far. ' +
+      'Equal values make equal subsets (both 1s give [1]). A set keeps only the first copy of each. ' +
+      'A list cannot go into a set, but a tuple can, so the key is tuple(s).',
+    code: `def subsets_with_dup(nums: list[int]) -> list[list[int]]:
+    sorted_nums = sorted(nums)
+    all_subsets = [[]]
+    for num in sorted_nums:
+        for i in range(len(all_subsets)):
+            all_subsets.append(all_subsets[i] + [num])
+    seen = set()
+    res = []
+    for s in all_subsets:
+        key = tuple(s)
+        if key not in seen:
+            seen.add(key)
+            res.append(s)
+    return res`,
+    lines: [1, 2, 3, 4, 6, 7, 10, 11, 12, 13, 14, 15, 16, 19],
+    vars: { sorted_nums: 'sorted', all_subsets: 'all' },
+    watch: ['num', 's', 'key'],
+    iterationColumns: ['num', 's'],
+  },
   watch: ['num', 's', 'key'],
   iterationColumns: ['num', 's'],
   cases: CASES,
@@ -93,6 +118,24 @@ const newest: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'subsets_with_dup',
+    code: `def subsets_with_dup(nums: list[int]) -> list[list[int]]:
+    sorted_nums = sorted(nums)
+    res = [[]]
+    added = 0
+    for k, num in enumerate(sorted_nums):
+        begin = len(res) - added if k > 0 and num == sorted_nums[k - 1] else 0
+        size = len(res)
+        for i in range(begin, size):
+            res.append(res[i] + [num])
+        added = size - begin
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13],
+    vars: { sorted_nums: 'sorted' },
+    watch: ['num', 'begin', 'size', 'added'],
+    iterationColumns: ['num', 'begin', 'added'],
+  },
   watch: ['sorted[k]', 'begin', 'size', 'added'],
   iterationColumns: ['sorted[k]', 'begin', 'added'],
   cases: CASES,

@@ -49,6 +49,18 @@ const dpArray: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(n)' },
   functionName: 'minCostClimbingStairs',
   code: ARRAY_CODE,
+  python: {
+    functionName: 'min_cost_climbing_stairs',
+    code: `def min_cost_climbing_stairs(cost: list[int]) -> int:
+    n = len(cost)
+    dp = [0] * (n + 1)
+    for i in range(2, n + 1):
+        dp[i] = min(dp[i - 1] + cost[i - 1], dp[i - 2] + cost[i - 2])
+    return dp[n]`,
+    lines: [1, 2, 3, 4, 5, 7],
+    watch: ['i', 'dp[i - 1] + cost[i - 1]', 'dp[i - 2] + cost[i - 2]', 'dp'],
+    iterationColumns: ['i', 'dp[i]'],
+  },
   watch: ['i', 'dp[i - 1] + cost[i - 1]', 'dp[i - 2] + cost[i - 2]', 'dp'],
   iterationColumns: ['i', 'dp[i]'],
   cases: CASES,
@@ -89,6 +101,22 @@ const twoVariables: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'minCostClimbingStairs',
   code: VARS_CODE,
+  python: {
+    functionName: 'min_cost_climbing_stairs',
+    approach:
+      'dp[i] only reads dp[i - 1] and dp[i - 2]. So keep a = dp[i - 2] and b = dp[i - 1]. Each pass computes c = dp[i], ' +
+      'then shifts both in one line: a, b = b, c. At the end, b is the cost to reach the top.',
+    code: `def min_cost_climbing_stairs(cost: list[int]) -> int:
+    a = 0
+    b = 0
+    for i in range(2, len(cost) + 1):
+        c = min(b + cost[i - 1], a + cost[i - 2])
+        a, b = b, c
+    return b`,
+    lines: [1, 2, 3, 4, 5, 6, 9],
+    watch: ['i', 'a', 'b', 'c'],
+    iterationColumns: ['i', 'a', 'b'],
+  },
   watch: ['i', 'a', 'b', 'c'],
   iterationColumns: ['i', 'a', 'b'],
   cases: CASES,

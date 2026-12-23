@@ -57,6 +57,32 @@ function height(node) {
     }
     return 1 + Math.max(height(node.left), height(node.right));
 }`,
+  python: {
+    functionName: 'diameter_of_binary_tree',
+    code: `def diameter_of_binary_tree(root: TreeNode | None) -> int:
+    best = 0
+    stack = [root] if root else []
+    while stack:
+        node = stack.pop()
+        left = height(node.left)
+        right = height(node.right)
+        best = max(best, left + right)
+        if node.left:
+            stack.append(node.left)
+        if node.right:
+            stack.append(node.right)
+    return best
+
+
+# The number of nodes on the longest path down from node.
+def height(node: TreeNode | None) -> int:
+    if node is None:
+        return 0
+    return 1 + max(height(node.left), height(node.right))`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 16, 0, 0, 0, 0, 0, 0, 0],
+    watch: ['node', 'left', 'right', 'best'],
+    iterationColumns: ['node.val', 'left', 'right', 'best'],
+  },
   watch: ['node', 'left', 'right', 'best'],
   iterationColumns: ['node.val', 'left', 'right', 'best'],
   cases: CASES,
@@ -109,6 +135,37 @@ const postorder: SolutionSource = {
     }
     return best;
 }`,
+  python: {
+    functionName: 'diameter_of_binary_tree',
+    code: `def diameter_of_binary_tree(root: TreeNode | None) -> int:
+    height = {}
+    best = 0
+    stack = [(root, False)]
+    while stack:
+        node, children_done = stack.pop()
+        if node is None:
+            continue
+        if not children_done:
+            stack.append((node, True))
+            stack.append((node.right, False))
+            stack.append((node.left, False))
+            continue
+        left = height.get(node.left, 0)
+        right = height.get(node.right, 0)
+        best = max(best, left + right)
+        height[node] = 1 + max(left, right)
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 16, 17, 18, 19, 21],
+    vars: { children_done: 'childrenDone' },
+    watch: ['node', 'left', 'right', 'best'],
+    iterationColumns: ['node and node.val', 'children_done', 'best'],
+    approach:
+      'Handle children before their parent (post-order), with a stack of (node, children_done) pairs. ' +
+      'The first time a node is popped, push it back as done, then its children. The second time, both children ' +
+      'already have a height in the dict. height.get(child, 0) gives 0 for a missing child. ' +
+      'The path through the node is left + right, and its own height is 1 + the bigger one.',
+    complexity: { time: 'O(n)', space: 'O(n) for the dict' },
+  },
   watch: ['node', 'left', 'right', 'best'],
   iterationColumns: ['node && node.val', 'childrenDone', 'best'],
   cases: CASES,

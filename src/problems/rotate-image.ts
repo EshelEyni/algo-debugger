@@ -45,6 +45,22 @@ const copy: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(n²)' },
   functionName: 'rotate',
   code: COPY_CODE,
+  python: {
+    functionName: 'rotate',
+    code: `def rotate(matrix: list[list[int]]) -> list[list[int]]:
+    n = len(matrix)
+    out = [[0] * n for _ in range(n)]
+    for r in range(n):
+        for c in range(n):
+            out[c][n - 1 - r] = matrix[r][c]
+    for r in range(n):
+        for c in range(n):
+            matrix[r][c] = out[r][c]
+    return matrix`,
+    lines: [1, 2, 3, 4, 5, 6, 9, 10, 11, 14],
+    watch: ['r', 'c', 'matrix[r][c]'],
+    iterationColumns: ['r', 'out'],
+  },
   watch: ['r', 'c', 'matrix[r][c]'],
   iterationColumns: ['r', 'out'],
   cases: CASES,
@@ -97,6 +113,24 @@ const transposeReverse: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(1)' },
   functionName: 'rotate',
   code: SWAP_CODE,
+  python: {
+    functionName: 'rotate',
+    approach:
+      'Transposing swaps (r, c) with (c, r): rows become columns. Then reversing each row flips left and right. Together, ' +
+      'cell (r, c) ends at (c, n - 1 - r): a clockwise turn. Both steps are swaps, so no extra matrix is needed. ' +
+      'Python swaps two cells in one line. The short form zip(*matrix[::-1]) also rotates, but it builds new rows, so it is not in place.',
+    code: `def rotate(matrix: list[list[int]]) -> list[list[int]]:
+    n = len(matrix)
+    for r in range(n):
+        for c in range(r + 1, n):
+            matrix[r][c], matrix[c][r] = matrix[c][r], matrix[r][c]
+    for row in matrix:
+        row.reverse()
+    return matrix`,
+    lines: [1, 2, 3, 4, 5, 8, 9, 11],
+    watch: ['r', 'c', 'matrix'],
+    iterationColumns: ['r', 'matrix'],
+  },
   watch: ['r', 'c', 'matrix'],
   iterationColumns: ['r', 'matrix'],
   cases: CASES,

@@ -58,6 +58,24 @@ const staircase: SolutionSource = {
     }
     return false;
 }`,
+  python: {
+    functionName: 'search_matrix',
+    code: `def search_matrix(matrix: list[list[int]], target: int) -> bool:
+    row = 0
+    col = len(matrix[0]) - 1
+    while row < len(matrix) and col >= 0:
+        value = matrix[row][col]
+        if value == target:
+            return True
+        if value > target:
+            col -= 1
+        else:
+            row += 1
+    return False`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 15],
+    watch: ['value', 'target', 'row', 'col'],
+    iterationColumns: ['row', 'col', 'value'],
+  },
   watch: ['value', 'target', 'row', 'col'],
   iterationColumns: ['row', 'col', 'value'],
   cases: CASES,
@@ -115,6 +133,27 @@ const flat: SolutionSource = {
     }
     return false;
 }`,
+  python: {
+    functionName: 'search_matrix',
+    code: `def search_matrix(matrix: list[list[int]], target: int) -> bool:
+    rows = len(matrix)
+    cols = len(matrix[0])
+    l = 0
+    r = rows * cols - 1
+    while l <= r:
+        m = (l + r) // 2
+        value = matrix[m // cols][m % cols]
+        if value == target:
+            return True
+        if value < target:
+            l = m + 1
+        else:
+            r = m - 1
+    return False`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 18],
+    watch: ['m', 'm // cols', 'm % cols', 'value'],
+    iterationColumns: ['l', 'r', 'm', 'value'],
+  },
   watch: ['m', 'Math.floor(m / cols)', 'm % cols', 'value'],
   iterationColumns: ['l', 'r', 'm', 'value'],
   cases: CASES,

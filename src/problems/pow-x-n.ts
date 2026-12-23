@@ -36,6 +36,17 @@ const multiply: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'myPow',
   code: LOOP_CODE,
+  python: {
+    functionName: 'my_pow',
+    code: `def my_pow(x: float, n: int) -> float:
+    result = 1
+    for i in range(abs(n)):
+        result *= x
+    return 1 / result if n < 0 else result`,
+    lines: [1, 2, 3, 4, 6],
+    watch: ['i', 'result'],
+    iterationColumns: ['i', 'result'],
+  },
   watch: ['i', 'result'],
   iterationColumns: ['i', 'result'],
   cases: CASES,
@@ -73,6 +84,24 @@ const fastPower: SolutionSource = {
   complexity: { time: 'O(log n)', space: 'O(1)' },
   functionName: 'myPow',
   code: FAST_CODE,
+  python: {
+    functionName: 'my_pow',
+    code: `def my_pow(x: float, n: int) -> float:
+    if n < 0:
+        x = 1 / x
+        n = -n
+    result = 1
+    base = x
+    while n > 0:
+        if n % 2 == 1:
+            result *= base
+        base *= base
+        n //= 2
+    return result`,
+    lines: [1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13, 15],
+    watch: ['n', 'base', 'result'],
+    iterationColumns: ['n', 'base', 'result'],
+  },
   watch: ['n', 'base', 'result'],
   iterationColumns: ['n', 'base', 'result'],
   cases: CASES,

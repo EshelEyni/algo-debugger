@@ -46,6 +46,26 @@ const binarySearch: SolutionSource = {
     }
     return [];
 }`,
+  python: {
+    functionName: 'two_sum',
+    code: `def two_sum(numbers: list[int], target: int) -> list[int]:
+    for i in range(len(numbers)):
+        need = target - numbers[i]
+        lo = i + 1
+        hi = len(numbers) - 1
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            if numbers[mid] == need:
+                return [i + 1, mid + 1]
+            if numbers[mid] < need:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+    return []`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 18],
+    watch: ['need', 'numbers[mid]', 'lo', 'hi'],
+    iterationColumns: ['i', 'numbers[i]', 'need'],
+  },
   watch: ['need', 'numbers[mid]', 'lo', 'hi'],
   iterationColumns: ['i', 'numbers[i]', 'need'],
   cases: CASES,
@@ -104,6 +124,25 @@ const twoPointers: SolutionSource = {
     }
     return [];
 }`,
+  python: {
+    functionName: 'two_sum',
+    code: `def two_sum(numbers: list[int], target: int) -> list[int]:
+    l = 0
+    r = len(numbers) - 1
+    while l < r:
+        total = numbers[l] + numbers[r]
+        if total == target:
+            return [l + 1, r + 1]
+        if total < target:
+            l += 1
+        else:
+            r -= 1
+    return []`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 15],
+    vars: { total: 'sum' },
+    watch: ['numbers[l]', 'numbers[r]', 'total', 'target'],
+    iterationColumns: ['l', 'r', 'total'],
+  },
   watch: ['numbers[l]', 'numbers[r]', 'sum', 'target'],
   iterationColumns: ['l', 'r', 'sum'],
   cases: CASES,
@@ -130,7 +169,7 @@ const twoPointers: SolutionSource = {
           message =
             sum === target
               ? { text: `${nums[l]} + ${nums[r]} = ${target}`, tone: 'success' }
-              : { text: `${nums[l]} + ${nums[r]} = ${sum}, ${sum < target ? 'too small: l++' : 'too big: r--'}`, tone: 'info' };
+              : { text: `${nums[l]} + ${nums[r]} = ${sum}, ${sum < target ? 'too small: move l right' : 'too big: move r left'}`, tone: 'info' };
         }
       }
     }

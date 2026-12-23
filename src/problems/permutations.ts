@@ -38,6 +38,22 @@ const insert: SolutionSource = {
     }
     return perms;
 }`,
+  python: {
+    functionName: 'permute',
+    code: `def permute(nums: list[int]) -> list[list[int]]:
+    perms = [[]]
+    for num in nums:
+        next_perms = []
+        for p in perms:
+            for i in range(len(p) + 1):
+                next_perms.append(p[:i] + [num] + p[i:])
+        perms = next_perms
+    return perms`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 10, 12],
+    vars: { next_perms: 'next' },
+    watch: ['num', 'p', 'i'],
+    iterationColumns: ['num', 'len(perms)'],
+  },
   watch: ['num', 'p', 'i'],
   iterationColumns: ['num', 'perms.length'],
   cases: [
@@ -84,6 +100,26 @@ const backtrack: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'permute',
+    code: `def permute(nums: list[int]) -> list[list[int]]:
+    res = []
+    stack = [[]]
+    while stack:
+        perm = stack.pop()
+        if len(perm) == len(nums):
+            res.append(perm)
+            continue
+        for num in reversed(nums):
+            if num not in perm:
+                stack.append(perm + [num])
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 16],
+    // The numbers are all different, so a number gives its index.
+    convert: (v) => (v.num === undefined ? v : { ...v, i: (v.nums as Value[]).indexOf(v.num) }),
+    watch: ['perm', 'num'],
+    iterationColumns: ['perm', 'len(stack)'],
+  },
   watch: ['perm', 'i', 'nums[i]'],
   iterationColumns: ['perm', 'stack.length'],
   cases: [

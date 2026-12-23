@@ -113,6 +113,39 @@ const pointList: SolutionSource = {
   complexity: { time: 'O(n²) per count', space: 'O(n)' },
   functionName: 'runDetectSquares',
   code: LIST_CODE,
+  python: {
+    functionName: 'run_detect_squares',
+    approach:
+      'Store the points in a list, duplicates included. For count(q), try each stored point as the corner diagonal to q. ' +
+      'It must be as far from q in x as in y, and not on the same column. The other corners of the square are (x, qy) and (qx, y). ' +
+      'points.count(...) scans the list and counts each. Every pick of the three corners is a different square, so add a · b.',
+    code: `def run_detect_squares(
+    ops: list[str], args: list[list[list[int]]]
+) -> list[int | None]:
+    points = []
+    out = []
+    for i, op in enumerate(ops):
+        if op == "DetectSquares":
+            points = []
+            out.append(None)
+        elif op == "add":
+            points.append(tuple(args[i][0]))
+            out.append(None)
+        else:
+            qx, qy = args[i][0]
+            total = 0
+            for x, y in points:
+                if abs(x - qx) != abs(y - qy) or x == qx:
+                    continue
+                a = points.count((x, qy))
+                b = points.count((qx, y))
+                total += a * b
+            out.append(total)
+    return out`,
+    lines: [1, 0, 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 28, 30, 33],
+    watch: ['x', 'y', 'a', 'b', 'total'],
+    iterationColumns: ['op', 'points', 'out'],
+  },
   watch: ['x', 'y', 'a', 'b', 'total'],
   iterationColumns: ['ops[i]', 'points', 'out'],
   cases: CASES,
@@ -164,6 +197,42 @@ const countMap: SolutionSource = {
   complexity: { time: 'O(n) per count', space: 'O(n)' },
   functionName: 'runDetectSquares',
   code: MAP_CODE,
+  python: {
+    functionName: 'run_detect_squares',
+    approach:
+      'Count each point: (x, y) → how many times it was added. A tuple can be a dict key. For count(q), go through the distinct points as the ' +
+      'diagonal corner. If it fits, the other corners are (x, qy) and (qx, y): look up their counts. The number of squares is the product of the ' +
+      'three counts. A Counter gives 0 for a missing point and does not add it. A defaultdict would add it, and a dict must not grow during a loop over it.',
+    code: `from collections import Counter
+
+
+def run_detect_squares(
+    ops: list[str], args: list[list[list[int]]]
+) -> list[int | None]:
+    count = Counter()
+    out = []
+    for i, op in enumerate(ops):
+        if op == "DetectSquares":
+            count = Counter()
+            out.append(None)
+        elif op == "add":
+            count[tuple(args[i][0])] += 1
+            out.append(None)
+        else:
+            qx, qy = args[i][0]
+            total = 0
+            for (x, y), c in count.items():
+                if abs(x - qx) != abs(y - qy) or x == qx:
+                    continue
+                total += c * count[(x, qy)] * count[(qx, y)]
+            out.append(total)
+    return out`,
+    lines: [0, 0, 0, 1, 0, 0, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 17, 18, 20, 22, 25],
+    // Python's keys are (x, y) tuples. The drawing reads "x,y".
+    convert: (v) => (v.count instanceof Map ? { ...v, count: new Map([...v.count].map(([p, n]) => [(p as number[]).join(','), n])) } : v),
+    watch: ['(x, y)', 'c', 'total'],
+    iterationColumns: ['op', 'count', 'out'],
+  },
   watch: ['key', 'c', 'total'],
   iterationColumns: ['ops[i]', 'count', 'out'],
   cases: CASES,

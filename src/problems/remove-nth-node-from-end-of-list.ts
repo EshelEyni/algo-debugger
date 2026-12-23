@@ -47,6 +47,27 @@ const countLength: SolutionSource = {
     curr.next = curr.next.next;
     return head;
 }`,
+  python: {
+    functionName: 'remove_nth_from_end',
+    code: `def remove_nth_from_end(head: ListNode | None, n: int) -> ListNode | None:
+    length = 0
+    curr = head
+    while curr:
+        length += 1
+        curr = curr.next
+    remove_index = length - n
+    if remove_index == 0:
+        return head.next
+    curr = head
+    for _ in range(remove_index - 1):
+        curr = curr.next
+    curr.next = curr.next.next
+    return head`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 14, 16, 17],
+    vars: { remove_index: 'removeIndex' },
+    watch: ['length', 'curr.val if curr else None', 'remove_index'],
+    iterationColumns: ['length', 'curr.val if curr else None'],
+  },
   watch: ['length', 'curr?.val', 'removeIndex'],
   iterationColumns: ['length', 'curr?.val'],
   cases: CASES,
@@ -91,6 +112,27 @@ const twoPointers: SolutionSource = {
     left.next = left.next.next;
     return dummy.next;
 }` + LIST_NODE,
+  python: {
+    functionName: 'remove_nth_from_end',
+    approach:
+      'Put a dummy node before head, so removing the head works like removing any other node. ' +
+      'Move right n nodes ahead. Then move left (from dummy) and right together until right is None. ' +
+      'Now left is n + 1 nodes from the end: the node to remove is left.next.',
+    code: `def remove_nth_from_end(head: ListNode | None, n: int) -> ListNode | None:
+    dummy = ListNode(0, head)
+    left = dummy
+    right = head
+    for _ in range(n):
+        right = right.next
+    while right:
+        left = left.next
+        right = right.next
+    left.next = left.next.next
+    return dummy.next`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13],
+    watch: ['left.val', 'right.val if right else None'],
+    iterationColumns: ['left.val', 'right.val if right else None'],
+  },
   watch: ['left?.val', 'right?.val'],
   iterationColumns: ['left?.val', 'right?.val'],
   cases: CASES,
@@ -103,7 +145,7 @@ const twoPointers: SolutionSource = {
     if (ctx.line === 8 && ctx.kind === 'loop' && ctx.loop?.index === 0) message = { text: `right is ${ctx.vars.n} nodes ahead of left`, tone: 'info' };
     if (ctx.line === 12) {
       l.paint((ctx.vars.left as Record<string, Value>).next, 'mismatch');
-      message = { text: 'right is null, so left.next is the nth node from the end: skip it', tone: 'warning' };
+      message = { text: 'right is past the end, so left.next is the nth node from the end: skip it', tone: 'warning' };
     }
     return visual(ctx, [l.a], message);
   },

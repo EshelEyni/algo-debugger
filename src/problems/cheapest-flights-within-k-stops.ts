@@ -59,6 +59,29 @@ const bellmanFord: SolutionSource = {
     }
     return prices[dst] === Infinity ? -1 : prices[dst];
 }`,
+  python: {
+    functionName: 'find_cheapest_price',
+    approach:
+      'prices[x] is the cheapest known price to reach x. Each round tries every flight u → v once. A round must read the prices from before ' +
+      'the round (a copy, next_prices, takes the updates). Otherwise one round could chain two flights. So after round r, prices use at most ' +
+      'r flights. Run k + 1 rounds, the most flights allowed. float("inf") means "not reached yet": it is bigger than any number.',
+    code: `def find_cheapest_price(
+    n: int, flights: list[list[int]], src: int, dst: int, k: int
+) -> int:
+    prices = [float("inf")] * n
+    prices[src] = 0
+    for round_num in range(1, k + 2):
+        next_prices = prices.copy()
+        for u, v, price in flights:
+            if prices[u] + price < next_prices[v]:
+                next_prices[v] = prices[u] + price
+        prices = next_prices
+    return -1 if prices[dst] == float("inf") else prices[dst]`,
+    lines: [1, 0, 0, 2, 3, 4, 5, 6, 7, 8, 11, 13],
+    vars: { round_num: 'round', next_prices: 'next', u: 'from', v: 'to' },
+    watch: ['round_num', 'u', 'v', 'next_prices'],
+    iterationColumns: ['round_num', 'prices', 'next_prices'],
+  },
   watch: ['round', 'from', 'to', 'next'],
   iterationColumns: ['round', 'prices', 'next'],
   cases: CASES,
@@ -116,6 +139,36 @@ const bfs: SolutionSource = {
     }
     return best[dst] === Infinity ? -1 : best[dst];
 }`,
+  python: {
+    functionName: 'find_cheapest_price',
+    approach:
+      'The queue holds (city, price) pairs. Each level of the BFS takes one more flight, so run at most k + 1 levels. ' +
+      'From each pair, try every flight out of the city. Keep the new pair only if it is cheaper than the best price found for that city ' +
+      'so far. A pair that is not cheaper can never lead to a cheaper route with fewer flights. ' +
+      'Each level builds a new list, so a plain list is enough and no deque is needed.',
+    code: `def find_cheapest_price(
+    n: int, flights: list[list[int]], src: int, dst: int, k: int
+) -> int:
+    adj = [[] for _ in range(n)]
+    for u, v, price in flights:
+        adj[u].append((v, price))
+    best = [float("inf")] * n
+    best[src] = 0
+    queue = [(src, 0)]
+    for level in range(1, k + 2):
+        next_queue = []
+        for city, cost in queue:
+            for v, price in adj[city]:
+                if cost + price < best[v]:
+                    best[v] = cost + price
+                    next_queue.append((v, cost + price))
+        queue = next_queue
+    return -1 if best[dst] == float("inf") else best[dst]`,
+    lines: [1, 0, 0, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 19, 21],
+    vars: { u: 'from', v: 'to', next_queue: 'nextQueue' },
+    watch: ['level', 'city', 'cost', 'best'],
+    iterationColumns: ['level', 'queue', 'best'],
+  },
   watch: ['level', 'city', 'cost', 'best'],
   iterationColumns: ['level', 'queue', 'best'],
   cases: CASES,
@@ -136,7 +189,7 @@ const bfs: SolutionSource = {
     }
     const pairs = (x: number[][]) => x.map(([c, p]) => `${c}:${p}`);
     const q = v.queue ? { ...array('queue-pairs', pairs(queue), `queue (city:price, ${(v.level as number | undefined) === undefined ? 0 : (v.level as number) - 1} flights)`), compact: true } : undefined;
-    const nq = v.nextQueue ? { ...array('next-queue-pairs', pairs(v.nextQueue as number[][]), `nextQueue (${v.level} flights)`), compact: true } : undefined;
+    const nq = v.nextQueue ? { ...array('next-queue-pairs', pairs(v.nextQueue as number[][]), `next queue (${v.level} flights)`), compact: true } : undefined;
     return visual(ctx, [g.g, q, nq], message);
   },
 };

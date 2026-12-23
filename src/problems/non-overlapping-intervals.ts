@@ -49,6 +49,24 @@ const dp: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(n)' },
   functionName: 'eraseOverlapIntervals',
   code: DP_CODE,
+  python: {
+    functionName: 'erase_overlap_intervals',
+    code: `def erase_overlap_intervals(intervals: list[list[int]]) -> int:
+    by_start = sorted(intervals)
+    n = len(by_start)
+    dp = [1] * n
+    most = 0
+    for i in range(n):
+        for j in range(i):
+            if by_start[j][1] <= by_start[i][0]:
+                dp[i] = max(dp[i], dp[j] + 1)
+        most = max(most, dp[i])
+    return n - most`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 14],
+    vars: { by_start: 'sorted' },
+    watch: ['i', 'j', 'dp', 'most'],
+    iterationColumns: ['i', 'dp[i]', 'most'],
+  },
   watch: ['i', 'j', 'dp', 'most'],
   iterationColumns: ['i', 'dp[i]', 'most'],
   cases: CASES,
@@ -94,6 +112,26 @@ const greedyByEnd: SolutionSource = {
   complexity: { time: 'O(n log n)', space: 'O(n) for the sorted copy' },
   functionName: 'eraseOverlapIntervals',
   code: GREEDY_CODE,
+  python: {
+    functionName: 'erase_overlap_intervals',
+    approach:
+      'Sort by end: the key function tells sorted() to compare the second item. The interval that ends first leaves the most room for the rest, ' +
+      'so keeping it is never worse. Then keep every interval that starts at or after the last kept end, and remove the others.',
+    code: `def erase_overlap_intervals(intervals: list[list[int]]) -> int:
+    by_end = sorted(intervals, key=lambda x: x[1])
+    removed = 0
+    last_end = float("-inf")
+    for start, end in by_end:
+        if start >= last_end:
+            last_end = end
+        else:
+            removed += 1
+    return removed`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 12],
+    vars: { by_end: 'sorted', last_end: 'lastEnd' },
+    watch: ['start', 'end', 'last_end', 'removed'],
+    iterationColumns: ['start', 'end', 'last_end', 'removed'],
+  },
   watch: ['start', 'end', 'lastEnd', 'removed'],
   iterationColumns: ['start', 'end', 'lastEnd', 'removed'],
   cases: CASES,

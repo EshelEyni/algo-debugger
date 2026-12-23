@@ -88,6 +88,35 @@ function isPalindrome(t) {
     }
     return true;
 }`,
+  python: {
+    functionName: 'partition',
+    approach:
+      'A stack item (start, parts) has cut s[:start] into palindromes. If start reaches the end, parts is an answer. ' +
+      'Otherwise try every next piece s[start:end]. If it is a palindrome, add the longer cut to the stack. ' +
+      'The helper compares the piece with t[::-1], which is the piece backward. This costs O(n) per piece. ' +
+      'The recursive version calls itself with end as the new start.',
+    code: `def partition(s: str) -> list[list[str]]:
+    res = []
+    stack = [(0, [])]
+    while stack:
+        start, parts = stack.pop()
+        if start == len(s):
+            res.append(parts)
+            continue
+        for end in reversed(range(start + 1, len(s) + 1)):
+            piece = s[start:end]
+            if is_palindrome(piece):
+                stack.append((end, parts + [piece]))
+    return res
+
+
+# True when t reads the same both ways.
+def is_palindrome(t: str) -> bool:
+    return t == t[::-1]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 17, 0, 0, 0, 0, 0],
+    watch: ['start', 'piece', 'parts'],
+    iterationColumns: ['start', 'parts'],
+  },
   watch: ['start', 'piece', 'parts'],
   iterationColumns: ['start', 'parts'],
   cases: CASES,
@@ -136,6 +165,29 @@ const table: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'partition',
+    code: `def partition(s: str) -> list[list[str]]:
+    n = len(s)
+    pal = [[False] * n for _ in range(n)]
+    for i in reversed(range(n)):
+        for j in range(i, n):
+            pal[i][j] = s[i] == s[j] and (j - i < 2 or pal[i + 1][j - 1])
+    res = []
+    stack = [(0, [])]
+    while stack:
+        start, parts = stack.pop()
+        if start == n:
+            res.append(parts)
+            continue
+        for end in reversed(range(start, n)):
+            if pal[start][end]:
+                stack.append((end + 1, parts + [s[start:end + 1]]))
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 23],
+    watch: ['i', 'j', 'start', 'end'],
+    iterationColumns: ['i', 'start', 'parts'],
+  },
   watch: ['i', 'j', 'start', 'end'],
   iterationColumns: ['i', 'start', 'parts'],
   cases: CASES,

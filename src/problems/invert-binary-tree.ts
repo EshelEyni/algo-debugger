@@ -62,6 +62,31 @@ const bfs: SolutionSource = {
     }
     return root;
 }`,
+  python: {
+    functionName: 'invert_tree',
+    code: `from collections import deque
+
+
+def invert_tree(root: TreeNode | None) -> TreeNode | None:
+    if root is None:
+        return None
+    queue = deque([root])
+    while queue:
+        node = queue.popleft()
+        node.left, node.right = node.right, node.left
+        if node.left:
+            queue.append(node.left)
+        if node.right:
+            queue.append(node.right)
+    return root`,
+    lines: [0, 0, 0, 1, 2, 3, 5, 6, 7, 9, 11, 12, 14, 15, 18],
+    watch: ['node', 'len(queue)'],
+    iterationColumns: ['node.val', 'len(queue)'],
+    approach:
+      'Put the root in a queue (a deque). Take a node from the front, swap its left and right child, and add its children to the back. ' +
+      'Python swaps in one line and needs no extra variable. Stop when the queue is empty. ' +
+      'Each node is swapped once, so the whole tree is mirrored.',
+  },
   watch: ['node', 'queue.length'],
   iterationColumns: ['node.val', 'queue.length'],
   cases: CASES,
@@ -97,6 +122,24 @@ const dfs: SolutionSource = {
     }
     return root;
 }`,
+  python: {
+    functionName: 'invert_tree',
+    code: `def invert_tree(root: TreeNode | None) -> TreeNode | None:
+    if root is None:
+        return None
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        node.left, node.right = node.right, node.left
+        if node.left:
+            stack.append(node.left)
+        if node.right:
+            stack.append(node.right)
+    return root`,
+    lines: [1, 2, 3, 5, 6, 7, 9, 11, 12, 14, 15, 18],
+    watch: ['node', 'len(stack)'],
+    iterationColumns: ['node.val', 'len(stack)'],
+  },
   watch: ['node', 'stack.length'],
   iterationColumns: ['node.val', 'stack.length'],
   cases: CASES,

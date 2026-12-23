@@ -44,6 +44,24 @@ const sortAll: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'k_closest',
+    approach:
+      'Make a tuple (x² + y², x, y) for every point, sort the tuples, and return the points of the first k. ' +
+      'Python compares tuples item by item. So with the squared distance first, sort() needs no key.',
+    code: `def k_closest(points: list[list[int]], k: int) -> list[list[int]]:
+    items = []
+    for x, y in points:
+        items.append((x * x + y * y, x, y))
+    items.sort()
+    res = []
+    for i in range(k):
+        res.append([items[i][1], items[i][2]])
+    return res`,
+    lines: [1, 2, 3, 4, 6, 7, 8, 9, 11],
+    watch: ['x', 'y', 'items'],
+    iterationColumns: ['x', 'y', 'i'],
+  },
   watch: ['x', 'y', 'items'],
   iterationColumns: ['x', 'y', 'i'],
   cases: [
@@ -86,6 +104,27 @@ const heapK: SolutionSource = {
     }
     return heap.map(([, x, y]) => [x, y]);
 }${HEAP_CODE}`,
+  python: {
+    functionName: 'k_closest',
+    approach:
+      'Go through the points and keep the k closest so far in a max-heap ordered by distance. Its top is the farthest of the k. ' +
+      'Push each point; when the heap holds k + 1 points, pop the top, the farthest, which can not be among the k closest. ' +
+      'heapq has only a min-heap. So the heap stores the negative distance, and the farthest point becomes the smallest item.',
+    code: `import heapq
+
+
+def k_closest(points: list[list[int]], k: int) -> list[list[int]]:
+    heap = []  # max-heap: holds negative distances
+    for x, y in points:
+        heapq.heappush(heap, (-(x * x + y * y), x, y))
+        if len(heap) > k:
+            heapq.heappop(heap)
+    return [[x, y] for _, x, y in heap]`,
+    lines: [0, 0, 0, 1, 2, 4, 5, 6, 7, 10],
+    convert: (v) => (v.heap ? { ...v, heap: (v.heap as number[][]).map(([d, x, y]) => [-d, x, y]) } : v),
+    watch: ['x', 'y', 'heap[0] if heap else None'],
+    iterationColumns: ['x', 'y', 'len(heap)'],
+  },
   watch: ['x', 'y', 'heap[0]'],
   iterationColumns: ['x', 'y', 'heap.length'],
   cases: [

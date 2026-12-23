@@ -107,7 +107,9 @@ python: {
 ```
 
 - The test cases, and the approach and complexity texts, come from the JavaScript solution. Set `approach` or `complexity` to replace them.
-- `lines` and `vars` let the JavaScript `visualize()` draw the Python run. `lines` gives, for each Python line, the JavaScript line that does the same work. `vars` lists names that differ.
+- `lines` and `vars` let the JavaScript `visualize()` draw the Python run. `lines` gives, for each Python line, the JavaScript line that does the same work. `vars` lists names that differ. Use 0 in `lines` for a line that is never stepped, like an import or a helper function.
+- `convert` changes values that Python stores in another form, e.g. a max-heap that holds negative numbers.
+- `npm run compare -- two-sum` compares the Python run with the JavaScript run: the lines it takes and what the animation draws. Every difference it prints should have a reason.
 - Python keeps loop variables after a loop, and JavaScript does not. The drawing sees only the variables that JavaScript would have on that line, so the same `visualize()` works for both.
 - If the Python code works differently, write its own `visualize` instead. A dict arrives as a Map, a set as a Set, None as null, and a list or tuple as an array.
 - `ListNode` and `TreeNode` are already defined. Import anything else in the code, e.g. `from collections import deque`.

@@ -42,6 +42,25 @@ const hashSet: SolutionSource = {
     }
     return false;
 }`,
+  python: {
+    functionName: 'has_cycle',
+    approach:
+      'Walk the list and put each node (the node itself, not its value) in a set. ' +
+      'If you reach a node that is already in the set, the list loops back: return True. If you reach None, there is no cycle. ' +
+      'Python hashes a node by identity, so two nodes with the same value are still different.',
+    code: `def has_cycle(head: ListNode | None) -> bool:
+    seen = set()
+    curr = head
+    while curr:
+        if curr in seen:
+            return True
+        seen.add(curr)
+        curr = curr.next
+    return False`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 9, 11],
+    watch: ['curr.val if curr else None', 'len(seen)'],
+    iterationColumns: ['curr.val if curr else None', 'len(seen)'],
+  },
   watch: ['curr?.val', 'seen.size'],
   iterationColumns: ['curr?.val', 'seen.size'],
   cases: CASES,
@@ -82,6 +101,25 @@ const fastSlow: SolutionSource = {
     }
     return false;
 }`,
+  python: {
+    functionName: 'has_cycle',
+    approach:
+      'slow moves one node per step, and fast moves two. With no cycle, fast reaches None and the answer is False. ' +
+      'With a cycle, both pointers end up going around it. Each step fast gets one node closer to slow, so it lands on slow: return True. ' +
+      'Use "is" here: it asks if both names mean the same node.',
+    code: `def has_cycle(head: ListNode | None) -> bool:
+    slow = head
+    fast = head
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:
+            return True
+    return False`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 11],
+    watch: ['slow.val if slow else None', 'fast.val if fast else None'],
+    iterationColumns: ['slow.val if slow else None', 'fast.val if fast else None'],
+  },
   watch: ['slow?.val', 'fast?.val'],
   iterationColumns: ['slow?.val', 'fast?.val'],
   cases: CASES,

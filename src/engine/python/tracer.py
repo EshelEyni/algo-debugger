@@ -21,8 +21,11 @@ import collections
 import copy
 import json
 import math
+import sys
 
 MAX_SAFE_INT = 2**53 - 1
+# How many lines of helper functions one Watch or hover expression may run.
+MAX_EVAL_LINES = 20_000
 
 
 # ─────────────────────────────── Node classes ───────────────────────────────
@@ -444,6 +447,29 @@ def syntax_error(src):
     return compiled if isinstance(compiled, str) else None
 
 
+def _eval_limited(compiled, scope):
+    """eval() that stops after MAX_EVAL_LINES lines.
+
+    An expression can call the solution's helpers on values they were never meant for. merge_two(l1, l2) on two
+    lists that are already merged never ends, and that would freeze the page.
+    """
+    left = MAX_EVAL_LINES
+
+    def count(frame, event, arg):
+        nonlocal left
+        left -= 1
+        if left < 0:
+            raise _StepLimit(f"Stopped after {MAX_EVAL_LINES} lines. Is there an endless loop?")
+        return count
+
+    before = sys.gettrace()
+    sys.settrace(count)
+    try:
+        return eval(compiled, scope)
+    finally:
+        sys.settrace(before)
+
+
 def evaluate(run_id, step, src):
     """Evaluates an expression against the variables of one step. Works on a copy, so nothing recorded changes."""
     compiled = _compile_expression(src)
@@ -451,10 +477,12 @@ def evaluate(run_id, step, src):
         return json.dumps({"kind": "syntax", "message": compiled})
     namespace, snapshots = _runs[run_id]
     try:
-        value = eval(compiled, {**namespace, **_copy_vars(snapshots[step])})
+        value = _eval_limited(compiled, {**namespace, **_copy_vars(snapshots[step])})
         enc = _Encoder()
         return json.dumps({"value": enc.value(value), "heap": enc.heap})
     except NameError as e:
         return json.dumps({"kind": "not-in-scope", "message": str(e)})
+    except _StepLimit as e:
+        return json.dumps({"kind": "error", "message": str(e)})
     except Exception as e:
         return json.dumps({"kind": "error", "message": _error_text(e)})

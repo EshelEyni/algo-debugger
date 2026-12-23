@@ -76,6 +76,33 @@ const dfs: SolutionSource = {
     }
     return islands;
 }`,
+  python: {
+    functionName: 'num_islands',
+    code: `def num_islands(grid: list[list[str]]) -> int:
+    rows, cols = len(grid), len(grid[0])
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    seen = [[False] * cols for _ in range(rows)]
+    islands = 0
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == "0" or seen[r][c]:
+                continue
+            islands += 1
+            seen[r][c] = True
+            stack = [(r, c)]
+            while stack:
+                cr, cc = stack.pop()
+                for dr, dc in dirs:
+                    nr, nc = cr + dr, cc + dc
+                    if (0 <= nr < rows and 0 <= nc < cols
+                            and grid[nr][nc] == "1" and not seen[nr][nc]):
+                        seen[nr][nc] = True
+                        stack.append((nr, nc))
+    return islands`,
+    lines: [1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 20, 20, 21, 22, 28],
+    watch: ['islands', 'stack', '(cr, cc)'],
+    iterationColumns: ['r', 'islands'],
+  },
   watch: ['islands', 'stack', '[cr, cc]'],
   iterationColumns: ['r', 'islands'],
   cases: CASES,
@@ -123,6 +150,40 @@ const bfs: SolutionSource = {
     }
     return islands;
 }`,
+  python: {
+    functionName: 'num_islands',
+    approach:
+      'Scan every cell. Each "1" starts a new island: count it, then explore the island with a queue, ' +
+      'turning every land cell you reach into "0" ("sinking" it). A sunk cell looks like water, so it is never counted again. ' +
+      'This changes the grid but needs no seen grid. ' +
+      'The queue is a deque, because popleft() is O(1). On a list, pop(0) is O(n).',
+    code: `from collections import deque
+
+
+def num_islands(grid: list[list[str]]) -> int:
+    rows, cols = len(grid), len(grid[0])
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    islands = 0
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == "0":
+                continue
+            islands += 1
+            grid[r][c] = "0"
+            queue = deque([(r, c)])
+            while queue:
+                cr, cc = queue.popleft()
+                for dr, dc in dirs:
+                    nr, nc = cr + dr, cc + dc
+                    if (0 <= nr < rows and 0 <= nc < cols
+                            and grid[nr][nc] == "1"):
+                        grid[nr][nc] = "0"
+                        queue.append((nr, nc))
+    return islands`,
+    lines: [0, 0, 0, 1, 2, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 19, 19, 20, 21, 27],
+    watch: ['islands', 'queue', '(cr, cc)'],
+    iterationColumns: ['r', 'islands'],
+  },
   watch: ['islands', 'queue', '[cr, cc]'],
   iterationColumns: ['r', 'islands'],
   cases: CASES,

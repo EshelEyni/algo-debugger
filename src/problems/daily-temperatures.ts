@@ -37,6 +37,20 @@ const bruteForce: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'daily_temperatures',
+    code: `def daily_temperatures(temperatures: list[int]) -> list[int]:
+    res = [0] * len(temperatures)
+    for i in range(len(temperatures)):
+        for j in range(i + 1, len(temperatures)):
+            if temperatures[j] > temperatures[i]:
+                res[i] = j - i
+                break
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 11],
+    watch: ['temperatures[i]', 'temperatures[j]', 'res'],
+    iterationColumns: ['i', 'temperatures[i]', 'res[i]'],
+  },
   watch: ['temperatures[i]', 'temperatures[j]', 'res'],
   iterationColumns: ['i', 'temperatures[i]', 'res[i]'],
   cases: CASES,
@@ -84,6 +98,21 @@ const monotonicStack: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'daily_temperatures',
+    code: `def daily_temperatures(temperatures: list[int]) -> list[int]:
+    res = [0] * len(temperatures)
+    stack = []
+    for i, temp in enumerate(temperatures):
+        while stack and temp > temperatures[stack[-1]]:
+            j = stack.pop()
+            res[j] = i - j
+        stack.append(i)
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 11],
+    watch: ['temp', 'stack', 'temperatures[stack[-1]] if stack else None'],
+    iterationColumns: ['i', 'temp', 'stack'],
+  },
   watch: ['temperatures[i]', 'stack', 'temperatures[stack[stack.length - 1]]'],
   iterationColumns: ['i', 'temperatures[i]', 'stack'],
   cases: CASES,

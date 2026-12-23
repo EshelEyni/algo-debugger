@@ -74,6 +74,39 @@ const hashMap: SolutionSource = {
     }
     return head === null ? null : oldToCopy.get(head);
 }` + NODE_CLASS,
+  python: {
+    functionName: 'copy_random_list',
+    approach:
+      'Pass 1: make a copy of every node (value only) and store old node → copy in a dict. ' +
+      'Pass 2: for each old node, set copy.next to the copy of old.next, and copy.random to the copy of old.random. ' +
+      'The dict finds the copy of any node in O(1). A node can be a key, because Python hashes it by identity, not by value. ' +
+      'get(None) returns None, so a missing next or random needs no special case.',
+    complexity: { time: 'O(n)', space: 'O(n) for the dict' },
+    code: `class Node:
+    def __init__(self, val, next=None, random=None):
+        self.val = val
+        self.next = next
+        self.random = random
+
+
+def copy_random_list(head: Node | None) -> Node | None:
+    old_to_copy = {}
+    curr = head
+    while curr:
+        old_to_copy[curr] = Node(curr.val)
+        curr = curr.next
+    curr = head
+    while curr:
+        copy = old_to_copy[curr]
+        copy.next = old_to_copy.get(curr.next)
+        copy.random = old_to_copy.get(curr.random)
+        curr = curr.next
+    return old_to_copy.get(head)`,
+    lines: [0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 15],
+    vars: { old_to_copy: 'oldToCopy' },
+    watch: ['curr.val if curr else None', 'len(old_to_copy)'],
+    iterationColumns: ['curr.val if curr else None', 'len(old_to_copy)'],
+  },
   watch: ['curr?.val', 'oldToCopy.size'],
   iterationColumns: ['curr?.val', 'oldToCopy.size'],
   cases: CASES,
@@ -137,6 +170,39 @@ const interleave: SolutionSource = {
     }
     return newHead;
 }` + NODE_CLASS,
+  python: {
+    functionName: 'copy_random_list',
+    code: `class Node:
+    def __init__(self, val, next=None, random=None):
+        self.val = val
+        self.next = next
+        self.random = random
+
+
+def copy_random_list(head: Node | None) -> Node | None:
+    curr = head
+    while curr:
+        copy = Node(curr.val, curr.next)
+        curr.next = copy
+        curr = copy.next
+    curr = head
+    while curr:
+        if curr.random:
+            curr.next.random = curr.random.next
+        curr = curr.next.next
+    new_head = head.next if head else None
+    curr = head
+    while curr:
+        copy = curr.next
+        curr.next = copy.next
+        copy.next = copy.next.next if copy.next else None
+        curr = curr.next
+    return new_head`,
+    lines: [0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 13, 15, 16, 17, 18, 19, 20, 21, 23],
+    vars: { new_head: 'newHead' },
+    watch: ['curr.val if curr else None', 'copy.val if copy else None'],
+    iterationColumns: ['curr.val if curr else None'],
+  },
   watch: ['curr?.val', 'copy?.val'],
   iterationColumns: ['curr?.val'],
   cases: CASES,

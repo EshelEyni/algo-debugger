@@ -45,6 +45,27 @@ const arrayOfNodes: SolutionSource = {
     nodes[0].next = null;
     return nodes[nodes.length - 1];
 }`,
+  python: {
+    functionName: 'reverse_list',
+    approach:
+      'Walk the list and put every node in an array. Now node i can find node i - 1 directly. ' +
+      'Point each node at the one before it, make the old first node point to None, and return the old last node, nodes[-1].',
+    code: `def reverse_list(head: ListNode | None) -> ListNode | None:
+    nodes = []
+    curr = head
+    while curr:
+        nodes.append(curr)
+        curr = curr.next
+    for i in range(len(nodes) - 1, 0, -1):
+        nodes[i].next = nodes[i - 1]
+    if not nodes:
+        return None
+    nodes[0].next = None
+    return nodes[-1]`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 9, 11, 12, 14, 15],
+    watch: ['curr.val if curr else None', 'len(nodes)', 'nodes[i].val'],
+    iterationColumns: ['len(nodes)', 'i'],
+  },
   watch: ['curr?.val', 'nodes.length', 'nodes[i]?.val'],
   iterationColumns: ['nodes.length', 'i'],
   cases: CASES,
@@ -89,6 +110,25 @@ const iterative: SolutionSource = {
     }
     return prev;
 }`,
+  python: {
+    functionName: 'reverse_list',
+    approach:
+      'prev is the part already reversed, and curr is the rest. Each step saves curr.next in nxt (next is a built-in function in Python), ' +
+      'points curr back at prev, then moves prev and curr one node forward. When curr is None, prev is the new head.',
+    code: `def reverse_list(head: ListNode | None) -> ListNode | None:
+    prev = None
+    curr = head
+    while curr:
+        nxt = curr.next
+        curr.next = prev
+        prev = curr
+        curr = nxt
+    return prev`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10],
+    vars: { nxt: 'next' },
+    watch: ['prev.val if prev else None', 'curr.val if curr else None', 'nxt.val if nxt else None'],
+    iterationColumns: ['prev.val if prev else None', 'curr.val if curr else None'],
+  },
   watch: ['prev?.val', 'curr?.val', 'next?.val'],
   iterationColumns: ['prev?.val', 'curr?.val'],
   cases: CASES,

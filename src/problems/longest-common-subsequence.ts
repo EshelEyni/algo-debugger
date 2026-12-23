@@ -76,6 +76,27 @@ const table: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(m · n)' },
   functionName: 'longestCommonSubsequence',
   code: TABLE_CODE,
+  python: {
+    functionName: 'longest_common_subsequence',
+    approach:
+      'dp[i][j] is the LCS length of text1\'s first i letters and text2\'s first j letters. Row 0 and column 0 are 0 (an empty prefix). ' +
+      'If text1[i - 1] == text2[j - 1], that letter ends the LCS: dp[i - 1][j - 1] + 1. Otherwise one of the two last letters is not used: ' +
+      'max(dp[i - 1][j], dp[i][j - 1]). Build the table with a comprehension: [[0] * (n + 1)] * (m + 1) would repeat one and the same row.',
+    code: `def longest_common_subsequence(text1: str, text2: str) -> int:
+    m = len(text1)
+    n = len(text2)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if text1[i - 1] == text2[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+    return dp[m][n]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14],
+    watch: ['i', 'j', 'text1[i - 1]', 'text2[j - 1]'],
+    iterationColumns: ['i', 'dp[i]'],
+  },
   watch: ['i', 'j', 'text1[i - 1]', 'text2[j - 1]'],
   iterationColumns: ['i', 'dp[i]'],
   cases: CASES,
@@ -126,6 +147,24 @@ const twoRows: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(n)' },
   functionName: 'longestCommonSubsequence',
   code: ROWS_CODE,
+  python: {
+    functionName: 'longest_common_subsequence',
+    code: `def longest_common_subsequence(text1: str, text2: str) -> int:
+    n = len(text2)
+    prev = [0] * (n + 1)
+    for i in range(1, len(text1) + 1):
+        cur = [0] * (n + 1)
+        for j in range(1, n + 1):
+            if text1[i - 1] == text2[j - 1]:
+                cur[j] = prev[j - 1] + 1
+            else:
+                cur[j] = max(prev[j], cur[j - 1])
+        prev = cur
+    return prev[n]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 15],
+    watch: ['i', 'j', 'prev', 'cur'],
+    iterationColumns: ['i', 'prev'],
+  },
   watch: ['i', 'j', 'prev', 'cur'],
   iterationColumns: ['i', 'prev'],
   cases: CASES,

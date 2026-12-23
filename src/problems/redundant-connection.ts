@@ -62,6 +62,36 @@ const searchFirst: SolutionSource = {
     }
     return [];
 }`,
+  python: {
+    functionName: 'find_redundant_connection',
+    approach:
+      'Add the edges one at a time to adjacency lists. Before adding [a, b], BFS from a over the edges added so far. ' +
+      'If the search reaches b, then a and b are already connected, and this edge closes the cycle: return it. ' +
+      'Each search can cover the whole graph, so this is O(E²). ' +
+      'defaultdict(list) makes an empty list the first time a node is used, so there is no need to check for it.',
+    code: `from collections import defaultdict, deque
+
+
+def find_redundant_connection(edges: list[list[int]]) -> list[int]:
+    adj = defaultdict(list)
+    for a, b in edges:
+        seen = {a}
+        queue = deque([a])
+        while queue:
+            node = queue.popleft()
+            if node == b:
+                return [a, b]
+            for nb in adj[node]:
+                if nb not in seen:
+                    seen.add(nb)
+                    queue.append(nb)
+        adj[a].append(b)
+        adj[b].append(a)
+    return []`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 18, 25, 27],
+    watch: ['node', 'queue', 'seen'],
+    iterationColumns: ['a', 'b', 'seen'],
+  },
   watch: ['node', 'queue', 'seen'],
   iterationColumns: ['a', 'b', 'seen'],
   cases: CASES,
@@ -118,6 +148,26 @@ const unionFind: SolutionSource = {
     }
     return [];
 }`,
+  python: {
+    functionName: 'find_redundant_connection',
+    code: `def find_redundant_connection(edges: list[list[int]]) -> list[int]:
+    parent = list(range(len(edges) + 1))
+    for a, b in edges:
+        root_a = a
+        while parent[root_a] != root_a:
+            root_a = parent[root_a]
+        root_b = b
+        while parent[root_b] != root_b:
+            root_b = parent[root_b]
+        if root_a == root_b:
+            return [a, b]
+        parent[root_a] = root_b
+    return []`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 15, 17],
+    vars: { root_a: 'rootA', root_b: 'rootB' },
+    watch: ['root_a', 'root_b', 'parent'],
+    iterationColumns: ['a', 'b', 'parent'],
+  },
   watch: ['rootA', 'rootB', 'parent'],
   iterationColumns: ['a', 'b', 'parent'],
   cases: CASES,

@@ -81,6 +81,26 @@ const table: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(m · n)' },
   functionName: 'isInterleave',
   code: TABLE_CODE,
+  python: {
+    functionName: 'is_interleave',
+    code: `def is_interleave(s1: str, s2: str, s3: str) -> bool:
+    m = len(s1)
+    n = len(s2)
+    if m + n != len(s3):
+        return False
+    dp = [[False] * (n + 1) for _ in range(m + 1)]
+    dp[0][0] = True
+    for i in range(m + 1):
+        for j in range(n + 1):
+            if i > 0 and dp[i - 1][j] and s1[i - 1] == s3[i + j - 1]:
+                dp[i][j] = True
+            if j > 0 and dp[i][j - 1] and s2[j - 1] == s3[i + j - 1]:
+                dp[i][j] = True
+    return dp[m][n]`,
+    lines: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 14, 15, 19],
+    watch: ['i', 'j', 's3[i + j - 1] if i + j > 0 else None', 'dp[i][j]'],
+    iterationColumns: ['i', 'dp[i]'],
+  },
   watch: ['i', 'j', 's3[i + j - 1]', 'dp[i][j]'],
   iterationColumns: ['i', 'dp[i]'],
   cases: CASES,
@@ -95,7 +115,7 @@ const table: SolutionSource = {
     let message: Visual['message'];
     if ((fromS1 && i! > 0) || (fromS2 && j! > 0)) {
       const who = fromS1 ? 's1' : 's2';
-      message = ctx.cond ? { text: `s3[${i! + j! - 1}] can come from ${who}: dp[${i}][${j}] = true`, tone: 'success' } : { text: `s3[${i! + j! - 1}] cannot come from ${who} here`, tone: 'info' };
+      message = ctx.cond ? { text: `s3[${i! + j! - 1}] can come from ${who}: dp[${i}][${j}] is true`, tone: 'success' } : { text: `s3[${i! + j! - 1}] cannot come from ${who} here`, tone: 'info' };
     }
     const g = dp
       ? dpTable('dp-table', dp as Value[][], 'dp (row i: first i of s1; column j: first j of s2)', {
@@ -140,6 +160,28 @@ const oneRow: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(n)' },
   functionName: 'isInterleave',
   code: ROW_CODE,
+  python: {
+    functionName: 'is_interleave',
+    code: `def is_interleave(s1: str, s2: str, s3: str) -> bool:
+    m = len(s1)
+    n = len(s2)
+    if m + n != len(s3):
+        return False
+    dp = [False] * (n + 1)
+    for i in range(m + 1):
+        for j in range(n + 1):
+            if i == 0 and j == 0:
+                dp[j] = True
+            else:
+                from_s1 = i > 0 and dp[j] and s1[i - 1] == s3[i + j - 1]
+                from_s2 = j > 0 and dp[j - 1] and s2[j - 1] == s3[i + j - 1]
+                dp[j] = from_s1 or from_s2
+    return dp[n]`,
+    lines: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 19],
+    vars: { from_s1: 'fromS1', from_s2: 'fromS2' },
+    watch: ['i', 'j', 'from_s1', 'from_s2', 'dp'],
+    iterationColumns: ['i', 'dp'],
+  },
   watch: ['i', 'j', 'fromS1', 'fromS2', 'dp'],
   iterationColumns: ['i', 'dp'],
   cases: CASES,

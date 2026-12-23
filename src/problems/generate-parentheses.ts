@@ -59,6 +59,26 @@ const dfs: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'generate_parenthesis',
+    code: `def generate_parenthesis(n: int) -> list[str]:
+    res = []
+    stack = [("", 0, 0)]
+    while stack:
+        cur, open_count, close_count = stack.pop()
+        if len(cur) == 2 * n:
+            res.append(cur)
+            continue
+        if close_count < open_count:
+            stack.append((cur + ")", open_count, close_count + 1))
+        if open_count < n:
+            stack.append((cur + "(", open_count + 1, close_count))
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13, 14, 17],
+    vars: { open_count: 'open', close_count: 'close' },
+    watch: ['cur', 'open_count', 'close_count', 'res'],
+    iterationColumns: ['cur', 'open_count', 'close_count'],
+  },
   watch: ['cur', 'open', 'close', 'res'],
   iterationColumns: ['cur', 'open', 'close'],
   cases: CASES,
@@ -103,6 +123,24 @@ const levels: SolutionSource = {
     }
     return level.map((item) => item[0]);
 }`,
+  python: {
+    functionName: 'generate_parenthesis',
+    code: `def generate_parenthesis(n: int) -> list[str]:
+    level = [("", 0, 0)]
+    for step in range(2 * n):
+        next_level = []
+        for cur, open_count, close_count in level:
+            if open_count < n:
+                next_level.append((cur + "(", open_count + 1, close_count))
+            if close_count < open_count:
+                next_level.append((cur + ")", open_count, close_count + 1))
+        level = next_level
+    return [cur for cur, _, _ in level]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 13, 15],
+    vars: { next_level: 'next', open_count: 'open', close_count: 'close' },
+    watch: ['cur', 'open_count', 'close_count', 'len(next_level)'],
+    iterationColumns: ['step', 'len(level)'],
+  },
   watch: ['cur', 'open', 'close', 'next.length'],
   iterationColumns: ['step', 'level.length'],
   cases: CASES,

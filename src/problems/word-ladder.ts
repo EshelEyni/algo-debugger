@@ -105,6 +105,42 @@ function oneApart(a, b) {
     }
     return diff === 1;
 }`,
+  python: {
+    functionName: 'ladder_length',
+    approach:
+      'BFS one level at a time: queue holds the words that are `steps` words from begin_word. For each word, ' +
+      'check every word in the list; one that is one letter apart and not seen yet goes into next_words. ' +
+      'The first level that holds end_word gives the answer. Comparing with every word costs O(N · L) per word. ' +
+      'zip(a, b) pairs up the letters of two words. True counts as 1, so sum() counts the letters that differ.',
+    code: `def ladder_length(begin_word: str, end_word: str, word_list: list[str]) -> int:
+    if end_word not in word_list:
+        return 0
+    seen = {begin_word}
+    queue = [begin_word]
+    steps = 1
+    while queue:
+        next_words = []
+        for word in queue:
+            if word == end_word:
+                return steps
+            for cand in word_list:
+                if cand in seen or not one_apart(word, cand):
+                    continue
+                seen.add(cand)
+                next_words.append(cand)
+        queue = next_words
+        steps += 1
+    return 0
+
+
+# True when a and b differ in exactly one letter.
+def one_apart(a: str, b: str) -> bool:
+    return sum(x != y for x, y in zip(a, b)) == 1`,
+    lines: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 18, 19, 22, 23, 25, 0, 0, 0, 0, 0],
+    vars: { begin_word: 'beginWord', end_word: 'endWord', word_list: 'wordList', next_words: 'next' },
+    watch: ['steps', 'word', 'cand', 'next_words'],
+    iterationColumns: ['steps', 'queue'],
+  },
   watch: ['steps', 'word', 'cand', 'next'],
   iterationColumns: ['steps', 'queue'],
   cases: CASES,
@@ -163,6 +199,46 @@ const patterns: SolutionSource = {
     }
     return 0;
 }`,
+  python: {
+    functionName: 'ladder_length',
+    approach:
+      'Replace each letter of a word with "*" to get its patterns: "cat" gives "*at", "c*t" and "ca*". Two words are one letter apart ' +
+      'exactly when they share a pattern. First put every word in the bucket of each of its patterns. Then BFS as usual, ' +
+      'but a word\'s neighbors are the words in its L buckets, so there is no need to compare with every word. ' +
+      'defaultdict(list) makes an empty bucket the first time a pattern is used.',
+    code: `from collections import defaultdict
+
+
+def ladder_length(begin_word: str, end_word: str, word_list: list[str]) -> int:
+    if end_word not in word_list:
+        return 0
+    buckets = defaultdict(list)
+    for word in [begin_word, *word_list]:
+        for i in range(len(word)):
+            pattern = word[:i] + "*" + word[i + 1:]
+            buckets[pattern].append(word)
+    seen = {begin_word}
+    queue = [begin_word]
+    steps = 1
+    while queue:
+        next_words = []
+        for word in queue:
+            if word == end_word:
+                return steps
+            for i in range(len(word)):
+                pattern = word[:i] + "*" + word[i + 1:]
+                for cand in buckets[pattern]:
+                    if cand not in seen:
+                        seen.add(cand)
+                        next_words.append(cand)
+        queue = next_words
+        steps += 1
+    return 0`,
+    lines: [0, 0, 0, 1, 2, 3, 5, 6, 7, 8, 12, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 34, 35, 37],
+    vars: { begin_word: 'beginWord', end_word: 'endWord', word_list: 'wordList', next_words: 'next' },
+    watch: ['pattern', 'buckets.get(pattern)', 'next_words'],
+    iterationColumns: ['word', 'steps'],
+  },
   watch: ['pattern', 'buckets.get(pattern)', 'next'],
   iterationColumns: ['word', 'steps'],
   cases: CASES,

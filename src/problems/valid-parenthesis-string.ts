@@ -77,6 +77,30 @@ const setOfCounts: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(n)' },
   functionName: 'checkValidString',
   code: SET_CODE,
+  python: {
+    functionName: 'check_valid_string',
+    code: `def check_valid_string(s: str) -> bool:
+    opens = {0}
+    for ch in s:
+        new_opens = set()
+        for k in opens:
+            if ch == "(":
+                new_opens.add(k + 1)
+            elif ch == ")":
+                if k > 0:
+                    new_opens.add(k - 1)
+            else:
+                new_opens.add(k + 1)
+                new_opens.add(k)
+                if k > 0:
+                    new_opens.add(k - 1)
+        opens = new_opens
+    return 0 in opens`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 20, 22],
+    vars: { new_opens: 'next' },
+    watch: ['ch', 'k', 'opens', 'new_opens'],
+    iterationColumns: ['ch', 'opens'],
+  },
   watch: ['ch', 'k', 'opens', 'next'],
   iterationColumns: ['ch', 'opens'],
   cases: CASES,
@@ -127,6 +151,30 @@ const greedyRange: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'checkValidString',
   code: RANGE_CODE,
+  python: {
+    functionName: 'check_valid_string',
+    code: `def check_valid_string(s: str) -> bool:
+    lo = 0
+    hi = 0
+    for ch in s:
+        if ch == "(":
+            lo += 1
+            hi += 1
+        elif ch == ")":
+            lo -= 1
+            hi -= 1
+        else:
+            lo -= 1
+            hi += 1
+        if hi < 0:
+            return False
+        if lo < 0:
+            lo = 0
+    return lo == 0`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 18, 19, 22],
+    watch: ['ch', 'lo', 'hi'],
+    iterationColumns: ['ch', 'lo', 'hi'],
+  },
   watch: ['ch', 'lo', 'hi'],
   iterationColumns: ['ch', 'lo', 'hi'],
   cases: CASES,
@@ -143,7 +191,7 @@ const greedyRange: SolutionSource = {
     pointer(a, 'hi', hi >= -1 ? hi : undefined, 'orange');
     let message: Visual['message'];
     if (ctx.line === lineOf(RANGE_CODE, 'if (hi < 0)') && ctx.kind === 'test' && ctx.cond) message = { text: 'Even with every star as "(", too many ")" came', tone: 'danger' };
-    if (ctx.line === lineOf(RANGE_CODE, 'lo = 0;')) message = { text: 'lo went below 0: a star there would be nothing instead', tone: 'info' };
+    if (ctx.line === lineOf(RANGE_CODE, 'lo = 0;', 2)) message = { text: 'lo went below 0: a star there would be nothing instead', tone: 'info' };
     return visual(ctx, [letters(s, at), a], message);
   },
 };

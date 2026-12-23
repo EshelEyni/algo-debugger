@@ -93,6 +93,49 @@ const orderArray: SolutionSource = {
     }
     return out;
 }`,
+  python: {
+    functionName: 'run_lru_cache',
+    approach:
+      'A dict holds key → value. A deque holds the keys in use order: the least recently used first, the most recent last. ' +
+      'get and put move the key to the end of the deque. When a new key does not fit, popleft removes the first key. ' +
+      'Finding and removing a key in the deque is O(n), so this is slow for big caches. ' +
+      'Worth knowing: collections.OrderedDict keeps the order and the values together. ' +
+      'Its move_to_end(key) and popitem(last=False) make every call O(1).',
+    code: `from collections import deque
+
+
+def run_lru_cache(ops: list[str], args: list[list[int]]) -> list[int | None]:
+    capacity = 0
+    cache = {}
+    order = deque()
+    out = []
+    for i, op in enumerate(ops):
+        if op == "LRUCache":
+            capacity = args[i][0]
+            out.append(None)
+        elif op == "get":
+            key = args[i][0]
+            if key not in cache:
+                out.append(-1)
+                continue
+            order.remove(key)
+            order.append(key)
+            out.append(cache[key])
+        else:
+            key, value = args[i]
+            if key in cache:
+                order.remove(key)
+            elif len(cache) == capacity:
+                lru = order.popleft()
+                del cache[lru]
+            cache[key] = value
+            order.append(key)
+            out.append(None)
+    return out`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 33],
+    watch: ['op', 'key', 'order', 'cache'],
+    iterationColumns: ['op', 'order', 'out'],
+  },
   watch: ['op', 'key', 'order', 'cache'],
   iterationColumns: ['op', 'order', 'out'],
   cases: CASES,
@@ -191,6 +234,74 @@ class Node {
         this.next = null;
     }
 }`,
+  python: {
+    functionName: 'run_lru_cache',
+    approach:
+      'A doubly linked list keeps the nodes in use order, between two dummy nodes: left (least recent side) and right (most recent side). ' +
+      'The dict holds key → node, so a node is found in O(1). Each node knows its prev and next, so it is unlinked in O(1). ' +
+      'get and put move the node next to right. When the cache is too big, remove the node after left.',
+    code: `def run_lru_cache(ops: list[str], args: list[list[int]]) -> list[int | None]:
+    capacity = 0
+    cache = {}
+    left = Node(0, 0)
+    right = Node(0, 0)
+    left.next = right
+    right.prev = left
+    out = []
+    for i, op in enumerate(ops):
+        if op == "LRUCache":
+            capacity = args[i][0]
+            out.append(None)
+        elif op == "get":
+            node = cache.get(args[i][0])
+            if node is None:
+                out.append(-1)
+                continue
+            remove(node)
+            insert(node, right)
+            out.append(node.val)
+        else:
+            key, value = args[i]
+            if key in cache:
+                remove(cache[key])
+            node = Node(key, value)
+            cache[key] = node
+            insert(node, right)
+            if len(cache) > capacity:
+                lru = left.next
+                remove(lru)
+                del cache[lru.key]
+            out.append(None)
+    return out
+
+
+class Node:
+    def __init__(self, key: int, val: int):
+        self.key = key
+        self.val = val
+        self.prev = None
+        self.next = None
+
+
+# Unlinks a node from the list.
+def remove(node: Node) -> None:
+    node.prev.next = node.next
+    node.next.prev = node.prev
+
+
+# Links a node just before right (the most recent end).
+def insert(node: Node, right: Node) -> None:
+    prev = right.prev
+    prev.next = node
+    node.prev = prev
+    node.next = right
+    right.prev = node`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 32, 33, 34, 36, 39, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    // cache.get gives None for a missing key. In a drawing, null is the end of the list, so leave it out.
+    convert: ({ node, ...v }) => (node ? { ...v, node } : v),
+    watch: ['op', 'node.key if node else None', 'len(cache)'],
+    iterationColumns: ['op', 'len(cache)', 'out'],
+  },
   watch: ['op', 'node?.key', 'cache.size'],
   iterationColumns: ['op', 'cache.size', 'out'],
   cases: CASES,

@@ -42,6 +42,25 @@ const countEach: SolutionSource = {
   complexity: { time: 'O(n log n)', space: 'O(1) besides the output' },
   functionName: 'countBits',
   code: EACH_CODE,
+  python: {
+    functionName: 'count_bits',
+    approach:
+      'For each i, count its 1 bits on its own: x & (x - 1) clears the lowest 1 bit, so count the rounds until x is 0. ' +
+      'Python also has a built-in way: i.bit_count(), or bin(i).count("1").',
+    code: `def count_bits(n: int) -> list[int]:
+    res = []
+    for i in range(n + 1):
+        x = i
+        count = 0
+        while x:
+            x &= x - 1
+            count += 1
+        res.append(count)
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 12],
+    watch: ['i', 'x', 'count', 'res'],
+    iterationColumns: ['i', 'count', 'res'],
+  },
   watch: ['i', 'x', 'count', 'res'],
   iterationColumns: ['i', 'count', 'res'],
   cases: CASES,
@@ -74,6 +93,17 @@ const dp: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1) besides the output' },
   functionName: 'countBits',
   code: DP_CODE,
+  python: {
+    functionName: 'count_bits',
+    code: `def count_bits(n: int) -> list[int]:
+    res = [0] * (n + 1)
+    for i in range(1, n + 1):
+        res[i] = res[i >> 1] + (i & 1)
+    return res`,
+    lines: [1, 2, 3, 4, 6],
+    watch: ['i', 'i >> 1', 'i & 1', 'res'],
+    iterationColumns: ['i', 'res'],
+  },
   watch: ['i', 'i >> 1', 'i & 1', 'res'],
   iterationColumns: ['i', 'res'],
   cases: CASES,

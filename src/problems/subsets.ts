@@ -35,6 +35,23 @@ const grow: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'subsets',
+    approach:
+      'Start with one subset, the empty one. For each number, copy every subset you have so far and add the number to the copy. ' +
+      'The old subsets are those without the number; the copies are those with it. After all numbers, the list holds all 2ⁿ subsets. ' +
+      'range(len(res)) is computed once, before the loop, so the loop does not reach the new subsets. ' +
+      'The inner loop also fits on one line: res += [s + [num] for s in res].',
+    code: `def subsets(nums: list[int]) -> list[list[int]]:
+    res = [[]]
+    for num in nums:
+        for i in range(len(res)):
+            res.append(res[i] + [num])
+    return res`,
+    lines: [1, 2, 3, 5, 6, 9],
+    watch: ['num', 'i', 'res[i]'],
+    iterationColumns: ['num', 'len(res)'],
+  },
   watch: ['num', 'i', 'res[i]'],
   iterationColumns: ['num', 'res.length'],
   cases: [
@@ -81,6 +98,21 @@ const backtrack: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'subsets',
+    code: `def subsets(nums: list[int]) -> list[list[int]]:
+    res = []
+    stack = [(0, [])]
+    while stack:
+        start, subset = stack.pop()
+        res.append(subset)
+        for i in reversed(range(start, len(nums))):
+            stack.append((i + 1, subset + [nums[i]]))
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 11],
+    watch: ['start', 'subset', 'i'],
+    iterationColumns: ['subset', 'start'],
+  },
   watch: ['start', 'subset', 'i'],
   iterationColumns: ['subset', 'start'],
   cases: [

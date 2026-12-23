@@ -84,6 +84,47 @@ const partial: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(m + n)' },
   functionName: 'multiply',
   code: PARTIAL_CODE,
+  python: {
+    functionName: 'multiply',
+    approach:
+      'Like long multiplication on paper. For each digit of num2, from the right, multiply num1 by it digit by digit with a carry: that is row. ' +
+      'Shift row left by adding zeros, one per place of the digit. Add it to total with string addition (add_strings). ' +
+      'There, zip_longest pairs the digits from the right and uses "0" when one number is shorter. ' +
+      'Python integers can be as long as you like, but the problem does not allow int(num1) * int(num2).',
+    code: `from itertools import zip_longest
+
+
+def multiply(num1: str, num2: str) -> str:
+    if num1 == "0" or num2 == "0":
+        return "0"
+    total = "0"
+    for j in reversed(range(len(num2))):
+        row = ""
+        carry = 0
+        for i in reversed(range(len(num1))):
+            p = int(num1[i]) * int(num2[j]) + carry
+            row = str(p % 10) + row
+            carry = p // 10
+        if carry > 0:
+            row = str(carry) + row
+        row += "0" * (len(num2) - 1 - j)
+        total = add_strings(total, row)
+    return total
+
+
+def add_strings(a: str, b: str) -> str:
+    carry = 0
+    out = []
+    for x, y in zip_longest(reversed(a), reversed(b), fillvalue="0"):
+        carry, digit = divmod(int(x) + int(y) + carry, 10)
+        out.append(str(digit))
+    if carry > 0:
+        out.append(str(carry))
+    return "".join(reversed(out))`,
+    lines: [0, 0, 0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 17, 18, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    watch: ['j', 'i', 'row', 'total'],
+    iterationColumns: ['j', 'row', 'total'],
+  },
   watch: ['j', 'i', 'row', 'total'],
   iterationColumns: ['j', 'row', 'total'],
   cases: CASES,
@@ -128,6 +169,25 @@ const positions: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(m + n)' },
   functionName: 'multiply',
   code: POS_CODE,
+  python: {
+    functionName: 'multiply',
+    code: `def multiply(num1: str, num2: str) -> str:
+    m, n = len(num1), len(num2)
+    res = [0] * (m + n)
+    for i in reversed(range(m)):
+        for j in reversed(range(n)):
+            total = int(num1[i]) * int(num2[j]) + res[i + j + 1]
+            res[i + j + 1] = total % 10
+            res[i + j] += total // 10
+    k = 0
+    while k < len(res) - 1 and res[k] == 0:
+        k += 1
+    return "".join(map(str, res[k:]))`,
+    lines: [1, 2, 4, 5, 6, 7, 8, 9, 12, 13, 14, 16],
+    vars: { total: 'sum' },
+    watch: ['i', 'j', 'total', 'res'],
+    iterationColumns: ['i', 'res'],
+  },
   watch: ['i', 'j', 'sum', 'res'],
   iterationColumns: ['i', 'res'],
   cases: CASES,

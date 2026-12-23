@@ -58,6 +58,24 @@ const dpArray: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(n)' },
   functionName: 'rob',
   code: ARRAY_CODE,
+  python: {
+    functionName: 'rob',
+    code: `def rob(nums: list[int]) -> int:
+    n = len(nums)
+    if n == 1:
+        return nums[0]
+    answer = 0
+    for lo, hi in [(0, n - 2), (1, n - 1)]:
+        dp = [0] * (hi - lo + 2)
+        dp[1] = nums[lo]
+        for i in range(2, len(dp)):
+            dp[i] = max(dp[i - 1], dp[i - 2] + nums[lo + i - 1])
+        answer = max(answer, dp[-1])
+    return answer`,
+    lines: [1, 2, 2, 3, 5, 6, 7, 8, 9, 10, 12, 14],
+    watch: ['lo', 'hi', 'i', 'dp', 'answer'],
+    iterationColumns: ['lo', 'hi', 'dp', 'answer'],
+  },
   watch: ['lo', 'hi', 'i', 'dp', 'answer'],
   iterationColumns: ['lo', 'hi', 'dp', 'answer'],
   cases: CASES,
@@ -110,6 +128,29 @@ const twoVariables: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'rob',
   code: VARS_CODE,
+  python: {
+    functionName: 'rob',
+    approach:
+      'The same two runs, 0..n-2 and 1..n-1. Each run keeps best (the most so far) and before (the same one house earlier). ' +
+      'For house i: next_best = max(best, before + nums[i]). Then shift both in one line: before, best = best, next_best. The answer is the better run.',
+    code: `def rob(nums: list[int]) -> int:
+    n = len(nums)
+    if n == 1:
+        return nums[0]
+    answer = 0
+    for lo, hi in [(0, n - 2), (1, n - 1)]:
+        before = 0
+        best = 0
+        for i in range(lo, hi + 1):
+            next_best = max(best, before + nums[i])
+            before, best = best, next_best
+        answer = max(answer, best)
+    return answer`,
+    lines: [1, 2, 2, 3, 5, 6, 7, 8, 9, 10, 11, 14, 16],
+    vars: { next_best: 'next' },
+    watch: ['lo', 'hi', 'i', 'before', 'best', 'answer'],
+    iterationColumns: ['lo', 'hi', 'best', 'answer'],
+  },
   watch: ['lo', 'hi', 'i', 'before', 'best', 'answer'],
   iterationColumns: ['lo', 'hi', 'best', 'answer'],
   cases: CASES,

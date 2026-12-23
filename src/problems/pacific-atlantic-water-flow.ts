@@ -28,6 +28,13 @@ const CASES = [
 /** The cells in `result` so far, as keys. */
 const resultKeys = (v: Record<string, Value>) => keySet(v.result);
 
+/** Python's seen holds (r, c) tuples. The drawing expects r * cols + c, like the JavaScript set. */
+function seenAsNumbers(v: Record<string, Value>): Record<string, Value> {
+  if (!(v.seen instanceof Set)) return v;
+  const cols = (v.heights as Value[][])[0].length;
+  return { ...v, seen: new Set([...(v.seen as Set<[number, number]>)].map(([r, c]) => r * cols + c)) };
+}
+
 // ════════════════════════════ Solution 1: Flow down from each cell ════════════════════════════
 const flowDown: SolutionSource = {
   name: 'Flow down from each cell',
@@ -72,6 +79,44 @@ const flowDown: SolutionSource = {
     }
     return result;
 }`,
+  python: {
+    functionName: 'pacific_atlantic',
+    approach:
+      'For each cell, follow the water: a stack search that moves only to neighbors that are equal or lower. ' +
+      'If the search reaches the top or left edge, the water reaches the Pacific; the bottom or right edge, the Atlantic. ' +
+      'Stop early once both are reached. Each search can cover the whole grid, so this is O((m·n)²). ' +
+      'seen is a set of (r, c) tuples. A tuple can go into a set, but a list cannot, because a list can change.',
+    code: `def pacific_atlantic(heights: list[list[int]]) -> list[list[int]]:
+    rows, cols = len(heights), len(heights[0])
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    result = []
+    for r in range(rows):
+        for c in range(cols):
+            pacific = False
+            atlantic = False
+            seen = {(r, c)}
+            stack = [(r, c)]
+            while stack and not (pacific and atlantic):
+                cr, cc = stack.pop()
+                if cr == 0 or cc == 0:
+                    pacific = True
+                if cr == rows - 1 or cc == cols - 1:
+                    atlantic = True
+                for dr, dc in dirs:
+                    nr, nc = cr + dr, cc + dc
+                    if (0 <= nr < rows and 0 <= nc < cols
+                            and (nr, nc) not in seen
+                            and heights[nr][nc] <= heights[cr][cc]):
+                        seen.add((nr, nc))
+                        stack.append((nr, nc))
+            if pacific and atlantic:
+                result.append([r, c])
+    return result`,
+    lines: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 20, 21, 23, 23, 23, 24, 25, 29, 30, 34],
+    convert: seenAsNumbers,
+    watch: ['pacific', 'atlantic', 'stack', 'result'],
+    iterationColumns: ['r', 'result'],
+  },
   watch: ['pacific', 'atlantic', 'stack', 'result'],
   iterationColumns: ['r', 'result'],
   cases: CASES,
@@ -152,6 +197,43 @@ const climbUp: SolutionSource = {
     }
     return result;
 }`,
+  python: {
+    functionName: 'pacific_atlantic',
+    code: `def pacific_atlantic(heights: list[list[int]]) -> list[list[int]]:
+    rows, cols = len(heights), len(heights[0])
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    pac = [[False] * cols for _ in range(rows)]
+    atl = [[False] * cols for _ in range(rows)]
+    for ocean, reach in [("pacific", pac), ("atlantic", atl)]:
+        stack = []
+        for r in range(rows):
+            for c in range(cols):
+                if ocean == "pacific":
+                    border = r == 0 or c == 0
+                else:
+                    border = r == rows - 1 or c == cols - 1
+                if border:
+                    reach[r][c] = True
+                    stack.append((r, c))
+        while stack:
+            cr, cc = stack.pop()
+            for dr, dc in dirs:
+                nr, nc = cr + dr, cc + dc
+                if (0 <= nr < rows and 0 <= nc < cols
+                        and not reach[nr][nc]
+                        and heights[nr][nc] >= heights[cr][cc]):
+                    reach[nr][nc] = True
+                    stack.append((nr, nc))
+    result = []
+    for r in range(rows):
+        for c in range(cols):
+            if pac[r][c] and atl[r][c]:
+                result.append([r, c])
+    return result`,
+    lines: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 11, 11, 11, 12, 13, 14, 18, 19, 20, 21, 23, 23, 23, 24, 25, 30, 31, 32, 33, 34, 38],
+    watch: ['ocean', 'stack', 'result'],
+    iterationColumns: ['ocean', 'r'],
+  },
   watch: ['ocean', 'stack', 'result'],
   iterationColumns: ['ocean', 'r'],
   cases: CASES,

@@ -40,6 +40,18 @@ const table: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(m · n)' },
   functionName: 'uniquePaths',
   code: TABLE_CODE,
+  python: {
+    functionName: 'unique_paths',
+    code: `def unique_paths(m: int, n: int) -> int:
+    dp = [[1] * n for _ in range(m)]
+    for r in range(1, m):
+        for c in range(1, n):
+            dp[r][c] = dp[r - 1][c] + dp[r][c - 1]
+    return dp[m - 1][n - 1]`,
+    lines: [1, 2, 3, 4, 5, 8],
+    watch: ['r', 'c', 'dp[r - 1][c]', 'dp[r][c - 1]'],
+    iterationColumns: ['r', 'dp[r]'],
+  },
   watch: ['r', 'c', 'dp[r - 1][c]', 'dp[r][c - 1]'],
   iterationColumns: ['r', 'dp[r]'],
   cases: CASES,
@@ -85,6 +97,18 @@ const oneRow: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(n)' },
   functionName: 'uniquePaths',
   code: ROW_CODE,
+  python: {
+    functionName: 'unique_paths',
+    code: `def unique_paths(m: int, n: int) -> int:
+    row = [1] * n
+    for r in range(1, m):
+        for c in range(1, n):
+            row[c] += row[c - 1]
+    return row[n - 1]`,
+    lines: [1, 2, 3, 4, 5, 8],
+    watch: ['r', 'c', 'row'],
+    iterationColumns: ['r', 'row'],
+  },
   watch: ['r', 'c', 'row'],
   iterationColumns: ['r', 'row'],
   cases: CASES,

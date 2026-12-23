@@ -57,7 +57,7 @@ function listArray(ctx: StepContext): ArrayVisual | undefined {
   const key = ctx.vars.key as string | undefined;
   if (!store || key === undefined || !store.has(key)) return undefined;
   const list = store.get(key) as [number, string][];
-  return { ...array('list-values', list.map((x) => x[1]), `store.get("${key}") (timestamp below)`), indexLabels: list.map((x) => `t=${x[0]}`) };
+  return { ...array('list-values', list.map((x) => x[1]), `values of "${key}" (timestamp below)`), indexLabels: list.map((x) => `t=${x[0]}`) };
 }
 
 function getMessage(ctx: StepContext): Visual['message'] {
@@ -101,13 +101,47 @@ const linear: SolutionSource = {
     }
     return out;
 }`,
+  python: {
+    functionName: 'run_time_map',
+    approach:
+      'store maps each key to a list of (timestamp, value) tuples, in the order they were set. ' +
+      'It is a defaultdict(list), so a new key starts with an empty list by itself. ' +
+      'get walks the whole list and keeps the value of the last pair with timestamp <= time. ' +
+      'It reads with store.get(key, []), which does not add a missing key. set is O(1), but get is O(n).',
+    code: `from collections import defaultdict
+
+
+def run_time_map(ops: list[str], args: list[list]) -> list[str | None]:
+    store = defaultdict(list)
+    out = []
+    for i, op in enumerate(ops):
+        if op == "TimeMap":
+            out.append(None)
+        elif op == "set":
+            key, value, time = args[i]
+            store[key].append((time, value))
+            out.append(None)
+        elif op == "get":
+            key, time = args[i]
+            pairs = store.get(key, [])
+            res = ""
+            for timestamp, value in pairs:
+                if timestamp <= time:
+                    res = value
+            out.append(res)
+    return out`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 6, 7, 8, 9, 13, 14, 15, 16, 17, 18, 19, 20, 21, 24, 27],
+    vars: { pairs: 'list' },
+    watch: ['op', 'key', 'time', 'res'],
+    iterationColumns: ['op', 'out'],
+  },
   watch: ['op', 'key', 'time', 'res'],
   iterationColumns: ['op', 'out'],
   cases: CASES,
   visualize(ctx) {
     const list = listArray(ctx);
     if (list && ctx.loop?.line === 19) {
-      const j = ctx.vars.j as number;
+      const j = ctx.loop.index;
       pointer(list, 'j', j, 'orange');
       if (j < list.values.length) {
         const t = (ctx.vars.time as number) ?? 0;
@@ -165,6 +199,47 @@ const binary: SolutionSource = {
     }
     return out;
 }`,
+  python: {
+    functionName: 'run_time_map',
+    approach:
+      'Timestamps are set in increasing order, so each list of (timestamp, value) tuples is sorted. ' +
+      'store is a defaultdict(list), so a new key starts with an empty list by itself. ' +
+      'get binary-searches the list: if pairs[m] is at or before time, it is a candidate; save it and look right for a later one. ' +
+      'Otherwise look left. set is O(1), and get is O(log n). ' +
+      'The bisect module can do this search too: bisect_right gives the index just after the last timestamp <= time.',
+    code: `from collections import defaultdict
+
+
+def run_time_map(ops: list[str], args: list[list]) -> list[str | None]:
+    store = defaultdict(list)
+    out = []
+    for i, op in enumerate(ops):
+        if op == "TimeMap":
+            out.append(None)
+        elif op == "set":
+            key, value, time = args[i]
+            store[key].append((time, value))
+            out.append(None)
+        elif op == "get":
+            key, time = args[i]
+            pairs = store.get(key, [])
+            res = ""
+            l = 0
+            r = len(pairs) - 1
+            while l <= r:
+                m = (l + r) // 2
+                if pairs[m][0] <= time:
+                    res = pairs[m][1]
+                    l = m + 1
+                else:
+                    r = m - 1
+            out.append(res)
+    return out`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 6, 7, 8, 9, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 30, 33],
+    vars: { pairs: 'list' },
+    watch: ['op', 'key', 'time', 'res'],
+    iterationColumns: ['op', 'out'],
+  },
   watch: ['op', 'key', 'time', 'res'],
   iterationColumns: ['op', 'out'],
   cases: CASES,

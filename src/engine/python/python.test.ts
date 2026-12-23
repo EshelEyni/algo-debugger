@@ -76,6 +76,10 @@ describe('Python tracer', () => {
     expect(new Set(t.steps.map((s) => objectId(s.vars.a))).size).toBe(1);
   });
 
+  it('orders a set of strings the same way on every start', () => {
+    expect(py.evalExpr('sys.flags.hash_randomization', py.trace('import sys\ndef f():\n    pass', 'f', []).steps[0].vars)).toEqual({ ok: true, value: 0 });
+  });
+
   it('reports errors, syntax errors, a missing function and endless loops', () => {
     expect(run('def f(a):\n    return a[5]', [[1]]).error).toBe('IndexError: list index out of range');
     expect(run('def f(:\n    pass').setupError).toMatch(/syntax error on line 1/);
@@ -119,6 +123,28 @@ describe('Python expressions', () => {
   });
 });
 
+describe('Python hover', () => {
+  it('stops an expression that never ends', () => {
+    const loop = py.trace('def f(x):\n    return x\ndef g():\n    while True:\n        pass', 'f', [1]);
+    expect(py.evalExpr('g()', loop.steps[0].vars)).toMatchObject({ ok: false, kind: 'error', message: expect.stringMatching(/endless loop/) });
+    expect(py.evalExpr('x + 1', loop.steps[0].vars)).toEqual({ ok: true, value: 2 });
+  });
+
+  // The page evaluates each of these on every step, to know which words can show a value.
+  // A budget for the test: the first, middle and last steps of the first test case.
+  it('evaluates every hover expression of every solution', () => {
+    for (const p of problems) {
+      for (const s of p.solutions) {
+        const { steps } = runPythonSolution(py, s.python!).cases[0];
+        const hovers = new Set(tokenizePython(s.python!.code).flat().flatMap((t) => (t.hover ? [t.hover] : [])));
+        for (const at of [0, Math.floor(steps.length / 2), steps.length - 1]) {
+          for (const e of hovers) expect(py.evalExpr(e, steps[at].vars), `${p.id}: ${e}`).toBeDefined();
+        }
+      }
+    }
+  }, 60_000);
+});
+
 describe('Python tokenizer', () => {
   it('colors and hovers Python', () => {
     const [line] = tokenizePython('if len(nums) > 0 and x.get(k, 0): # note');
@@ -138,10 +164,8 @@ describe('Python solutions', () => {
     expect(validatePythonSolution(runPythonSolution(py, src))).toEqual([]);
   });
 
-  it('covers every Arrays & Hashing solution', () => {
-    const missing = problems
-      .filter((p) => p.category === 'Arrays & Hashing')
-      .flatMap((p) => p.solutions.filter((s) => !s.python).map((s) => `${p.id}: ${s.name}`));
+  it('covers every solution of every problem', () => {
+    const missing = problems.flatMap((p) => p.solutions.filter((s) => !s.python).map((s) => `${p.id}: ${s.name}`));
     expect(missing).toEqual([]);
   });
 
@@ -149,11 +173,16 @@ describe('Python solutions', () => {
     for (const p of problems) {
       for (const s of p.solutions) {
         if (!s.python) continue;
-        const kinds = (cases: Solution['cases']) => cases.map((c) => [c.steps[0].visual.arrays.length > 0, c.steps.at(-1)!.visual.message?.text.toLowerCase()]);
+        // An empty input, like no lists at all, draws nothing in JavaScript either.
+        const kinds = (cases: Solution['cases']) => cases.map(({ steps }) => {
+          const { arrays, graphs = [], grids = [] } = steps.at(-1)!.visual;
+          return [arrays.length + graphs.length + grids.length > 0, steps.at(-1)!.visual.message?.text.toLowerCase()];
+        });
         const shown = kinds(runPythonSolution(py, s.python).cases);
+        const inJs = kinds(s.cases);
         expect(shown.length, p.id).toBe(s.cases.length);
-        for (const [drawn, message] of shown) {
-          expect(drawn, p.id).toBe(true);
+        for (const [i, [drawn, message]] of shown.entries()) {
+          expect(drawn, p.id).toBe(inJs[i][0]);
           expect(message, p.id).toMatch(/^returned/);
         }
       }
@@ -177,6 +206,23 @@ describe('Python solutions', () => {
     expect(found.visual.arrays.map((a) => a.id)).toEqual(['nums', 'indexOf']);
   });
 
+  it('shows the Python names in the drawing', () => {
+    const stacks = runPythonSolution(py, problems.find((p) => p.id === 'min-stack')!.solutions[1].python!);
+    const labels = stacks.cases[0].steps.at(-1)!.visual.arrays.map((a) => a.label).join(' ');
+    expect(labels).toContain('min_stack');
+    expect(labels).not.toContain('minStack');
+    const paths = runPythonSolution(py, problems.find((p) => p.id === 'binary-tree-maximum-path-sum')!.solutions[1].python!);
+    const small = paths.cases[0].steps.flatMap((s) => s.visual.arrays.flatMap((a) => a.indexLabels ?? []));
+    expect(small).toContain('True');
+    expect(small).not.toContain('true');
+  });
+
+  it('draws a returned graph with cycles', () => {
+    const clone = runPythonSolution(py, problems.find((p) => p.id === 'clone-graph')!.solutions[1].python!);
+    expect(clone.cases[0].error).toBeUndefined();
+    expect(clone.cases[0].steps.at(-1)!.visual.graphs).toHaveLength(2);
+  });
+
   it('explains a missing line in python.lines', () => {
     const js: SolutionSource = {
       name: 'Short map',
@@ -188,6 +234,8 @@ describe('Python solutions', () => {
       visualize: () => ({ arrays: [] }),
     };
     const src = resolvePython(js, { functionName: 'f', code: 'def f(a):\n    return a', lines: [1], watch: [], iterationColumns: [] }, undefined);
-    expect(runPythonSolution(py, src).cases[0].error).toMatch(/no JavaScript line for Python line 2/);
+    expect(runPythonSolution(py, src).cases[0].error).toMatch(/has 1 entries, but the Python code has 2 lines/);
+    const zero = resolvePython(js, { functionName: 'f', code: 'def f(a):\n    return a', lines: [1, 0], watch: [], iterationColumns: [] }, undefined);
+    expect(runPythonSolution(py, zero).cases[0].error).toMatch(/no JavaScript line for Python line 2/);
   });
 });

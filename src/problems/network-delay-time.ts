@@ -66,6 +66,30 @@ const bellmanFord: SolutionSource = {
     }
     return best === Infinity ? -1 : best;
 }`,
+  python: {
+    functionName: 'network_delay_time',
+    approach:
+      'dist[x] is the best known time to reach x: 0 for k, ∞ for the rest. One round looks at every edge u → v: if going through u ' +
+      'is faster (dist[u] + time < dist[v]), lower dist[v]. A shortest path has at most n - 1 edges, so n - 1 rounds are enough; ' +
+      'stop early when a round changes nothing. The answer is the biggest distance. float("inf") is the ∞: it is bigger than any number.',
+    code: `def network_delay_time(times: list[list[int]], n: int, k: int) -> int:
+    dist = [float("inf")] * (n + 1)
+    dist[k] = 0
+    for round_num in range(1, n):
+        changed = False
+        for u, v, time in times:
+            if dist[u] + time < dist[v]:
+                dist[v] = dist[u] + time
+                changed = True
+        if not changed:
+            break
+    best = max(dist[1:])
+    return -1 if best == float("inf") else best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 16, 20],
+    vars: { round_num: 'round', u: 'from', v: 'to' },
+    watch: ['round_num', 'u', 'v', 'dist'],
+    iterationColumns: ['round_num', 'changed', 'dist'],
+  },
   watch: ['round', 'from', 'to', 'dist'],
   iterationColumns: ['round', 'changed', 'dist'],
   cases: CASES,
@@ -125,6 +149,37 @@ const dijkstra: SolutionSource = {
     }
     return dist.size === n ? Math.max(...dist.values()) : -1;
 }${HEAP_CODE}`,
+  python: {
+    functionName: 'network_delay_time',
+    approach:
+      'A min-heap holds (time, node) tuples, starting with (0, k). Pop the smallest. If the node already has a final time, skip it. ' +
+      'Otherwise its time is final: no other path can be faster, because every other waiting path is already at least as long. ' +
+      'Push each neighbor with the time through this node. The answer is the biggest final time, if every node got one. ' +
+      'heapq compares tuples item by item, so the time comes first. defaultdict(list) makes the empty neighbor lists.',
+    code: `import heapq
+from collections import defaultdict
+
+
+def network_delay_time(times: list[list[int]], n: int, k: int) -> int:
+    adj = defaultdict(list)
+    for u, v, time in times:
+        adj[u].append((v, time))
+    dist = {}
+    heap = [(0, k)]
+    while heap:
+        d, node = heapq.heappop(heap)
+        if node in dist:
+            continue
+        dist[node] = d
+        for nxt, time in adj[node]:
+            if nxt not in dist:
+                heapq.heappush(heap, (d + time, nxt))
+    return max(dist.values()) if len(dist) == n else -1`,
+    lines: [0, 0, 0, 0, 1, 2, 3, 7, 9, 10, 12, 13, 14, 15, 17, 18, 19, 20, 24],
+    vars: { u: 'from', v: 'to', nxt: 'next' },
+    watch: ['node', 'd', 'dist'],
+    iterationColumns: ['node', 'd', 'len(heap)'],
+  },
   watch: ['node', 'd', 'dist'],
   iterationColumns: ['node', 'd', 'heap.length'],
   cases: CASES,

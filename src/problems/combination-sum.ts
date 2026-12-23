@@ -48,6 +48,30 @@ const backtrack: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'combination_sum',
+    approach:
+      'A stack item (start, combo, total) is a partial combination with its sum. Pop one. If total equals the target, record combo. ' +
+      'Otherwise try each number nums[i] with i ≥ start (the same number again is allowed, so the new start is i). ' +
+      'A number that would push the total past the target is skipped, which cuts that whole branch. ' +
+      'combo + [nums[i]] makes a new list, so stack items never share one. ' +
+      'The recursive version keeps one list: it appends a number, calls itself, and pops the number again.',
+    code: `def combination_sum(nums: list[int], target: int) -> list[list[int]]:
+    res = []
+    stack = [(0, [], 0)]
+    while stack:
+        start, combo, total = stack.pop()
+        if total == target:
+            res.append(combo)
+            continue
+        for i in reversed(range(start, len(nums))):
+            if total + nums[i] <= target:
+                stack.append((i, combo + [nums[i]], total + nums[i]))
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 16],
+    watch: ['combo', 'total', 'i'],
+    iterationColumns: ['combo', 'total'],
+  },
   watch: ['combo', 'total', 'i'],
   iterationColumns: ['combo', 'total'],
   cases: [
@@ -98,6 +122,20 @@ const bySum: SolutionSource = {
     }
     return dp[target];
 }`,
+  python: {
+    functionName: 'combination_sum',
+    code: `def combination_sum(nums: list[int], target: int) -> list[list[int]]:
+    dp = [[] for _ in range(target + 1)]
+    dp[0].append([])
+    for num in nums:
+        for s in range(num, target + 1):
+            for combo in dp[s - num]:
+                dp[s].append(combo + [num])
+    return dp[target]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 11],
+    watch: ['num', 's', 'combo', 'dp[s]'],
+    iterationColumns: ['num', 'len(dp[target])'],
+  },
   watch: ['num', 's', 'combo', 'dp[s]'],
   iterationColumns: ['num', 'dp[target].length'],
   cases: [

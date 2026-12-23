@@ -57,6 +57,32 @@ const split: SolutionSource = {
     }
     return dummy.left;
 }${TREE_NODE}`,
+  python: {
+    functionName: 'build_tree',
+    code: `def build_tree(preorder: list[int], inorder: list[int]) -> TreeNode | None:
+    dummy = TreeNode(0)
+    jobs = [(dummy, "left", 0, len(inorder) - 1)]
+    p = 0
+    while jobs:
+        parent, side, l, r = jobs.pop()
+        if l > r:
+            continue
+        node = TreeNode(preorder[p])
+        p += 1
+        setattr(parent, side, node)
+        mid = inorder.index(node.val)
+        jobs.append((node, "right", mid + 1, r))
+        jobs.append((node, "left", l, mid - 1))
+    return dummy.left`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 17],
+    watch: ['p', 'l', 'r', 'mid'],
+    iterationColumns: ['l', 'r', 'p'],
+    approach:
+      'A job says: build the subtree made of inorder[l..r], and hang it on parent at side. Jobs run in pre-order (left job on top), ' +
+      'so the next unused value of preorder (index p) is always the root of the current job. Find it in inorder at mid: ' +
+      'inorder[l..mid - 1] is its left subtree, inorder[mid + 1..r] its right subtree. inorder.index() costs O(n) per node. ' +
+      'side is the text "left" or "right", so setattr(parent, side, node) sets the right attribute.',
+  },
   watch: ['p', 'l', 'r', 'mid'],
   iterationColumns: ['l', 'r', 'p'],
   cases: CASES,
@@ -121,6 +147,28 @@ const onePass: SolutionSource = {
     }
     return root;
 }${TREE_NODE}`,
+  python: {
+    functionName: 'build_tree',
+    code: `def build_tree(preorder: list[int], inorder: list[int]) -> TreeNode | None:
+    root = TreeNode(preorder[0])
+    stack = [root]
+    j = 0
+    for i in range(1, len(preorder)):
+        node = TreeNode(preorder[i])
+        parent = None
+        while stack and stack[-1].val == inorder[j]:
+            parent = stack.pop()
+            j += 1
+        if parent:
+            parent.right = node
+        else:
+            stack[-1].left = node
+        stack.append(node)
+    return root`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 17, 19],
+    watch: ['i', 'j', 'parent', 'len(stack)'],
+    iterationColumns: ['i', 'j'],
+  },
   watch: ['i', 'j', 'parent', 'stack.length'],
   iterationColumns: ['i', 'j'],
   cases: CASES,

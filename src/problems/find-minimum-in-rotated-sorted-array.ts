@@ -31,6 +31,21 @@ const linear: SolutionSource = {
     }
     return min;
 }`,
+  python: {
+    functionName: 'find_min',
+    approach:
+      'Walk the array once and keep the smallest number seen. It works for any array, rotated or not, but it is O(n). ' +
+      'In Python, min(nums) does the same in one call.',
+    code: `def find_min(nums: list[int]) -> int:
+    min_val = nums[0]
+    for i in range(1, len(nums)):
+        min_val = min(min_val, nums[i])
+    return min_val`,
+    lines: [1, 2, 3, 4, 6],
+    vars: { min_val: 'min' },
+    watch: ['nums[i]', 'min_val'],
+    iterationColumns: ['i', 'nums[i]', 'min_val'],
+  },
   watch: ['nums[i]', 'min'],
   iterationColumns: ['i', 'nums[i]', 'min'],
   cases: CASES,
@@ -69,6 +84,22 @@ const binary: SolutionSource = {
     }
     return nums[l];
 }`,
+  python: {
+    functionName: 'find_min',
+    code: `def find_min(nums: list[int]) -> int:
+    l = 0
+    r = len(nums) - 1
+    while l < r:
+        m = (l + r) // 2
+        if nums[m] > nums[r]:
+            l = m + 1
+        else:
+            r = m
+    return nums[l]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 12],
+    watch: ['nums[m]', 'nums[r]', 'l', 'r'],
+    iterationColumns: ['l', 'r', 'm', 'nums[m]'],
+  },
   watch: ['nums[m]', 'nums[r]', 'l', 'r'],
   iterationColumns: ['l', 'r', 'm', 'nums[m]'],
   cases: CASES,

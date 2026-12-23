@@ -32,6 +32,18 @@ const bruteForce: SolutionSource = {
     }
     return best;
 }`,
+  python: {
+    functionName: 'max_profit',
+    code: `def max_profit(prices: list[int]) -> int:
+    best = 0
+    for i in range(len(prices)):
+        for j in range(i + 1, len(prices)):
+            best = max(best, prices[j] - prices[i])
+    return best`,
+    lines: [1, 2, 3, 4, 5, 8],
+    watch: ['prices[i]', 'prices[j]', 'prices[j] - prices[i]', 'best'],
+    iterationColumns: ['i', 'prices[i]', 'best'],
+  },
   watch: ['prices[i]', 'prices[j]', 'prices[j] - prices[i]', 'best'],
   iterationColumns: ['i', 'prices[i]', 'best'],
   cases: CASES,
@@ -78,6 +90,21 @@ const slidingWindow: SolutionSource = {
     }
     return best;
 }`,
+  python: {
+    functionName: 'max_profit',
+    code: `def max_profit(prices: list[int]) -> int:
+    l = 0
+    best = 0
+    for r in range(1, len(prices)):
+        if prices[r] < prices[l]:
+            l = r
+        else:
+            best = max(best, prices[r] - prices[l])
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 11],
+    watch: ['prices[l]', 'prices[r]', 'prices[r] - prices[l]', 'best'],
+    iterationColumns: ['r', 'prices[r]', 'l', 'best'],
+  },
   watch: ['prices[l]', 'prices[r]', 'prices[r] - prices[l]', 'best'],
   iterationColumns: ['r', 'prices[r]', 'l', 'best'],
   cases: CASES,

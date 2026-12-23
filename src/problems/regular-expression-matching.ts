@@ -81,6 +81,28 @@ const backtracking: SolutionSource = {
   complexity: { time: 'O(2^(m + n)) in the worst case', space: 'O(m + n)' },
   functionName: 'isMatch',
   code: BACK_CODE,
+  python: {
+    functionName: 'is_match',
+    code: `def is_match(s: str, p: str) -> bool:
+    stack = [(0, 0)]
+    while stack:
+        i, j = stack.pop()
+        if j == len(p):
+            if i == len(s):
+                return True
+            continue
+        first = i < len(s) and p[j] in (s[i], ".")
+        if j + 1 < len(p) and p[j + 1] == "*":
+            stack.append((i, j + 2))
+            if first:
+                stack.append((i + 1, j))
+        elif first:
+            stack.append((i + 1, j + 1))
+    return False`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 13, 14, 15, 17, 18, 21],
+    watch: ['i', 'j', 'first', 'stack'],
+    iterationColumns: ['i', 'j', 'stack'],
+  },
   watch: ['i', 'j', 'first', 'stack'],
   iterationColumns: ['i', 'j', 'stack'],
   cases: CASES,
@@ -128,6 +150,25 @@ const table: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(m · n)' },
   functionName: 'isMatch',
   code: DP_CODE,
+  python: {
+    functionName: 'is_match',
+    code: `def is_match(s: str, p: str) -> bool:
+    m = len(s)
+    n = len(p)
+    dp = [[False] * (n + 1) for _ in range(m + 1)]
+    dp[m][n] = True
+    for i in range(m, -1, -1):
+        for j in range(n - 1, -1, -1):
+            first = i < m and p[j] in (s[i], ".")
+            if j + 1 < n and p[j + 1] == "*":
+                dp[i][j] = dp[i][j + 2] or (first and dp[i + 1][j])
+            else:
+                dp[i][j] = first and dp[i + 1][j + 1]
+    return dp[0][0]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16],
+    watch: ['i', 'j', 'first', 'dp[i][j]'],
+    iterationColumns: ['i', 'dp[i]'],
+  },
   watch: ['i', 'j', 'first', 'dp[i][j]'],
   iterationColumns: ['i', 'dp[i]'],
   cases: CASES,

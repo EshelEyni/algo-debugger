@@ -41,6 +41,19 @@ const dpArray: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(n)' },
   functionName: 'climbStairs',
   code: ARRAY_CODE,
+  python: {
+    functionName: 'climb_stairs',
+    code: `def climb_stairs(n: int) -> int:
+    dp = [0] * (n + 1)
+    dp[0] = 1
+    dp[1] = 1
+    for i in range(2, n + 1):
+        dp[i] = dp[i - 1] + dp[i - 2]
+    return dp[n]`,
+    lines: [1, 2, 3, 4, 5, 6, 8],
+    watch: ['i', 'dp[i - 1]', 'dp[i - 2]', 'dp'],
+    iterationColumns: ['i', 'dp[i]'],
+  },
   watch: ['i', 'dp[i - 1]', 'dp[i - 2]', 'dp'],
   iterationColumns: ['i', 'dp[i]'],
   cases: CASES,
@@ -76,6 +89,24 @@ const twoVariables: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'climbStairs',
   code: VARS_CODE,
+  python: {
+    functionName: 'climb_stairs',
+    approach:
+      'dp[i] only reads dp[i - 1] and dp[i - 2], so the whole list is not needed. cur is the ways to reach step i - 1 and prev the ways ' +
+      'to reach step i - 2. Each pass computes next_ways = prev + cur, then shifts both up one step. ' +
+      'The shift is one line in Python: prev, cur = cur, next_ways.',
+    code: `def climb_stairs(n: int) -> int:
+    prev = 1
+    cur = 1
+    for i in range(2, n + 1):
+        next_ways = prev + cur
+        prev, cur = cur, next_ways
+    return cur`,
+    lines: [1, 2, 3, 4, 5, 6, 9],
+    vars: { next_ways: 'next' },
+    watch: ['i', 'prev', 'cur', 'next_ways'],
+    iterationColumns: ['i', 'prev', 'cur'],
+  },
   watch: ['i', 'prev', 'cur', 'next'],
   iterationColumns: ['i', 'prev', 'cur'],
   cases: CASES,
@@ -85,7 +116,7 @@ const twoVariables: SolutionSource = {
     const row = windowRow('window', 'the values kept', [['prev', v.prev], ['cur', v.cur], ['next', v.next]], active);
     let message: Visual['message'];
     if (active === 'next') message = { text: `Ways to step ${v.i} = ${v.prev} + ${v.cur} = ${(v.prev as number) + (v.cur as number)}`, tone: 'info' };
-    if (active === 'prev') message = { text: 'Move up one step: prev takes cur, cur takes next', tone: 'info' };
+    if (active === 'prev') message = { text: 'Move up one step: prev takes cur, cur takes the new value', tone: 'info' };
     return visual(ctx, [row], message);
   },
 };

@@ -54,6 +54,31 @@ function sameTree(a, b) {
     }
     return a.val === b.val && sameTree(a.left, b.left) && sameTree(a.right, b.right);
 }`,
+  python: {
+    functionName: 'is_subtree',
+    code: `def is_subtree(root: TreeNode | None, sub_root: TreeNode | None) -> bool:
+    stack = [root] if root else []
+    while stack:
+        node = stack.pop()
+        if same_tree(node, sub_root):
+            return True
+        if node.left:
+            stack.append(node.left)
+        if node.right:
+            stack.append(node.right)
+    return False
+
+
+# True when trees a and b have the same shape and values.
+def same_tree(a: TreeNode | None, b: TreeNode | None) -> bool:
+    if a is None or b is None:
+        return a is b
+    return a.val == b.val and same_tree(a.left, b.left) and same_tree(a.right, b.right)`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 9, 11, 12, 15, 0, 0, 0, 0, 0, 0, 0],
+    vars: { sub_root: 'subRoot' },
+    watch: ['node', 'len(stack)'],
+    iterationColumns: ['node.val', 'len(stack)'],
+  },
   watch: ['node', 'stack.length'],
   iterationColumns: ['node.val', 'stack.length'],
   cases: CASES,
@@ -107,6 +132,30 @@ function serialize(node) {
     }
     return [String(node.val), ...serialize(node.left), ...serialize(node.right)];
 }`,
+  python: {
+    functionName: 'is_subtree',
+    code: `def is_subtree(root: TreeNode | None, sub_root: TreeNode | None) -> bool:
+    text = serialize(root)
+    pattern = serialize(sub_root)
+    for i in range(len(text) - len(pattern) + 1):
+        k = 0
+        while k < len(pattern) and text[i + k] == pattern[k]:
+            k += 1
+        if k == len(pattern):
+            return True
+    return False
+
+
+# The tree in pre-order, with "#" for each missing child.
+def serialize(node: TreeNode | None) -> list[str]:
+    if node is None:
+        return ["#"]
+    return [str(node.val), *serialize(node.left), *serialize(node.right)]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 13, 0, 0, 0, 0, 0, 0, 0],
+    vars: { sub_root: 'subRoot' },
+    watch: ['i', 'k', 'text[i + k] if i + k < len(text) else None', 'pattern[k] if k < len(pattern) else None'],
+    iterationColumns: ['i', 'k'],
+  },
   watch: ['i', 'k', 'text[i + k]', 'pattern[k]'],
   iterationColumns: ['i', 'k'],
   cases: CASES,

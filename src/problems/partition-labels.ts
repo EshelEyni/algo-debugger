@@ -61,6 +61,29 @@ const search: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(1) besides the output' },
   functionName: 'partitionLabels',
   code: SEARCH_CODE,
+  python: {
+    functionName: 'partition_labels',
+    approach:
+      'A piece starts at start and must reach the last position of s[start]. Walk i through the piece: every letter in it must also ' +
+      'end inside, so push end out to that letter\'s last position. When i passes end, the piece is closed. ' +
+      's.rfind(c) gives the last position of c. It scans s, so this is O(n²). ' +
+      'The inner loop is a while, because range() would fix the end before the loop starts.',
+    code: `def partition_labels(s: str) -> list[int]:
+    sizes = []
+    start = 0
+    while start < len(s):
+        i = start
+        end = s.rfind(s[start])
+        while i <= end:
+            end = max(end, s.rfind(s[i]))
+            i += 1
+        sizes.append(end - start + 1)
+        start = end + 1
+    return sizes`,
+    lines: [1, 2, 3, 4, 5, 5, 6, 7, 6, 9, 10, 12],
+    watch: ['start', 'i', 'end', 'sizes'],
+    iterationColumns: ['start', 'end', 'sizes'],
+  },
   watch: ['start', 'i', 'end', 'sizes'],
   iterationColumns: ['start', 'end', 'sizes'],
   cases: CASES,
@@ -104,6 +127,27 @@ const lastMap: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1) (at most 26 letters)' },
   functionName: 'partitionLabels',
   code: MAP_CODE,
+  python: {
+    functionName: 'partition_labels',
+    approach:
+      'First record each letter\'s last position. The dict comprehension writes every index, so the last one stays. ' +
+      'Then walk i through s. end is the farthest last position of any letter in the current piece. ' +
+      'When i reaches end, no letter of the piece appears later: cut there and start a new piece.',
+    code: `def partition_labels(s: str) -> list[int]:
+    last = {c: i for i, c in enumerate(s)}
+    sizes = []
+    start = 0
+    end = 0
+    for i, c in enumerate(s):
+        end = max(end, last[c])
+        if i == end:
+            sizes.append(end - start + 1)
+            start = i + 1
+    return sizes`,
+    lines: [1, 2, 6, 7, 8, 9, 10, 11, 12, 13, 16],
+    watch: ['i', 'c', 'start', 'end', 'sizes'],
+    iterationColumns: ['i', 'end', 'sizes'],
+  },
   watch: ['i', 'start', 'end', 'sizes'],
   iterationColumns: ['i', 'end', 'sizes'],
   cases: CASES,

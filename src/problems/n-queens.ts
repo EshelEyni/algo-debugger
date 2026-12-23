@@ -83,6 +83,33 @@ function safe(queens, row, col) {
     }
     return true;
 }`,
+  python: {
+    functionName: 'solve_n_queens',
+    code: `def solve_n_queens(n: int) -> list[list[str]]:
+    res = []
+    stack = [[]]
+    while stack:
+        queens = stack.pop()
+        row = len(queens)
+        if row == n:
+            res.append(["." * c + "Q" + "." * (n - c - 1) for c in queens])
+            continue
+        for col in reversed(range(n)):
+            if safe(queens, row, col):
+                stack.append(queens + [col])
+    return res
+
+
+# True when a queen at (row, col) is not attacked by the queens above it.
+def safe(queens: list[int], row: int, col: int) -> bool:
+    for r, c in enumerate(queens):
+        if c == col or abs(c - col) == row - r:
+            return False
+    return True`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 17, 0, 0, 0, 0, 0, 0, 0, 0],
+    watch: ['queens', 'row', 'col'],
+    iterationColumns: ['queens', 'row'],
+  },
   watch: ['queens', 'row', 'col'],
   iterationColumns: ['queens', 'row'],
   cases: CASES,
@@ -146,6 +173,47 @@ const sets: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'solve_n_queens',
+    approach:
+      'Keep one placement on the board (queens) and three sets: used columns, used diagonals (row - col is the same along a "\\" diagonal), ' +
+      'and used anti-diagonals (row + col is the same along a "/"). A stack item (row, col, leaving) tries a queen at (row, col). ' +
+      'If a set already has its column or a diagonal, skip it. Otherwise place it, and add a "leaving" item that removes it later, ' +
+      'after every placement below it is explored, like a return in recursion.',
+    code: `def solve_n_queens(n: int) -> list[list[str]]:
+    res = []
+    queens = []
+    cols = set()
+    diag = set()
+    anti = set()
+    stack = []
+    for c in reversed(range(n)):
+        stack.append((0, c, False))
+    while stack:
+        row, col, leaving = stack.pop()
+        if leaving:
+            queens.pop()
+            cols.remove(col)
+            diag.remove(row - col)
+            anti.remove(row + col)
+            continue
+        if col in cols or row - col in diag or row + col in anti:
+            continue
+        queens.append(col)
+        cols.add(col)
+        diag.add(row - col)
+        anti.add(row + col)
+        stack.append((row, col, True))
+        if row == n - 1:
+            res.append(["." * c + "Q" + "." * (n - c - 1) for c in queens])
+            continue
+        for c in reversed(range(n)):
+            stack.append((row + 1, c, False))
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 23, 24, 25, 26, 27, 28, 29, 30, 32, 33, 36],
+    watch: ['row', 'col', 'cols', 'diag', 'anti'],
+    iterationColumns: ['row', 'col', 'queens'],
+  },
   watch: ['row', 'col', 'cols', 'diag', 'anti'],
   iterationColumns: ['row', 'col', 'queens'],
   cases: CASES,

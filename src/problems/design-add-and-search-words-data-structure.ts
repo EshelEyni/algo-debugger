@@ -76,6 +76,37 @@ const list: SolutionSource = {
     }
     return out;
 }`,
+  python: {
+    functionName: 'run_word_dictionary',
+    code: `def run_word_dictionary(ops: list[str], args: list[list[str]]) -> list[bool | None]:
+    words = []
+    out = []
+    for i, op in enumerate(ops):
+        if op == "WordDictionary":
+            words = []
+            out.append(None)
+            continue
+        word = args[i][0]
+        if op == "addWord":
+            words.append(word)
+            out.append(None)
+        else:
+            found = False
+            for w in words:
+                if len(w) != len(word):
+                    continue
+                k = 0
+                while k < len(w) and word[k] in (".", w[k]):
+                    k += 1
+                if k == len(w):
+                    found = True
+                    break
+            out.append(found)
+    return out`,
+    lines: [1, 2, 3, 4, 7, 8, 9, 9, 6, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 23, 24, 25, 28, 31],
+    watch: ['word', 'w', 'k', 'found'],
+    iterationColumns: ['op', 'word', 'out'],
+  },
   watch: ['word', 'w', 'k', 'found'],
   iterationColumns: ['op', 'word', 'out'],
   cases: CASES,
@@ -157,6 +188,54 @@ const trie: SolutionSource = {
     }
     return out;
 }`,
+  python: {
+    functionName: 'run_word_dictionary',
+    code: `def run_word_dictionary(ops: list[str], args: list[list[str]]) -> list[bool | None]:
+    root = None
+    out = []
+    for i, op in enumerate(ops):
+        if op == "WordDictionary":
+            root = TrieNode()
+            out.append(None)
+            continue
+        word = args[i][0]
+        if op == "addWord":
+            node = root
+            for ch in word:
+                if ch not in node.children:
+                    node.children[ch] = TrieNode()
+                node = node.children[ch]
+            node.end = True
+            out.append(None)
+        else:
+            found = False
+            stack = [(root, 0)]
+            while stack and not found:
+                node, k = stack.pop()
+                if k == len(word):
+                    found = node.end
+                elif word[k] == ".":
+                    for child in node.children.values():
+                        stack.append((child, k + 1))
+                elif word[k] in node.children:
+                    stack.append((node.children[word[k]], k + 1))
+            out.append(found)
+    return out
+
+
+class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.end = False`,
+    lines: [1, 2, 3, 4, 7, 8, 9, 9, 6, 10, 11, 12, 13, 14, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 31, 32, 35, 38, 0, 0, 0, 0, 0, 0],
+    watch: ['word', 'k', 'word[k] if k < len(word) else None', 'found'],
+    iterationColumns: ['op', 'word', 'out'],
+    approach:
+      'addWord inserts the word into a trie, as in Implement Trie. A small TrieNode class holds a dict of children and the end mark. ' +
+      'search walks the trie with a stack of (node, k) items: node has matched the first k letters of the pattern. ' +
+      'A letter follows its one child. A "." pushes every child, because it may be any letter. ' +
+      'Reaching k == len(word) at a node with end set means a match.',
+  },
   watch: ['word', 'k', 'word[k]', 'found'],
   iterationColumns: ['op', 'word', 'out'],
   cases: CASES,

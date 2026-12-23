@@ -42,6 +42,19 @@ const dpArray: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(n)' },
   functionName: 'lengthOfLIS',
   code: DP_CODE,
+  python: {
+    functionName: 'length_of_lis',
+    code: `def length_of_lis(nums: list[int]) -> int:
+    dp = [1] * len(nums)
+    for i in range(1, len(nums)):
+        for j in range(i):
+            if nums[j] < nums[i] and dp[j] + 1 > dp[i]:
+                dp[i] = dp[j] + 1
+    return max(dp)`,
+    lines: [1, 2, 3, 4, 5, 6, 10],
+    watch: ['i', 'j', 'nums[j] < nums[i]', 'dp'],
+    iterationColumns: ['i', 'dp[i]'],
+  },
   watch: ['i', 'j', 'nums[j] < nums[i]', 'dp'],
   iterationColumns: ['i', 'dp[i]'],
   cases: CASES,
@@ -101,6 +114,32 @@ const tailsSolution: SolutionSource = {
   complexity: { time: 'O(n log n)', space: 'O(n)' },
   functionName: 'lengthOfLIS',
   code: TAILS_CODE,
+  python: {
+    functionName: 'length_of_lis',
+    approach:
+      'tails[k] is the smallest number that can end an increasing subsequence of length k + 1. tails always increases. ' +
+      'So Python can do the binary search: bisect_left(tails, x) gives the index of the first tail that is not smaller than x. ' +
+      'Put x there: it is a smaller end for that length. If every tail is smaller, the index is len(tails), and x extends the longest one. ' +
+      'The answer is len(tails). (tails itself is not always a real subsequence.)',
+    code: `from bisect import bisect_left
+
+
+def length_of_lis(nums: list[int]) -> int:
+    tails = []
+    for x in nums:
+        i = bisect_left(tails, x)
+        if i == len(tails):
+            tails.append(x)
+        else:
+            tails[i] = x
+    return len(tails)`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 14, 14, 14, 14, 16],
+    vars: { i: 'lo' },
+    // After the JavaScript search, lo and hi meet at the index that bisect_left returns.
+    convert: (v) => ('lo' in v ? { ...v, hi: v.lo } : v),
+    watch: ['x', 'i', 'i == len(tails)', 'tails'],
+    iterationColumns: ['x', 'i', 'tails'],
+  },
   watch: ['x', 'lo', 'hi', 'tails'],
   iterationColumns: ['x', 'tails'],
   cases: CASES,

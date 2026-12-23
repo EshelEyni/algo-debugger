@@ -32,6 +32,9 @@ const CASES = [
   },
 ];
 
+/** Python keeps (r, c) tuples in seen. The drawing reads each cell as one number, r * n + c. */
+const cellNumbers = (v: Record<string, Value>) => new Set([...(v.seen as Set<number[]>)].map(([r, c]) => r * (v.n as number) + c));
+
 // ════════════════════════════ Solution 1: Binary search on t ════════════════════════════
 const binarySearch: SolutionSource = {
   name: 'Binary search on t',
@@ -69,6 +72,45 @@ const binarySearch: SolutionSource = {
     }
     return lo;
 }`,
+  python: {
+    functionName: 'swim_in_water',
+    approach:
+      'If the corner is reachable at time t, it is reachable at any later time too. So binary search t between grid[0][0] and n² - 1. ' +
+      'For a guess t, a BFS from the top-left moves only into cells with height ≤ t. Reached the corner: t works, try smaller (hi = t). ' +
+      'Not reached: t is too early (lo = t + 1). seen is a set of (r, c) tuples, and the queue is a deque, because popleft is O(1).',
+    code: `from collections import deque
+
+
+def swim_in_water(grid: list[list[int]]) -> int:
+    n = len(grid)
+    lo = grid[0][0]
+    hi = n * n - 1
+    while lo < hi:
+        t = (lo + hi) // 2
+        seen = {(0, 0)}
+        queue = deque([(0, 0)])
+        while queue:
+            r, c = queue.popleft()
+            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nr, nc = r + dr, c + dc
+                if (
+                    not (0 <= nr < n and 0 <= nc < n)
+                    or (nr, nc) in seen
+                    or grid[nr][nc] > t
+                ):
+                    continue
+                seen.add((nr, nc))
+                queue.append((nr, nc))
+        if (n - 1, n - 1) in seen:
+            hi = t
+        else:
+            lo = t + 1
+    return lo`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 14, 14, 14, 14, 15, 17, 18, 21, 22, 23, 24, 27],
+    convert: (v) => (v.seen ? { ...v, seen: cellNumbers(v) } : v),
+    watch: ['lo', 'hi', 't'],
+    iterationColumns: ['lo', 'hi', 't'],
+  },
   watch: ['lo', 'hi', 't'],
   iterationColumns: ['lo', 'hi', 't'],
   cases: CASES,
@@ -131,6 +173,36 @@ const dijkstra: SolutionSource = {
     }
     return -1;
 }${HEAP_CODE}`,
+  python: {
+    functionName: 'swim_in_water',
+    approach:
+      'The cost of a path is its highest cell. A min-heap holds (t, r, c): the lowest known cost to reach (r, c). Pop the cheapest cell; ' +
+      'if it is the corner, its t is the answer. Otherwise push each new neighbor with max(t, its height): entering a higher cell raises the cost. ' +
+      'Cells leave the heap in order of cost, so the first time the corner leaves, the cost is the smallest. ' +
+      'heapq compares tuples item by item, so t comes first.',
+    code: `import heapq
+
+
+def swim_in_water(grid: list[list[int]]) -> int:
+    n = len(grid)
+    seen = {(0, 0)}
+    heap = [(grid[0][0], 0, 0)]
+    while heap:
+        t, r, c = heapq.heappop(heap)
+        if r == c == n - 1:
+            return t
+        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nr, nc = r + dr, c + dc
+            if not (0 <= nr < n and 0 <= nc < n) or (nr, nc) in seen:
+                continue
+            seen.add((nr, nc))
+            heapq.heappush(heap, (max(t, grid[nr][nc]), nr, nc))
+    return -1`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 14, 15, 17, 18, 21],
+    convert: (v) => (v.seen ? { ...v, seen: cellNumbers(v) } : v),
+    watch: ['t', 'r', 'c', 'heap[0] if heap else None'],
+    iterationColumns: ['t', 'r', 'c'],
+  },
   watch: ['t', 'r', 'c', 'heap[0]'],
   iterationColumns: ['t', 'r', 'c'],
   cases: CASES,

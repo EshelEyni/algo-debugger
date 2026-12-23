@@ -53,6 +53,29 @@ const bruteForce: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'three_sum',
+    approach:
+      'Sort, then try every triplet i < j < k. When the three numbers sum to 0, make a tuple of them, like (-1, 0, 1). ' +
+      'The list is sorted, so the same three numbers always give the same tuple. A set of these keys skips repeats. ' +
+      'A list cannot go into a set, because it can change. A tuple can.',
+    code: `def three_sum(nums: list[int]) -> list[list[int]]:
+    nums.sort()
+    seen = set()
+    res = []
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            for k in range(j + 1, len(nums)):
+                if nums[i] + nums[j] + nums[k] == 0:
+                    key = (nums[i], nums[j], nums[k])
+                    if key not in seen:
+                        seen.add(key)
+                        res.append(list(key))
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18],
+    watch: ['nums[i] + nums[j] + nums[k]', 'key', 'seen'],
+    iterationColumns: ['i', 'nums[i]', 'len(res)'],
+  },
   watch: ['nums[i] + nums[j] + nums[k]', 'key', 'seen'],
   iterationColumns: ['i', 'nums[i]', 'res.length'],
   cases: CASES,
@@ -122,6 +145,36 @@ const twoPointers: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'three_sum',
+    code: `def three_sum(nums: list[int]) -> list[list[int]]:
+    nums.sort()
+    res = []
+    for i in range(len(nums) - 2):
+        if nums[i] > 0:
+            break
+        if i > 0 and nums[i] == nums[i - 1]:
+            continue
+        l = i + 1
+        r = len(nums) - 1
+        while l < r:
+            total = nums[i] + nums[l] + nums[r]
+            if total > 0:
+                r -= 1
+            elif total < 0:
+                l += 1
+            else:
+                res.append([nums[i], nums[l], nums[r]])
+                l += 1
+                r -= 1
+                while l < r and nums[l] == nums[l - 1]:
+                    l += 1
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 29],
+    vars: { total: 'sum' },
+    watch: ['nums[i]', 'nums[l]', 'nums[r]', 'total'],
+    iterationColumns: ['i', 'nums[i]', 'len(res)'],
+  },
   watch: ['nums[i]', 'nums[l]', 'nums[r]', 'sum'],
   iterationColumns: ['i', 'nums[i]', 'res.length'],
   cases: CASES,
@@ -156,7 +209,7 @@ const twoPointers: SolutionSource = {
             message =
               sum === 0
                 ? { text: `${nums[i]} + ${nums[l]} + ${nums[r]} = 0`, tone: 'success' }
-                : { text: `sum = ${sum}: ${sum > 0 ? 'too big, r--' : 'too small, l++'}`, tone: 'info' };
+                : { text: `The sum is ${sum}: ${sum > 0 ? 'too big, move r left' : 'too small, move l right'}`, tone: 'info' };
           }
         }
       }

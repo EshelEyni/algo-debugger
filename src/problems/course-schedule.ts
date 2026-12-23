@@ -62,6 +62,32 @@ const repeatedScan: SolutionSource = {
     }
     return count === numCourses;
 }`,
+  python: {
+    functionName: 'can_finish',
+    code: `def can_finish(num_courses: int, prerequisites: list[list[int]]) -> bool:
+    taken = [False] * num_courses
+    count = 0
+    progress = True
+    while progress:
+        progress = False
+        for course in range(num_courses):
+            if taken[course]:
+                continue
+            ready = True
+            for c, pre in prerequisites:
+                if c == course and not taken[pre]:
+                    ready = False
+                    break
+            if ready:
+                taken[course] = True
+                count += 1
+                progress = True
+    return count == num_courses`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 18, 19, 20, 21, 25],
+    vars: { num_courses: 'numCourses' },
+    watch: ['course', 'ready', 'taken'],
+    iterationColumns: ['count', 'taken'],
+  },
   watch: ['course', 'ready', 'taken'],
   iterationColumns: ['count', 'taken'],
   cases: CASES,
@@ -117,6 +143,40 @@ const kahn: SolutionSource = {
     }
     return taken === numCourses;
 }`,
+  python: {
+    functionName: 'can_finish',
+    approach:
+      'indegree[c] counts the prerequisites of c that are not taken yet. Start a queue with every course whose indegree is 0. ' +
+      'Take a course from the queue; each course that needs it loses one from its indegree, and joins the queue when it reaches 0. ' +
+      'If every course gets taken, there is no cycle. ' +
+      'The queue is a deque, because popleft() is O(1). On a list, pop(0) is O(n).',
+    code: `from collections import deque
+
+
+def can_finish(num_courses: int, prerequisites: list[list[int]]) -> bool:
+    next_courses = [[] for _ in range(num_courses)]
+    indegree = [0] * num_courses
+    for course, pre in prerequisites:
+        next_courses[pre].append(course)
+        indegree[course] += 1
+    queue = deque()
+    for i in range(num_courses):
+        if indegree[i] == 0:
+            queue.append(i)
+    taken = 0
+    while queue:
+        pre = queue.popleft()
+        taken += 1
+        for course in next_courses[pre]:
+            indegree[course] -= 1
+            if indegree[course] == 0:
+                queue.append(course)
+    return taken == num_courses`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 14, 15, 16, 17, 18, 19, 20, 21, 25],
+    vars: { num_courses: 'numCourses', next_courses: 'next' },
+    watch: ['queue', 'indegree', 'taken'],
+    iterationColumns: ['indegree', 'queue'],
+  },
   watch: ['queue', 'indegree', 'taken'],
   iterationColumns: ['indegree', 'queue'],
   cases: CASES,

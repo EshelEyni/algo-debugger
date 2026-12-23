@@ -69,6 +69,32 @@ const list: SolutionSource = {
     }
     return out;
 }`,
+  python: {
+    functionName: 'run_trie',
+    code: `def run_trie(ops: list[str], args: list[list[str]]) -> list[bool | None]:
+    words = []
+    out = []
+    for i, op in enumerate(ops):
+        if op == "Trie":
+            words = []
+            out.append(None)
+            continue
+        word = args[i][0]
+        if op == "insert":
+            words.append(word)
+            out.append(None)
+        else:
+            found = False
+            for w in words:
+                if w == word or (op == "startsWith" and w.startswith(word)):
+                    found = True
+                    break
+            out.append(found)
+    return out`,
+    lines: [1, 2, 3, 4, 7, 8, 9, 9, 6, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 24],
+    watch: ['op', 'word', 'w', 'found'],
+    iterationColumns: ['op', 'word', 'out'],
+  },
   watch: ['op', 'word', 'w', 'found'],
   iterationColumns: ['op', 'word', 'out'],
   cases: CASES,
@@ -134,6 +160,44 @@ const trie: SolutionSource = {
     }
     return out;
 }`,
+  python: {
+    functionName: 'run_trie',
+    code: `def run_trie(ops: list[str], args: list[list[str]]) -> list[bool | None]:
+    root = None
+    out = []
+    for i, op in enumerate(ops):
+        if op == "Trie":
+            root = TrieNode()
+            out.append(None)
+            continue
+        word = args[i][0]
+        node = root
+        found = True
+        for ch in word:
+            if ch not in node.children:
+                if op != "insert":
+                    found = False
+                    break
+                node.children[ch] = TrieNode()
+            node = node.children[ch]
+        if op == "insert":
+            node.end = True
+            out.append(None)
+        elif op == "search":
+            out.append(found and node.end)
+        else:
+            out.append(found)
+    return out
+
+
+class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.end = False`,
+    lines: [1, 2, 3, 4, 7, 8, 9, 10, 6, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 25, 26, 27, 28, 29, 30, 33, 0, 0, 0, 0, 0, 0],
+    watch: ['op', 'word', 'ch', 'found'],
+    iterationColumns: ['op', 'word', 'out'],
+  },
   watch: ['op', 'word', 'ch', 'found'],
   iterationColumns: ['op', 'word', 'out'],
   cases: CASES,

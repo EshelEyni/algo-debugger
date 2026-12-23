@@ -31,6 +31,12 @@ interface RunReply {
 
 type EvalReply = { value: Encoded; heap: HeapNode[]; kind?: undefined } | { kind: 'syntax' | 'not-in-scope' | 'error'; message: string };
 
+/**
+ * Environment variables for Python. By default Python orders a set of strings differently on every start.
+ * A fixed seed keeps each run the same every time you open the app.
+ */
+export const PYTHON_ENV = { PYTHONHASHSEED: '0' };
+
 export interface PythonRuntime {
   version: string;
   trace(code: string, functionName: string, args: Value[]): PythonTrace;

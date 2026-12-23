@@ -106,6 +106,46 @@ ${BUILD}
     }
     return order.length === adj.size ? order : '';
 }`,
+  python: {
+    functionName: 'foreign_dictionary',
+    approach:
+      'Build the graph: compare each pair of neighbor words; at their first different letter, add the edge a[j] → b[j]. ' +
+      '(If a longer word comes before its own prefix, like "abc" before "ab", no order works.) Then count incoming edges. ' +
+      'A letter with none can go first: put it in a queue. Taking a letter removes its edges; letters that reach 0 join the queue. ' +
+      'If some letters never reach 0, they wait on each other in a cycle: return "". ' +
+      'The queue is a deque, because popleft is O(1). The letters go into a list, and join makes the string at the end.',
+    code: `from collections import deque
+
+
+def foreign_dictionary(words: list[str]) -> str:
+    adj = {ch: set() for word in words for ch in word}
+    for i, (a, b) in enumerate(zip(words, words[1:])):
+        if len(a) > len(b) and a.startswith(b):
+            return ""
+        for j in range(min(len(a), len(b))):
+            if a[j] != b[j]:
+                adj[a[j]].add(b[j])
+                break
+    indegree = {ch: 0 for ch in adj}
+    for nexts in adj.values():
+        for nxt in nexts:
+            indegree[nxt] += 1
+    queue = deque(ch for ch in adj if indegree[ch] == 0)
+    order = []
+    while queue:
+        ch = queue.popleft()
+        order.append(ch)
+        for nxt in adj[ch]:
+            indegree[nxt] -= 1
+            if indegree[nxt] == 0:
+                queue.append(nxt)
+    return "".join(order) if len(order) == len(adj) else ""`,
+    lines: [0, 0, 0, 1, 2, 10, 14, 15, 17, 18, 19, 20, 24, 28, 29, 30, 33, 34, 35, 36, 37, 38, 39, 40, 41, 45],
+    vars: { nxt: 'next' },
+    convert: (v) => (v.order ? { ...v, order: (v.order as string[]).join('') } : v),
+    watch: ['a', 'b', 'j', 'order'],
+    iterationColumns: ['i', 'a', 'b', 'adj'],
+  },
   watch: ['a', 'b', 'j', 'order'],
   iterationColumns: ['i', 'a', 'b', 'adj'],
   cases: [
@@ -172,6 +212,50 @@ ${BUILD}
     }
     return out.reverse().join('');
 }`,
+  python: {
+    functionName: 'foreign_dictionary',
+    approach:
+      'Build the same graph. Then run a depth-first search from each letter, with a stack of [letter, next edge to follow]. ' +
+      'state is 1 while a letter is on the current path and 2 when it is finished. Meeting a letter with state 1 means a cycle: return "". ' +
+      'A letter finishes after every letter that must come after it, so the finishing order, reversed, is a valid alphabet. ' +
+      'A stack entry is a list and not a tuple, because its second value changes.',
+    code: `def foreign_dictionary(words: list[str]) -> str:
+    adj = {ch: set() for word in words for ch in word}
+    for i, (a, b) in enumerate(zip(words, words[1:])):
+        if len(a) > len(b) and a.startswith(b):
+            return ""
+        for j in range(min(len(a), len(b))):
+            if a[j] != b[j]:
+                adj[a[j]].add(b[j])
+                break
+    state = {}
+    out = []
+    for start in adj:
+        if start in state:
+            continue
+        state[start] = 1
+        stack = [[start, 0]]
+        while stack:
+            ch, k = stack[-1]
+            nexts = list(adj[ch])
+            if k < len(nexts):
+                stack[-1][1] += 1
+                nxt = nexts[k]
+                if state.get(nxt) == 1:
+                    return ""
+                if nxt not in state:
+                    state[nxt] = 1
+                    stack.append([nxt, 0])
+            else:
+                state[ch] = 2
+                out.append(ch)
+                stack.pop()
+    return "".join(reversed(out))`,
+    lines: [1, 2, 10, 14, 15, 17, 18, 19, 20, 24, 25, 26, 27, 28, 30, 31, 32, 34, 35, 36, 37, 38, 39, 40, 42, 43, 44, 46, 47, 48, 49, 53],
+    vars: { nxt: 'next' },
+    watch: ['a', 'b', 'ch', 'out'],
+    iterationColumns: ['i', 'a', 'b', 'adj'],
+  },
   watch: ['a', 'b', 'ch', 'out'],
   iterationColumns: ['i', 'a', 'b', 'adj'],
   cases: [

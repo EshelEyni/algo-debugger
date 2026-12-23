@@ -65,6 +65,34 @@ const sorted: SolutionSource = {
     }
     return out;
 }`,
+  python: {
+    functionName: 'run_kth_largest',
+    approach:
+      'Keep all values in increasing order. add(val) inserts val in its place. bisect_right finds that place with a binary search, in O(log n). ' +
+      'The k-th largest value is then nums[-k]. Inserting shifts the list, so each add still costs O(n). ' +
+      'bisect.insort(nums, val) does both steps in one call.',
+    code: `import bisect
+
+
+def run_kth_largest(ops: list[str], args: list[list]) -> list[int | None]:
+    k = 0
+    nums = []
+    out = []
+    for i, op in enumerate(ops):
+        if op == "KthLargest":
+            k = args[i][0]
+            nums = sorted(args[i][1])
+            out.append(None)
+        else:
+            val = args[i][0]
+            j = bisect.bisect_right(nums, val)
+            nums.insert(j, val)
+            out.append(nums[-k])
+    return out`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 17, 20],
+    watch: ['val', 'j', 'nums[-k] if len(nums) >= k > 0 else None'],
+    iterationColumns: ['op', 'nums', 'out'],
+  },
   watch: ['val', 'j', 'nums[nums.length - k]'],
   iterationColumns: ['ops[i]', 'nums', 'out'],
   cases: CASES,
@@ -121,6 +149,37 @@ const minHeap: SolutionSource = {
     }
     return out;
 }${HEAP_CODE}`,
+  python: {
+    functionName: 'run_kth_largest',
+    approach:
+      'Keep only the k largest values, in a min-heap. Its top is the smallest of them, which is exactly the k-th largest. ' +
+      'add(val) pushes val, and if the heap grows past k values, pops the top: the smallest one is not among the k largest any more. ' +
+      'heapq works on a plain list and is always a min-heap, so heap[0] is the top.',
+    code: `import heapq
+
+
+def run_kth_largest(ops: list[str], args: list[list]) -> list[int | None]:
+    k = 0
+    heap = []
+    out = []
+    for i in range(len(ops)):
+        if ops[i] == "KthLargest":
+            k = args[i][0]
+            for x in args[i][1]:
+                heapq.heappush(heap, x)
+                if len(heap) > k:
+                    heapq.heappop(heap)
+            out.append(None)
+        else:
+            heapq.heappush(heap, args[i][0])
+            if len(heap) > k:
+                heapq.heappop(heap)
+            out.append(heap[0])
+    return out`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 21, 24],
+    watch: ['heap[0] if heap else None', 'len(heap)', 'k'],
+    iterationColumns: ['ops[i]', 'heap', 'out'],
+  },
   watch: ['heap[0]', 'heap.length', 'k'],
   iterationColumns: ['ops[i]', 'heap', 'out'],
   cases: CASES,

@@ -54,6 +54,39 @@ const bfs: SolutionSource = {
     }
     return components;
 }`,
+  python: {
+    functionName: 'count_components',
+    approach:
+      'Build the adjacency lists. Go through the nodes. A node that is not seen yet starts a new component: count it, ' +
+      'then BFS from it and mark every node it reaches as seen. Those nodes belong to the same component, so they never start another. ' +
+      'The queue is a deque, because popleft() is O(1). On a list, pop(0) is O(n).',
+    code: `from collections import deque
+
+
+def count_components(n: int, edges: list[list[int]]) -> int:
+    adj = [[] for _ in range(n)]
+    for a, b in edges:
+        adj[a].append(b)
+        adj[b].append(a)
+    seen = [False] * n
+    components = 0
+    for start in range(n):
+        if seen[start]:
+            continue
+        components += 1
+        seen[start] = True
+        queue = deque([start])
+        while queue:
+            node = queue.popleft()
+            for nb in adj[node]:
+                if not seen[nb]:
+                    seen[nb] = True
+                    queue.append(nb)
+    return components`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26],
+    watch: ['components', 'queue', 'seen'],
+    iterationColumns: ['start', 'components'],
+  },
   watch: ['components', 'queue', 'seen'],
   iterationColumns: ['start', 'components'],
   cases: CASES,
@@ -101,6 +134,27 @@ const unionFind: SolutionSource = {
     }
     return components;
 }`,
+  python: {
+    functionName: 'count_components',
+    code: `def count_components(n: int, edges: list[list[int]]) -> int:
+    parent = list(range(n))
+    components = n
+    for a, b in edges:
+        root_a = a
+        while parent[root_a] != root_a:
+            root_a = parent[root_a]
+        root_b = b
+        while parent[root_b] != root_b:
+            root_b = parent[root_b]
+        if root_a != root_b:
+            parent[root_a] = root_b
+            components -= 1
+    return components`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 13, 14, 15, 18],
+    vars: { root_a: 'rootA', root_b: 'rootB' },
+    watch: ['root_a', 'root_b', 'components'],
+    iterationColumns: ['a', 'b', 'components'],
+  },
   watch: ['rootA', 'rootB', 'components'],
   iterationColumns: ['a', 'b', 'components'],
   cases: CASES,

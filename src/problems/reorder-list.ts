@@ -53,6 +53,32 @@ const arrayOfNodes: SolutionSource = {
     }
     nodes[i].next = null;
 }`,
+  python: {
+    functionName: 'reorder_list',
+    approach:
+      'Put every node in an array, so you can reach both ends. i starts at the front and j at the back. ' +
+      'Link nodes[i] to nodes[j], move i forward, then link nodes[j] to nodes[i] and move j back. ' +
+      'When i and j meet, that node is the new last node, so its next becomes None.',
+    code: `def reorder_list(head: ListNode | None) -> None:
+    nodes = []
+    curr = head
+    while curr:
+        nodes.append(curr)
+        curr = curr.next
+    i = 0
+    j = len(nodes) - 1
+    while i < j:
+        nodes[i].next = nodes[j]
+        i += 1
+        if i >= j:
+            break
+        nodes[j].next = nodes[i]
+        j -= 1
+    nodes[i].next = None`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19],
+    watch: ['nodes[i].val', 'nodes[j].val'],
+    iterationColumns: ['i', 'j'],
+  },
   watch: ['nodes[i]?.val', 'nodes[j]?.val'],
   iterationColumns: ['i', 'j'],
   cases: CASES,
@@ -119,6 +145,41 @@ const splitReverseMerge: SolutionSource = {
         second = tmp2;
     }
 }`,
+  python: {
+    functionName: 'reorder_list',
+    code: `def reorder_list(head: ListNode | None) -> None:
+    slow = head
+    fast = head.next
+    while fast and fast.next:
+        slow = slow.next
+        fast = fast.next.next
+    second = slow.next
+    slow.next = None
+    prev = None
+    while second:
+        nxt = second.next
+        second.next = prev
+        prev = second
+        second = nxt
+    first = head
+    second = prev
+    while second:
+        tmp1 = first.next
+        tmp2 = second.next
+        first.next = second
+        second.next = tmp1
+        first = tmp1
+        second = tmp2`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25],
+    vars: { nxt: 'next' },
+    watch: [
+      'slow.val',
+      'fast.val if fast else None',
+      'first.val if first else None',
+      'second.val if second else None',
+    ],
+    iterationColumns: ['slow.val', 'second.val if second else None'],
+  },
   watch: ['slow?.val', 'fast?.val', 'first?.val', 'second?.val'],
   iterationColumns: ['slow?.val', 'second?.val'],
   cases: CASES,

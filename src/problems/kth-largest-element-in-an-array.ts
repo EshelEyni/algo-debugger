@@ -37,6 +37,26 @@ const heapK: SolutionSource = {
     }
     return heap[0];
 }${HEAP_CODE}`,
+  python: {
+    functionName: 'find_kth_largest',
+    approach:
+      'Go through the numbers and keep the k largest so far in a min-heap. Push each number; when the heap holds k + 1, pop the top, ' +
+      'the smallest, which can not be among the k largest. At the end, the top is the k-th largest. ' +
+      'heapq works on a plain list and is always a min-heap, so heap[0] is the top. heapq.nlargest(k, nums)[-1] gives the same answer in one line.',
+    code: `import heapq
+
+
+def find_kth_largest(nums: list[int], k: int) -> int:
+    heap = []
+    for x in nums:
+        heapq.heappush(heap, x)
+        if len(heap) > k:
+            heapq.heappop(heap)
+    return heap[0]`,
+    lines: [0, 0, 0, 1, 2, 4, 5, 6, 7, 10],
+    watch: ['x', 'heap[0] if heap else None', 'len(heap)'],
+    iterationColumns: ['x', 'heap'],
+  },
   watch: ['x', 'heap[0]', 'heap.length'],
   iterationColumns: ['x', 'heap'],
   cases: CASES,
@@ -85,6 +105,30 @@ const quickselect: SolutionSource = {
         }
     }
 }`,
+  python: {
+    functionName: 'find_kth_largest',
+    code: `def find_kth_largest(nums: list[int], k: int) -> int:
+    target = len(nums) - k
+    lo = 0
+    hi = len(nums) - 1
+    while True:
+        pivot = nums[hi]
+        p = lo
+        for i in range(lo, hi):
+            if nums[i] <= pivot:
+                nums[i], nums[p] = nums[p], nums[i]
+                p += 1
+        nums[p], nums[hi] = nums[hi], nums[p]
+        if p == target:
+            return nums[p]
+        elif p < target:
+            lo = p + 1
+        else:
+            hi = p - 1`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17, 18, 19, 20],
+    watch: ['pivot', 'p', 'i', 'target'],
+    iterationColumns: ['lo', 'hi', 'pivot', 'p'],
+  },
   watch: ['pivot', 'p', 'i', 'target'],
   iterationColumns: ['lo', 'hi', 'pivot', 'p'],
   cases: CASES,

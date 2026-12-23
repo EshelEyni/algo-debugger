@@ -25,6 +25,13 @@ const BOARD = [
 ];
 const WORDS = ['bat', 'cat', 'back', 'backend', 'stack'];
 
+/** Python keeps the path as (row, column) pairs. board() expects cell numbers: row * cols + column. */
+function cellNumbers(v: Record<string, Value>): Record<string, Value> {
+  if (!v.path) return v;
+  const cols = (v.board as Value[][])[0].length;
+  return { ...v, path: (v.path as number[][]).map(([r, c]) => r * cols + c) };
+}
+
 /** The board with the current path (yellow), the cell being checked, and the scan cell. */
 function board(ctx: StepContext): GridVisual {
   const v = ctx.vars;
@@ -79,6 +86,52 @@ const eachWord: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'find_words',
+    code: `from itertools import product
+
+
+def find_words(board: list[list[str]], words: list[str]) -> list[str]:
+    rows, cols = len(board), len(board[0])
+    res = []
+    for word in words:
+        found = False
+        for r, c in product(range(rows), range(cols)):
+            stack = [(r, c, 0, [])]
+            while stack:
+                i, j, k, path = stack.pop()
+                if (
+                    not (0 <= i < rows and 0 <= j < cols)
+                    or board[i][j] != word[k]
+                    or (i, j) in path
+                ):
+                    continue
+                if k == len(word) - 1:
+                    found = True
+                    break
+                new_path = path + [(i, j)]
+                stack += [
+                    (i + 1, j, k + 1, new_path),
+                    (i - 1, j, k + 1, new_path),
+                    (i, j + 1, k + 1, new_path),
+                    (i, j - 1, k + 1, new_path),
+                ]
+            if found:
+                break
+        if found:
+            res.append(word)
+    return res`,
+    lines: [0, 0, 0, 1, 2, 4, 5, 6, 8, 9, 10, 11, 12, 12, 12, 12, 12, 13, 15, 16, 17, 19, 20, 20, 20, 20, 20, 20, 8, 8, 24, 25, 28],
+    vars: { new_path: 'next' },
+    convert: cellNumbers,
+    watch: ['word', 'k', 'word[k] if k < len(word) else None', 'path'],
+    iterationColumns: ['word', 'found', 'res'],
+    approach:
+      'For each word, try every cell as its first letter. product() gives every (r, c) in one loop, so one break leaves it. ' +
+      'From there, a depth-first search with a stack of (i, j, k, path) tries to match word[k] at cell (i, j), never reusing a cell on the path. ' +
+      'path is a list of (row, column) pairs. Matching the last letter means the word is on the board. ' +
+      'Every word repeats the whole board search, so many words make this slow.',
+  },
   watch: ['word', 'k', 'word[k]', 'path'],
   iterationColumns: ['word', 'found', 'res'],
   cases: [
@@ -157,6 +210,58 @@ const trieSearch: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'find_words',
+    code: `def find_words(board: list[list[str]], words: list[str]) -> list[str]:
+    root = TrieNode()
+    for w in words:
+        node = root
+        for ch in w:
+            if ch not in node.children:
+                node.children[ch] = TrieNode()
+            node = node.children[ch]
+        node.word = w
+    rows, cols = len(board), len(board[0])
+    res = []
+    for r in range(rows):
+        for c in range(cols):
+            stack = [(r, c, root, [])]
+            while stack:
+                i, j, parent, path = stack.pop()
+                if not (0 <= i < rows and 0 <= j < cols) or (i, j) in path:
+                    continue
+                node = parent.children.get(board[i][j])
+                if node is None:
+                    continue
+                if node.word:
+                    res.append(node.word)
+                    node.word = None
+                new_path = path + [(i, j)]
+                stack += [
+                    (i + 1, j, node, new_path),
+                    (i - 1, j, node, new_path),
+                    (i, j + 1, node, new_path),
+                    (i, j - 1, node, new_path),
+                ]
+    return res
+
+
+class TrieNode:
+    def __init__(self):
+        self.children = {}
+        self.word = None`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 11, 13, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 28, 29, 30, 32, 33, 33, 33, 33, 33, 33, 37, 0, 0, 0, 0, 0, 0],
+    vars: { new_path: 'next' },
+    convert: cellNumbers,
+    watch: ['board[i][j] if 0 <= i < rows and 0 <= j < cols else None', 'path', 'res'],
+    iterationColumns: ['w', 'r', 'c', 'res'],
+    approach:
+      'Put all words in a trie; the node where a word ends keeps the word. Then search from every cell once, with a stack of ' +
+      '(i, j, parent, path), where path is a list of (row, column) pairs. The cell\'s letter must be a child of parent in the trie. ' +
+      'children.get(letter) gives None when it is not: that path can not start any word, so stop. ' +
+      'A child with a word means that word is on the board: add it, and clear it so it is not added twice. ' +
+      'All words share one search, and the trie cuts dead paths early.',
+  },
   watch: ['board[i][j]', 'path', 'res'],
   iterationColumns: ['w', 'r', 'c', 'res'],
   cases: [

@@ -73,6 +73,44 @@ const dfs: SolutionSource = {
   complexity: { time: 'O(rows · cols)', space: 'O(rows · cols)' },
   functionName: 'longestIncreasingPath',
   code: DFS_CODE,
+  python: {
+    functionName: 'longest_increasing_path',
+    code: `def longest_increasing_path(matrix: list[list[int]]) -> int:
+    rows = len(matrix)
+    cols = len(matrix[0])
+    memo = [[0] * cols for _ in range(rows)]
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    best = 0
+    for r0 in range(rows):
+        for c0 in range(cols):
+            stack = [(r0, c0, False)]
+            while stack:
+                r, c, ready = stack.pop()
+                if memo[r][c] > 0:
+                    continue
+                if not ready:
+                    stack.append((r, c, True))
+                    for dr, dc in dirs:
+                        nr, nc = r + dr, c + dc
+                        if (0 <= nr < rows and 0 <= nc < cols
+                                and matrix[nr][nc] > matrix[r][c]
+                                and memo[nr][nc] == 0):
+                            stack.append((nr, nc, False))
+                else:
+                    length = 1
+                    for dr, dc in dirs:
+                        nr, nc = r + dr, c + dc
+                        if (0 <= nr < rows and 0 <= nc < cols
+                                and matrix[nr][nc] > matrix[r][c]):
+                            length = max(length, 1 + memo[nr][nc])
+                    memo[r][c] = length
+                    best = max(best, length)
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 20, 0, 0, 21, 24, 25, 26, 27, 29, 0, 30, 33, 34, 39],
+    vars: { length: 'len' },
+    watch: ['r', 'c', 'ready', 'length', 'best'],
+    iterationColumns: ['r0', 'c0', 'best'],
+  },
   watch: ['r', 'c', 'ready', 'len', 'best'],
   iterationColumns: ['r0', 'c0', 'best'],
   cases: CASES,
@@ -153,6 +191,42 @@ const layers: SolutionSource = {
   complexity: { time: 'O(rows · cols)', space: 'O(rows · cols)' },
   functionName: 'longestIncreasingPath',
   code: LAYERS_CODE,
+  python: {
+    functionName: 'longest_increasing_path',
+    code: `def longest_increasing_path(matrix: list[list[int]]) -> int:
+    rows = len(matrix)
+    cols = len(matrix[0])
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    smaller = [[0] * cols for _ in range(rows)]
+    queue = []
+    for r in range(rows):
+        for c in range(cols):
+            for dr, dc in dirs:
+                nr, nc = r + dr, c + dc
+                if (0 <= nr < rows and 0 <= nc < cols
+                        and matrix[nr][nc] < matrix[r][c]):
+                    smaller[r][c] += 1
+            if smaller[r][c] == 0:
+                queue.append((r, c))
+    layers = 0
+    while queue:
+        layers += 1
+        next_queue = []
+        for r, c in queue:
+            for dr, dc in dirs:
+                nr, nc = r + dr, c + dc
+                if (0 <= nr < rows and 0 <= nc < cols
+                        and matrix[nr][nc] > matrix[r][c]):
+                    smaller[nr][nc] -= 1
+                    if smaller[nr][nc] == 0:
+                        next_queue.append((nr, nc))
+        queue = next_queue
+    return layers`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 0, 13, 16, 17, 21, 22, 23, 24, 25, 26, 27, 29, 0, 30, 31, 32, 37, 39],
+    vars: { next_queue: 'next' },
+    watch: ['r', 'c', 'layers', 'queue'],
+    iterationColumns: ['layers', 'queue'],
+  },
   watch: ['r', 'c', 'layers', 'queue'],
   iterationColumns: ['layers', 'queue'],
   cases: CASES,

@@ -75,6 +75,43 @@ const simulate: SolutionSource = {
     }
     return minutes;
 }`,
+  python: {
+    functionName: 'oranges_rotting',
+    approach:
+      'Each minute, scan every cell. A fresh fruit with a rotten neighbor goes into to_rot. ' +
+      'Rot them all only after the scan, so fruit that rots this minute does not spread in the same minute. ' +
+      'Stop when nothing new rots. If fresh fruit is left, the answer is -1.',
+    complexity: { time: 'O((m · n)²)', space: 'O(m · n) for to_rot' },
+    code: `def oranges_rotting(grid: list[list[int]]) -> int:
+    rows, cols = len(grid), len(grid[0])
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    minutes = 0
+    while True:
+        to_rot = []
+        for r in range(rows):
+            for c in range(cols):
+                if grid[r][c] != 1:
+                    continue
+                for dr, dc in dirs:
+                    nr, nc = r + dr, c + dc
+                    if (0 <= nr < rows and 0 <= nc < cols
+                            and grid[nr][nc] == 2):
+                        to_rot.append((r, c))
+                        break
+        if not to_rot:
+            break
+        for r, c in to_rot:
+            grid[r][c] = 2
+        minutes += 1
+    for row in grid:
+        if 1 in row:
+            return -1
+    return minutes`,
+    lines: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 16, 16, 17, 18, 23, 24, 26, 27, 29, 31, 32, 33, 36],
+    vars: { to_rot: 'toRot' },
+    watch: ['minutes', 'to_rot'],
+    iterationColumns: ['minutes', 'to_rot'],
+  },
   watch: ['minutes', 'toRot'],
   iterationColumns: ['minutes', 'toRot'],
   cases: CASES,
@@ -141,6 +178,43 @@ const bfs: SolutionSource = {
     }
     return fresh === 0 ? minutes : -1;
 }`,
+  python: {
+    functionName: 'oranges_rotting',
+    approach:
+      'Count the fresh fruit, and put every rotten fruit in a queue. Each round of the loop is one minute: ' +
+      'every fruit in the queue rots its fresh neighbors, and those go into next_queue. ' +
+      'Stop when no fresh fruit is left, or nothing rotted. Each cell is handled once. ' +
+      'Each minute gets a new list, and nothing leaves the front of a list. So plain lists are enough, and there is no need for a deque.',
+    code: `def oranges_rotting(grid: list[list[int]]) -> int:
+    rows, cols = len(grid), len(grid[0])
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    queue = []
+    fresh = 0
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == 2:
+                queue.append((r, c))
+            elif grid[r][c] == 1:
+                fresh += 1
+    minutes = 0
+    while queue and fresh > 0:
+        next_queue = []
+        for cr, cc in queue:
+            for dr, dc in dirs:
+                nr, nc = cr + dr, cc + dc
+                if (0 <= nr < rows and 0 <= nc < cols
+                        and grid[nr][nc] == 1):
+                    grid[nr][nc] = 2
+                    fresh -= 1
+                    next_queue.append((nr, nc))
+        queue = next_queue
+        minutes += 1
+    return minutes if fresh == 0 else -1`,
+    lines: [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 17, 18, 19, 20, 21, 23, 23, 24, 25, 26, 30, 31, 33],
+    vars: { next_queue: 'next' },
+    watch: ['fresh', 'minutes', 'queue', 'next_queue'],
+    iterationColumns: ['fresh', 'queue'],
+  },
   watch: ['fresh', 'minutes', 'queue', 'next'],
   iterationColumns: ['fresh', 'queue'],
   cases: CASES,

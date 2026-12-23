@@ -98,11 +98,18 @@ export interface PythonSource {
   /**
    * For the animation: the JavaScript line that does the same work as each Python line.
    * lines[0] is for Python line 1. With it, the JavaScript visualize() draws the Python run too.
+   * Use 0 for a line that is never stepped: an import, a blank line, a helper function.
    */
   lines?: number[];
   /** Python names that differ from the JavaScript names, e.g. { index_of: 'indexOf' }. Also for the animation. */
   vars?: Record<string, string>;
-  /** Draws the Python run itself, with Python lines and names. Then `lines` and `vars` are not needed. */
+  /**
+   * For values that Python stores in another form than JavaScript. Gets the variables of a step, with their
+   * JavaScript names, and returns them as visualize() expects them. E.g. a max-heap that holds negative numbers:
+   * (v) => ({ ...v, heap: (v.heap as number[]).map((x) => -x) }). Keep a variable missing when it is missing.
+   */
+  convert?: (vars: Record<string, Value>) => Record<string, Value>;
+  /** Draws the Python run itself, with Python lines and names. Then `lines`, `vars` and `convert` are not needed. */
   visualize?: (ctx: StepContext) => Visual;
   /** Like SolutionSource.note. The JavaScript note() is not used, because it may quote JavaScript code. */
   note?: (ctx: StepContext) => string | undefined;

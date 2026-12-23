@@ -58,6 +58,30 @@ const seenSet: SolutionSource = {
   complexity: { time: 'O(log n)', space: 'O(log n)' },
   functionName: 'isHappy',
   code: SET_CODE,
+  python: {
+    functionName: 'is_happy',
+    approach:
+      'next_number(n) is the sum of the squares of the digits of n. divmod(n, 10) gives the rest of the number and its last digit in one call. ' +
+      'Keep stepping and remember every number seen. If n becomes 1, it is happy. ' +
+      'If n repeats, the numbers are going around a cycle without 1, so it is not happy.',
+    code: `def is_happy(n: int) -> bool:
+    seen = set()
+    while n != 1 and n not in seen:
+        seen.add(n)
+        n = next_number(n)
+    return n == 1
+
+
+def next_number(n: int) -> int:
+    total = 0
+    while n > 0:
+        n, digit = divmod(n, 10)
+        total += digit * digit
+    return total`,
+    lines: [1, 2, 3, 4, 5, 7, 0, 0, 0, 0, 0, 0, 0, 0],
+    watch: ['n', 'seen'],
+    iterationColumns: ['n', 'seen'],
+  },
   watch: ['n', 'seen'],
   iterationColumns: ['n', 'seen'],
   cases: CASES,
@@ -65,7 +89,7 @@ const seenSet: SolutionSource = {
     const v = ctx.vars;
     const seen = v.seen as Set<number> | undefined;
     const list = seen ? [...seen] : [];
-    const a = array('seen-values', list as Value[], 'seen (in order)');
+    const a = array('seen-values', list as Value[], 'seen');
     if (list.length >= 10) a.compact = true;
     const n = v.n as number;
     const k = list.indexOf(n);
@@ -99,6 +123,27 @@ const fastSlow: SolutionSource = {
   complexity: { time: 'O(log n)', space: 'O(1)' },
   functionName: 'isHappy',
   code: FLOYD_CODE,
+  python: {
+    functionName: 'is_happy',
+    code: `def is_happy(n: int) -> bool:
+    slow = n
+    fast = next_number(n)
+    while fast != 1 and slow != fast:
+        slow = next_number(slow)
+        fast = next_number(next_number(fast))
+    return fast == 1
+
+
+def next_number(n: int) -> int:
+    total = 0
+    while n > 0:
+        n, digit = divmod(n, 10)
+        total += digit * digit
+    return total`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 0, 0, 0, 0, 0, 0, 0, 0],
+    watch: ['slow', 'fast'],
+    iterationColumns: ['slow', 'fast'],
+  },
   watch: ['slow', 'fast'],
   iterationColumns: ['slow', 'fast'],
   cases: CASES,

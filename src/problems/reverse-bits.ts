@@ -34,6 +34,20 @@ const asString: SolutionSource = {
   complexity: { time: 'O(32)', space: 'O(32)' },
   functionName: 'reverseBits',
   code: STRING_CODE,
+  python: {
+    functionName: 'reverse_bits',
+    approach:
+      'Write n in binary with 32 digits. The format 032b pads with zeros on the left. ' +
+      'Reverse that text with the slice [::-1], and read it back with int(text, 2).',
+    code: `def reverse_bits(n: int) -> int:
+    bits = f"{n:032b}"
+    reversed_bits = bits[::-1]
+    return int(reversed_bits, 2)`,
+    lines: [1, 2, 3, 4],
+    vars: { reversed_bits: 'reversed' },
+    watch: ['bits', 'reversed_bits'],
+    iterationColumns: [],
+  },
   watch: ['bits', 'reversed'],
   iterationColumns: [],
   cases: CASES,
@@ -66,6 +80,22 @@ const bitByBit: SolutionSource = {
   complexity: { time: 'O(32)', space: 'O(1)' },
   functionName: 'reverseBits',
   code: SHIFT_CODE,
+  python: {
+    functionName: 'reverse_bits',
+    approach:
+      'Each round, take n\'s lowest bit (n & 1) and append it to res on the right: shift res left, then put the bit in with |. Then shift n right. ' +
+      'n\'s first bit read ends up as res\'s highest bit after 32 rounds. ' +
+      'Python ints have no fixed size, so res never turns negative. After exactly 32 rounds it has at most 32 bits, so it needs no mask.',
+    code: `def reverse_bits(n: int) -> int:
+    res = 0
+    for i in range(32):
+        res = (res << 1) | (n & 1)
+        n >>= 1
+    return res`,
+    lines: [1, 2, 3, 4, 5, 7],
+    watch: ['i', 'n & 1', 'res'],
+    iterationColumns: ['i', 'res'],
+  },
   watch: ['i', 'n & 1', 'res'],
   iterationColumns: ['i', 'res'],
   cases: CASES,

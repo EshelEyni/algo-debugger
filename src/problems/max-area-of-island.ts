@@ -73,6 +73,43 @@ const bfs: SolutionSource = {
     }
     return best;
 }`,
+  python: {
+    functionName: 'max_area_of_island',
+    approach:
+      'Scan every cell. Land that is not seen yet starts a new island. Explore it with a queue: ' +
+      'take a cell from the front, count it in area, and add each neighbor that is land and not seen. ' +
+      'When the queue is empty, area is the size of the island. Keep the biggest area. ' +
+      'The queue is a deque, because popleft() is O(1). On a list, pop(0) is O(n).',
+    code: `from collections import deque
+
+
+def max_area_of_island(grid: list[list[int]]) -> int:
+    rows, cols = len(grid), len(grid[0])
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    seen = [[False] * cols for _ in range(rows)]
+    best = 0
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == 0 or seen[r][c]:
+                continue
+            seen[r][c] = True
+            queue = deque([(r, c)])
+            area = 0
+            while queue:
+                cr, cc = queue.popleft()
+                area += 1
+                for dr, dc in dirs:
+                    nr, nc = cr + dr, cc + dc
+                    if (0 <= nr < rows and 0 <= nc < cols
+                            and grid[nr][nc] == 1 and not seen[nr][nc]):
+                        seen[nr][nc] = True
+                        queue.append((nr, nc))
+            best = max(best, area)
+    return best`,
+    lines: [0, 0, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 21, 21, 22, 23, 27, 30],
+    watch: ['area', 'best', 'queue'],
+    iterationColumns: ['r', 'best'],
+  },
   watch: ['area', 'best', 'queue'],
   iterationColumns: ['r', 'best'],
   cases: CASES,
@@ -122,6 +159,34 @@ const dfs: SolutionSource = {
     }
     return best;
 }`,
+  python: {
+    functionName: 'max_area_of_island',
+    code: `def max_area_of_island(grid: list[list[int]]) -> int:
+    rows, cols = len(grid), len(grid[0])
+    dirs = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+    best = 0
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == 0:
+                continue
+            grid[r][c] = 0
+            stack = [(r, c)]
+            area = 0
+            while stack:
+                cr, cc = stack.pop()
+                area += 1
+                for dr, dc in dirs:
+                    nr, nc = cr + dr, cc + dc
+                    if (0 <= nr < rows and 0 <= nc < cols
+                            and grid[nr][nc] == 1):
+                        grid[nr][nc] = 0
+                        stack.append((nr, nc))
+            best = max(best, area)
+    return best`,
+    lines: [1, 2, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 20, 20, 21, 22, 26, 29],
+    watch: ['area', 'best', 'stack'],
+    iterationColumns: ['r', 'best'],
+  },
   watch: ['area', 'best', 'stack'],
   iterationColumns: ['r', 'best'],
   cases: CASES,

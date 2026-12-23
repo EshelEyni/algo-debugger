@@ -44,6 +44,24 @@ const collect: SolutionSource = {
     values.sort((a, b) => a - b);
     return values[k - 1];
 }`,
+  python: {
+    functionName: 'kth_smallest',
+    code: `def kth_smallest(root: TreeNode, k: int) -> int:
+    values = []
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        values.append(node.val)
+        if node.left:
+            stack.append(node.left)
+        if node.right:
+            stack.append(node.right)
+    values.sort()
+    return values[k - 1]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 14, 15],
+    watch: ['node', 'values'],
+    iterationColumns: ['node.val', 'values'],
+  },
   watch: ['node', 'values'],
   iterationColumns: ['node.val', 'values'],
   cases: CASES,
@@ -94,6 +112,26 @@ const inorder: SolutionSource = {
     }
     return -1;
 }`,
+  python: {
+    functionName: 'kth_smallest',
+    code: `def kth_smallest(root: TreeNode, k: int) -> int:
+    stack = []
+    node = root
+    count = 0
+    while node or stack:
+        while node:
+            stack.append(node)
+            node = node.left
+        node = stack.pop()
+        count += 1
+        if count == k:
+            return node.val
+        node = node.right
+    return -1`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 15, 17],
+    watch: ['node', 'count', 'len(stack)'],
+    iterationColumns: ['node and node.val', 'count'],
+  },
   watch: ['node', 'count', 'stack.length'],
   iterationColumns: ['node && node.val', 'count'],
   cases: CASES,

@@ -51,6 +51,34 @@ const levels: SolutionSource = {
     }
     return depth;
 }`,
+  python: {
+    functionName: 'max_depth',
+    code: `from collections import deque
+
+
+def max_depth(root: TreeNode | None) -> int:
+    if root is None:
+        return 0
+    queue = deque([root])
+    depth = 0
+    while queue:
+        depth += 1
+        size = len(queue)
+        for _ in range(size):
+            node = queue.popleft()
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+    return depth`,
+    lines: [0, 0, 0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 20],
+    watch: ['depth', 'size', 'node'],
+    iterationColumns: ['depth', 'len(queue)'],
+    approach:
+      'Breadth first search, one level at a time. The queue starts with the root. Each round takes exactly the nodes ' +
+      'of one level (len(queue) of them) and adds their children, which form the next level. Count the rounds. ' +
+      'The queue is a deque, because popleft() is O(1) and pop(0) on a list is O(n).',
+  },
   watch: ['depth', 'size', 'node'],
   iterationColumns: ['depth', 'queue.length'],
   cases: CASES,
@@ -92,6 +120,25 @@ const stackDepths: SolutionSource = {
     }
     return best;
 }`,
+  python: {
+    functionName: 'max_depth',
+    code: `def max_depth(root: TreeNode | None) -> int:
+    if root is None:
+        return 0
+    stack = [(root, 1)]
+    best = 0
+    while stack:
+        node, depth = stack.pop()
+        best = max(best, depth)
+        if node.left:
+            stack.append((node.left, depth + 1))
+        if node.right:
+            stack.append((node.right, depth + 1))
+    return best`,
+    lines: [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13, 14, 17],
+    watch: ['node', 'depth', 'best'],
+    iterationColumns: ['node.val', 'depth', 'best'],
+  },
   watch: ['node', 'depth', 'best'],
   iterationColumns: ['node.val', 'depth', 'best'],
   cases: CASES,

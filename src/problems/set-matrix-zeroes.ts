@@ -54,6 +54,27 @@ const flags: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(m + n)' },
   functionName: 'setZeroes',
   code: FLAGS_CODE,
+  python: {
+    functionName: 'set_zeroes',
+    code: `def set_zeroes(matrix: list[list[int]]) -> list[list[int]]:
+    rows, cols = len(matrix), len(matrix[0])
+    zero_row = [False] * rows
+    zero_col = [False] * cols
+    for r in range(rows):
+        for c in range(cols):
+            if matrix[r][c] == 0:
+                zero_row[r] = True
+                zero_col[c] = True
+    for r in range(rows):
+        for c in range(cols):
+            if zero_row[r] or zero_col[c]:
+                matrix[r][c] = 0
+    return matrix`,
+    lines: [1, 2, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 21],
+    vars: { zero_row: 'zeroRow', zero_col: 'zeroCol' },
+    watch: ['r', 'c', 'zero_row', 'zero_col'],
+    iterationColumns: ['r', 'zero_row', 'zero_col'],
+  },
   watch: ['r', 'c', 'zeroRow', 'zeroCol'],
   iterationColumns: ['r', 'zeroRow', 'zeroCol'],
   cases: CASES,
@@ -126,6 +147,36 @@ const inPlace: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(1)' },
   functionName: 'setZeroes',
   code: INPLACE_CODE,
+  python: {
+    functionName: 'set_zeroes',
+    approach:
+      'Use the matrix itself for the flags: a 0 at (r, c) sets matrix[r][0] and matrix[0][c] to 0. Those cells are zeroed in the end anyway. ' +
+      'The flag of row 0 would collide with the flag of column 0, so remember it in first_row_zero first. `0 in matrix[0]` checks the whole row. ' +
+      'Then fill the inner cells from the flags, then column 0 (flagged by matrix[0][0]), then row 0.',
+    code: `def set_zeroes(matrix: list[list[int]]) -> list[list[int]]:
+    rows, cols = len(matrix), len(matrix[0])
+    first_row_zero = 0 in matrix[0]
+    for r in range(1, rows):
+        for c in range(cols):
+            if matrix[r][c] == 0:
+                matrix[r][0] = 0
+                matrix[0][c] = 0
+    for r in range(1, rows):
+        for c in range(1, cols):
+            if matrix[r][0] == 0 or matrix[0][c] == 0:
+                matrix[r][c] = 0
+    if matrix[0][0] == 0:
+        for r in range(1, rows):
+            matrix[r][0] = 0
+    if first_row_zero:
+        for c in range(cols):
+            matrix[0][c] = 0
+    return matrix`,
+    lines: [1, 2, 4, 10, 11, 12, 13, 14, 18, 19, 20, 21, 25, 26, 27, 30, 31, 32, 35],
+    vars: { first_row_zero: 'firstRowZero' },
+    watch: ['r', 'c', 'first_row_zero'],
+    iterationColumns: ['r', 'first_row_zero'],
+  },
   watch: ['r', 'c', 'firstRowZero'],
   iterationColumns: ['r', 'firstRowZero'],
   cases: CASES,

@@ -55,6 +55,29 @@ const collect: SolutionSource = {
     }
     return dummy.next;
 }` + LIST_NODE,
+  python: {
+    functionName: 'merge_two_lists',
+    code: `def merge_two_lists(list1: ListNode | None, list2: ListNode | None) -> ListNode | None:
+    values = []
+    curr = list1
+    while curr:
+        values.append(curr.val)
+        curr = curr.next
+    curr = list2
+    while curr:
+        values.append(curr.val)
+        curr = curr.next
+    values.sort()
+    dummy = ListNode()
+    tail = dummy
+    for v in values:
+        tail.next = ListNode(v)
+        tail = tail.next
+    return dummy.next`,
+    lines: [1, 2, 3, 3, 4, 3, 6, 6, 7, 6, 9, 10, 11, 12, 13, 14, 16],
+    watch: ['curr.val if curr else None', 'values', 'tail.val'],
+    iterationColumns: ['curr.val if curr else None', 'values'],
+  },
   watch: ['curr?.val', 'values', 'tail?.val'],
   iterationColumns: ['curr?.val', 'values'],
   cases: CASES,
@@ -105,6 +128,29 @@ const splice: SolutionSource = {
     tail.next = list1 !== null ? list1 : list2;
     return dummy.next;
 }` + LIST_NODE,
+  python: {
+    functionName: 'merge_two_lists',
+    approach:
+      'Keep a tail pointer on the last node of the merged list, starting at a dummy node. Compare the front nodes of list1 and list2. ' +
+      'Link the smaller one after tail, and move that list forward. When one list runs out, link the rest of the other list: ' +
+      '"list1 or list2" gives the one that is not None. No new nodes are made: the old nodes are relinked.',
+    code: `def merge_two_lists(list1: ListNode | None, list2: ListNode | None) -> ListNode | None:
+    dummy = ListNode()
+    tail = dummy
+    while list1 and list2:
+        if list1.val <= list2.val:
+            tail.next = list1
+            list1 = list1.next
+        else:
+            tail.next = list2
+            list2 = list2.next
+        tail = tail.next
+    tail.next = list1 or list2
+    return dummy.next`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15],
+    watch: ['list1.val if list1 else None', 'list2.val if list2 else None', 'tail.val'],
+    iterationColumns: ['list1.val if list1 else None', 'list2.val if list2 else None'],
+  },
   watch: ['list1?.val', 'list2?.val', 'tail.val'],
   iterationColumns: ['list1?.val', 'list2?.val'],
   cases: CASES,

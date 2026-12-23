@@ -56,6 +56,27 @@ const perLetter: SolutionSource = {
     }
     return best;
 }`,
+  python: {
+    functionName: 'character_replacement',
+    code: `def character_replacement(s: str, k: int) -> int:
+    best = 0
+    letters = set(s)
+    for c in letters:
+        l = 0
+        other = 0
+        for r in range(len(s)):
+            if s[r] != c:
+                other += 1
+            while other > k:
+                if s[l] != c:
+                    other -= 1
+                l += 1
+            best = max(best, r - l + 1)
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 17, 20],
+    watch: ['c', 'other', 'r - l + 1', 'best'],
+    iterationColumns: ['c', 'best'],
+  },
   watch: ['c', 'other', 'r - l + 1', 'best'],
   iterationColumns: ['c', 'best'],
   cases: CASES,
@@ -105,6 +126,33 @@ const maxFrequency: SolutionSource = {
     }
     return best;
 }`,
+  python: {
+    functionName: 'character_replacement',
+    approach:
+      'One window for all letters. count holds the letters in the window, and maxf is the highest count seen. ' +
+      'The window needs (length - maxf) replacements. If that is more than k, move l right by one. ' +
+      'maxf is never lowered: a smaller maxf could never give a longer answer, so a stale value is safe. ' +
+      'defaultdict(int) starts every new letter at 0, so count[c] += 1 always works.',
+    code: `from collections import defaultdict
+
+
+def character_replacement(s: str, k: int) -> int:
+    count = defaultdict(int)
+    l = 0
+    maxf = 0
+    best = 0
+    for r, c in enumerate(s):
+        count[c] += 1
+        maxf = max(maxf, count[c])
+        while r - l + 1 - maxf > k:
+            count[s[l]] -= 1
+            l += 1
+        best = max(best, r - l + 1)
+    return best`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15],
+    watch: ['count', 'maxf', 'r - l + 1 - maxf', 'best'],
+    iterationColumns: ['r', 'c', 'maxf', 'best'],
+  },
   watch: ['count', 'maxf', 'r - l + 1 - maxf', 'best'],
   iterationColumns: ['r', 's[r]', 'maxf', 'best'],
   cases: CASES,
@@ -115,7 +163,7 @@ const maxFrequency: SolutionSource = {
     const a = windowArray(s, l, r);
     if (r !== undefined) lift(a, r);
     const count = ctx.vars.count as Map<Value, Value> | undefined;
-    const m = count ? mapArray('count', count, 'count (Map: letter → count)') : undefined;
+    const m = count ? mapArray('count', count, 'count (letter → count)') : undefined;
     let message: Visual['message'];
     if (m && r !== undefined && r < s.length) {
       const k = m.indexLabels!.indexOf(s[r]);

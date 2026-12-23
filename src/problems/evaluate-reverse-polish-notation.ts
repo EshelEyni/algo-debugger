@@ -55,6 +55,34 @@ const reduce: SolutionSource = {
     }
     return Number(tokens[0]);
 }`,
+  python: {
+    functionName: 'eval_rpn',
+    approach:
+      'The first operator from the left always has its two numbers right before it. ' +
+      'Compute it, and replace the three tokens with the result. A slice assignment does that in one line. ' +
+      'Repeat until one token is left. Each pass starts again from the left, so this is O(n²). ' +
+      'int(a / b) cuts toward zero, as the problem asks. a // b would round down: -7 // 2 is -4, not -3.',
+    code: `def eval_rpn(tokens: list[str]) -> int:
+    while len(tokens) > 1:
+        for i, t in enumerate(tokens):
+            if t in {"+", "-", "*", "/"}:
+                a = int(tokens[i - 2])
+                b = int(tokens[i - 1])
+                if t == "+":
+                    result = a + b
+                elif t == "-":
+                    result = a - b
+                elif t == "*":
+                    result = a * b
+                else:
+                    result = int(a / b)
+                tokens[i - 2 : i + 1] = [str(result)]
+                break
+    return int(tokens[0])`,
+    lines: [1, 2, 3, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 23],
+    watch: ['t', 'a', 'b', 'result'],
+    iterationColumns: ['tokens'],
+  },
   watch: ['t', 'a', 'b', 'result'],
   iterationColumns: ['tokens'],
   cases: CASES,
@@ -110,6 +138,33 @@ const stackSolution: SolutionSource = {
     }
     return stack[0];
 }`,
+  python: {
+    functionName: 'eval_rpn',
+    approach:
+      'Read the tokens left to right. Push each number. An operator works on the two most recent numbers: ' +
+      'pop b, pop a (in that order), and push a op b. At the end, the stack holds one number, the answer. ' +
+      'int(a / b) cuts toward zero, as the problem asks. a // b would round down: -7 // 2 is -4, not -3.',
+    code: `def eval_rpn(tokens: list[str]) -> int:
+    stack = []
+    for t in tokens:
+        if t in {"+", "-", "*", "/"}:
+            b = stack.pop()
+            a = stack.pop()
+            if t == "+":
+                stack.append(a + b)
+            elif t == "-":
+                stack.append(a - b)
+            elif t == "*":
+                stack.append(a * b)
+            else:
+                stack.append(int(a / b))
+        else:
+            stack.append(int(t))
+    return stack[0]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 20],
+    watch: ['t', 'a', 'b', 'stack'],
+    iterationColumns: ['t', 'stack'],
+  },
   watch: ['t', 'a', 'b', 'stack'],
   iterationColumns: ['t', 'stack'],
   cases: CASES,

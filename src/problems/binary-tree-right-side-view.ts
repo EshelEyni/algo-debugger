@@ -50,6 +50,33 @@ const bfs: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'right_side_view',
+    code: `from collections import deque
+
+
+def right_side_view(root: TreeNode | None) -> list[int]:
+    res = []
+    queue = deque([root] if root else [])
+    while queue:
+        size = len(queue)
+        for i in range(size):
+            node = queue.popleft()
+            if i == size - 1:
+                res.append(node.val)
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+    return res`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 14, 15, 19],
+    watch: ['size', 'i', 'node', 'res'],
+    iterationColumns: ['size', 'res'],
+    approach:
+      'Breadth first search, one level per round. Inside a round, nodes come out from left to right, ' +
+      'so the last node of the round (i == size - 1) is the rightmost one of that level. ' +
+      'The queue is a deque, because popleft() is O(1) and pop(0) on a list is O(n).',
+  },
   watch: ['size', 'i', 'node', 'res'],
   iterationColumns: ['size', 'res'],
   cases: CASES,
@@ -93,6 +120,27 @@ const dfs: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'right_side_view',
+    code: `def right_side_view(root: TreeNode | None) -> list[int]:
+    res = []
+    stack = [(root, 0)] if root else []
+    while stack:
+        node, depth = stack.pop()
+        if depth == len(res):
+            res.append(node.val)
+        if node.left:
+            stack.append((node.left, depth + 1))
+        if node.right:
+            stack.append((node.right, depth + 1))
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 13, 16],
+    watch: ['node', 'depth', 'res'],
+    iterationColumns: ['node.val', 'depth', 'res'],
+    approach:
+      'Depth first search with a stack of (node, depth) pairs. Push the left child first, so the right child comes out first. ' +
+      'Then the first node reached at each depth is the rightmost one there. A new depth shows as depth == len(res).',
+  },
   watch: ['node', 'depth', 'res'],
   iterationColumns: ['node.val', 'depth', 'res'],
   cases: CASES,

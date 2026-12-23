@@ -46,6 +46,23 @@ const stateTable: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(n)' },
   functionName: 'maxProfit',
   code: TABLE_CODE,
+  python: {
+    functionName: 'max_profit',
+    code: `def max_profit(prices: list[int]) -> int:
+    n = len(prices)
+    hold = [0] * n
+    sold = [0] * n
+    rest = [0] * n
+    hold[0] = -prices[0]
+    for i in range(1, n):
+        hold[i] = max(hold[i - 1], rest[i - 1] - prices[i])
+        sold[i] = hold[i - 1] + prices[i]
+        rest[i] = max(rest[i - 1], sold[i - 1])
+    return max(sold[-1], rest[-1])`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12],
+    watch: ['i', 'hold[i]', 'sold[i]', 'rest[i]'],
+    iterationColumns: ['i', 'hold[i]', 'sold[i]', 'rest[i]'],
+  },
   watch: ['i', 'hold[i]', 'sold[i]', 'rest[i]'],
   iterationColumns: ['i', 'hold[i]', 'sold[i]', 'rest[i]'],
   cases: CASES,
@@ -115,6 +132,27 @@ const threeVariables: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'maxProfit',
   code: VARS_CODE,
+  python: {
+    functionName: 'max_profit',
+    approach:
+      'Each day only reads the day before. Keep hold, sold and rest for yesterday, and update them in an order that still reads yesterday\'s values: ' +
+      'save sold first, compute the new sold from the old hold, then hold from the old rest, then rest from the saved sold. ' +
+      'Python can also update all three in one tuple assignment, which reads every old value first. Separate lines are easier to follow.',
+    code: `def max_profit(prices: list[int]) -> int:
+    hold = -prices[0]
+    sold = 0
+    rest = 0
+    for i in range(1, len(prices)):
+        prev_sold = sold
+        sold = hold + prices[i]
+        hold = max(hold, rest - prices[i])
+        rest = max(rest, prev_sold)
+    return max(sold, rest)`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11],
+    vars: { prev_sold: 'prevSold' },
+    watch: ['i', 'hold', 'sold', 'rest'],
+    iterationColumns: ['i', 'hold', 'sold', 'rest'],
+  },
   watch: ['i', 'hold', 'sold', 'rest'],
   iterationColumns: ['i', 'hold', 'sold', 'rest'],
   cases: CASES,

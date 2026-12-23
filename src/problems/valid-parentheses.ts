@@ -33,6 +33,20 @@ const removePairs: SolutionSource = {
     }
     return s === '';
 }`,
+  python: {
+    functionName: 'is_valid',
+    approach:
+      'A valid string always has a pair like "()", "[]" or "{}" with nothing inside. Delete such pairs again and again. ' +
+      'In Python, replace deletes every match at once, not only the first. ' +
+      'A valid string ends up empty. If pairs run out and something is left, it is not valid.',
+    code: `def is_valid(s: str) -> bool:
+    while "()" in s or "[]" in s or "{}" in s:
+        s = s.replace("()", "").replace("[]", "").replace("{}", "")
+    return s == ""`,
+    lines: [1, 2, 3, 5],
+    watch: ['s', 'len(s)'],
+    iterationColumns: ['s'],
+  },
   watch: ['s', 's.length'],
   iterationColumns: ['s'],
   cases: CASES,
@@ -83,6 +97,23 @@ const stackSolution: SolutionSource = {
     }
     return stack.length === 0;
 }`,
+  python: {
+    functionName: 'is_valid',
+    code: `def is_valid(s: str) -> bool:
+    pairs = {")": "(", "]": "[", "}": "{"}
+    stack = []
+    for c in s:
+        if c in pairs:
+            if not stack or stack[-1] != pairs[c]:
+                return False
+            stack.pop()
+        else:
+            stack.append(c)
+    return not stack`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 14],
+    watch: ['c', 'stack', 'stack[-1] if stack else None', 'pairs.get(c)'],
+    iterationColumns: ['c', 'stack'],
+  },
   watch: ['c', 'stack', 'stack[stack.length - 1]', 'pairs[c]'],
   iterationColumns: ['c', 'stack'],
   cases: CASES,

@@ -50,6 +50,33 @@ const pickSmallest: SolutionSource = {
     }
     return dummy.next;
 }` + LIST_NODE,
+  python: {
+    functionName: 'merge_k_lists',
+    approach:
+      'heads[i] is the first node of list i that is not merged yet. Each round, look at every head and find the smallest. ' +
+      'Link it after tail and move that head forward. When every head is None, the merge is done. ' +
+      'With heapq you can find the smallest head in O(log k) instead. Push (node.val, i, node): ' +
+      'the index i breaks ties, because Python cannot compare two nodes.',
+    code: `def merge_k_lists(lists: list[ListNode | None]) -> ListNode | None:
+    heads = lists[:]
+    dummy = ListNode()
+    tail = dummy
+    while True:
+        min_index = -1
+        for i, node in enumerate(heads):
+            if node and (min_index == -1 or node.val < heads[min_index].val):
+                min_index = i
+        if min_index == -1:
+            break
+        tail.next = heads[min_index]
+        tail = tail.next
+        heads[min_index] = heads[min_index].next
+    return dummy.next`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 15, 16, 17, 19],
+    vars: { min_index: 'minIndex' },
+    watch: ['node.val if node else None', 'min_index', 'tail.val'],
+    iterationColumns: ['min_index', 'tail.val'],
+  },
   watch: ['heads[i]?.val', 'heads[minIndex]?.val', 'minIndex'],
   iterationColumns: ['minIndex', 'tail.val'],
   cases: CASES,
@@ -81,7 +108,7 @@ const pickSmallest: SolutionSource = {
     if (ctx.line === 15 && minIndex !== undefined) {
       message = { text: `The smallest head is ${(heads[minIndex] as Record<string, Value>).val}, in list ${minIndex}`, tone: 'info' };
     }
-    if (ctx.line === 13) message = { text: 'Every head is null: done', tone: 'info' };
+    if (ctx.line === 13) message = { text: 'No nodes are left in any list: done', tone: 'info' };
     return visual(ctx, arrays, message);
   },
 };
@@ -128,6 +155,42 @@ function mergeTwo(a, b) {
     tail.next = a !== null ? a : b;
     return dummy.next;
 }` + LIST_NODE,
+  python: {
+    functionName: 'merge_k_lists',
+    approach:
+      'Merge list 0 with list 1, list 2 with list 3, and so on. That halves the number of lists. Repeat until one list is left. ' +
+      'Each round touches every node once, and there are log k rounds. merge_two is Merge Two Sorted Lists; it runs inside one step here.',
+    code: `def merge_k_lists(lists: list[ListNode | None]) -> ListNode | None:
+    if not lists:
+        return None
+    while len(lists) > 1:
+        merged = []
+        for i in range(0, len(lists), 2):
+            l1 = lists[i]
+            l2 = lists[i + 1] if i + 1 < len(lists) else None
+            merged.append(merge_two(l1, l2))
+        lists = merged
+    return lists[0]
+
+
+# Merge Two Sorted Lists (the Splice solution).
+def merge_two(a: ListNode | None, b: ListNode | None) -> ListNode | None:
+    dummy = ListNode()
+    tail = dummy
+    while a and b:
+        if a.val <= b.val:
+            tail.next = a
+            a = a.next
+        else:
+            tail.next = b
+            b = b.next
+        tail = tail.next
+    tail.next = a or b
+    return dummy.next`,
+    lines: [1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    watch: ['len(lists)', 'len(merged)'],
+    iterationColumns: ['len(lists)'],
+  },
   watch: ['lists.length', 'merged?.length'],
   iterationColumns: ['lists.length'],
   cases: CASES,

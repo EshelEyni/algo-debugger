@@ -48,6 +48,30 @@ const sortRemove: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(n)' },
   functionName: 'isNStraightHand',
   code: SORT_CODE,
+  python: {
+    functionName: 'is_n_straight_hand',
+    approach:
+      'If the cards do not split into whole groups, the answer is false. Sort the cards. The smallest card left must start a group, ' +
+      'so the group is start, start + 1, ..., start + group_size - 1. Find and remove each of them. If one is missing, the answer is false. ' +
+      'left.remove(x) removes the first x. Both "x in left" and remove scan the list, so each costs O(n).',
+    code: `def is_n_straight_hand(hand: list[int], group_size: int) -> bool:
+    if len(hand) % group_size != 0:
+        return False
+    left = sorted(hand)
+    while left:
+        start = left[0]
+        for x in range(start, start + group_size):
+            if x not in left:
+                return False
+            left.remove(x)
+    return True`,
+    lines: [1, 2, 3, 5, 6, 7, 8, 10, 11, 13, 16],
+    vars: { group_size: 'groupSize' },
+    // Python does not need the index k of card x, but the drawing does.
+    convert: (v) => (v.left && v.x !== undefined ? { ...v, k: (v.left as number[]).indexOf(v.x as number) } : v),
+    watch: ['start', 'x', 'x in left', 'left'],
+    iterationColumns: ['start', 'left'],
+  },
   watch: ['start', 'x', 'k', 'left'],
   iterationColumns: ['start', 'left'],
   cases: CASES,
@@ -105,6 +129,34 @@ const countMap: SolutionSource = {
   complexity: { time: 'O(n log n)', space: 'O(n)' },
   functionName: 'isNStraightHand',
   code: COUNT_CODE,
+  python: {
+    functionName: 'is_n_straight_hand',
+    approach:
+      'Count each card value with a Counter. Go through the values from smallest. If start still has need cards left, each of them must start a group ' +
+      '(nothing smaller is left). So start need groups at once: take need cards of start, start + 1, ..., start + group_size - 1. ' +
+      'If some value has fewer than need, the answer is false. A Counter gives 0 for a missing value.',
+    code: `from collections import Counter
+
+
+def is_n_straight_hand(hand: list[int], group_size: int) -> bool:
+    if len(hand) % group_size != 0:
+        return False
+    count = Counter(hand)
+    values = sorted(count)
+    for start in values:
+        need = count[start]
+        if need == 0:
+            continue
+        for x in range(start, start + group_size):
+            if count[x] < need:
+                return False
+            count[x] -= need
+    return True`,
+    lines: [0, 0, 0, 1, 2, 3, 5, 9, 10, 11, 12, 13, 15, 16, 17, 19, 22],
+    vars: { group_size: 'groupSize' },
+    watch: ['start', 'need', 'x', 'count'],
+    iterationColumns: ['start', 'need', 'count'],
+  },
   watch: ['start', 'need', 'x', 'count'],
   iterationColumns: ['start', 'need', 'count'],
   cases: CASES,

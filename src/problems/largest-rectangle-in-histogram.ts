@@ -36,6 +36,24 @@ const bruteForce: SolutionSource = {
     }
     return best;
 }`,
+  python: {
+    functionName: 'largest_rectangle_area',
+    approach:
+      'Try every range of bars i..j. Its rectangle is as tall as its shortest bar, min_h, and j - i + 1 wide. ' +
+      'Grow j one bar at a time and update min_h as you go, so each range costs O(1). There are about n² / 2 ranges.',
+    code: `def largest_rectangle_area(heights: list[int]) -> int:
+    best = 0
+    for i in range(len(heights)):
+        min_h = heights[i]
+        for j in range(i, len(heights)):
+            min_h = min(min_h, heights[j])
+            best = max(best, min_h * (j - i + 1))
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 10],
+    vars: { min_h: 'minH' },
+    watch: ['min_h', 'j - i + 1', 'min_h * (j - i + 1)', 'best'],
+    iterationColumns: ['i', 'heights[i]', 'best'],
+  },
   watch: ['minH', 'j - i + 1', 'minH * (j - i + 1)', 'best'],
   iterationColumns: ['i', 'heights[i]', 'best'],
   cases: CASES,
@@ -82,6 +100,23 @@ const monotonicStack: SolutionSource = {
     }
     return best;
 }`,
+  python: {
+    functionName: 'largest_rectangle_area',
+    code: `def largest_rectangle_area(heights: list[int]) -> int:
+    stack = []
+    best = 0
+    for i in range(len(heights) + 1):
+        h = heights[i] if i < len(heights) else 0
+        while stack and heights[stack[-1]] >= h:
+            top = stack.pop()
+            left = stack[-1] if stack else -1
+            best = max(best, heights[top] * (i - left - 1))
+        stack.append(i)
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13],
+    watch: ['h', 'stack', 'heights[top]', 'i - left - 1'],
+    iterationColumns: ['i', 'h', 'stack', 'best'],
+  },
   watch: ['h', 'stack', 'heights[top]', 'i - left - 1'],
   iterationColumns: ['i', 'h', 'stack', 'best'],
   cases: CASES,

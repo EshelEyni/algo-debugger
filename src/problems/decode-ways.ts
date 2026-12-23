@@ -70,6 +70,26 @@ const dpArray: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(n)' },
   functionName: 'numDecodings',
   code: ARRAY_CODE,
+  python: {
+    functionName: 'num_decodings',
+    approach:
+      'dp[i] is the number of ways to decode the first i digits. dp[0] = 1: the empty start. The last code is one digit or two. ' +
+      'If s[i - 1] is not "0", it can be the last code: add dp[i - 1]. If the two digits s[i - 2:i] are 10 to 26, they can be the last code: add dp[i - 2]. ' +
+      'Both strings have two digits, so Python can compare them as text: "10" <= s[i - 2:i] <= "26".',
+    code: `def num_decodings(s: str) -> int:
+    n = len(s)
+    dp = [0] * (n + 1)
+    dp[0] = 1
+    for i in range(1, n + 1):
+        if s[i - 1] != "0":
+            dp[i] += dp[i - 1]
+        if i >= 2 and "10" <= s[i - 2:i] <= "26":
+            dp[i] += dp[i - 2]
+    return dp[n]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 13],
+    watch: ['i', 's[i - 1]', 'dp'],
+    iterationColumns: ['i', 'dp[i]'],
+  },
   watch: ['i', 's[i - 1]', 'dp'],
   iterationColumns: ['i', 'dp[i]'],
   cases: CASES,
@@ -111,6 +131,27 @@ const twoVariables: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'numDecodings',
   code: VARS_CODE,
+  python: {
+    functionName: 'num_decodings',
+    approach:
+      'dp[i] only reads dp[i - 1] and dp[i - 2]. Keep cur = dp[i - 1] and before = dp[i - 2]. Each pass builds next_ways = dp[i] ' +
+      'from the same two rules, then shifts both in one line: before, cur = cur, next_ways.',
+    code: `def num_decodings(s: str) -> int:
+    before = 0
+    cur = 1
+    for i in range(1, len(s) + 1):
+        next_ways = 0
+        if s[i - 1] != "0":
+            next_ways += cur
+        if i >= 2 and "10" <= s[i - 2:i] <= "26":
+            next_ways += before
+        before, cur = cur, next_ways
+    return cur`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 12, 15],
+    vars: { next_ways: 'next' },
+    watch: ['i', 'before', 'cur', 'next_ways'],
+    iterationColumns: ['i', 'before', 'cur'],
+  },
   watch: ['i', 'before', 'cur', 'next'],
   iterationColumns: ['i', 'before', 'cur'],
   cases: CASES,

@@ -139,7 +139,7 @@ const decode: SolutionSource = {
     return res`,
     lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15],
     vars: { s: 'str' },
-    watch: ['s[j]', 's[i:j]', 'length'],
+    watch: ['s[j] if j < len(s) else None', 's[i:j]', 'length'],
     iterationColumns: ['i', 'length', 'res'],
   },
   watch: ['str[j]', 'str.slice(i, j)', 'length'],

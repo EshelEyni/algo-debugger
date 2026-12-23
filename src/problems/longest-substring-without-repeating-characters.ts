@@ -46,6 +46,22 @@ const bruteForce: SolutionSource = {
     }
     return best;
 }`,
+  python: {
+    functionName: 'length_of_longest_substring',
+    code: `def length_of_longest_substring(s: str) -> int:
+    best = 0
+    for i in range(len(s)):
+        seen = set()
+        for j in range(i, len(s)):
+            if s[j] in seen:
+                break
+            seen.add(s[j])
+        best = max(best, len(seen))
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 11, 13],
+    watch: ['s[j]', 'seen', 'best'],
+    iterationColumns: ['i', 'len(seen)', 'best'],
+  },
   watch: ['s[j]', 'seen', 'best'],
   iterationColumns: ['i', 'seen.size', 'best'],
   cases: CASES,
@@ -96,6 +112,28 @@ const slidingWindow: SolutionSource = {
     }
     return best;
 }`,
+  python: {
+    functionName: 'length_of_longest_substring',
+    approach:
+      'The window s[l..r] never has a repeated character, and char_set holds its characters. ' +
+      'Each step adds s[r]. If s[r] is already in the window, first drop characters from the left (l += 1) until it is gone. ' +
+      'Each character enters and leaves the window at most once, so the whole run is O(n).',
+    code: `def length_of_longest_substring(s: str) -> int:
+    char_set = set()
+    l = 0
+    best = 0
+    for r in range(len(s)):
+        while s[r] in char_set:
+            char_set.remove(s[l])
+            l += 1
+        char_set.add(s[r])
+        best = max(best, r - l + 1)
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13],
+    vars: { char_set: 'charSet' },
+    watch: ['s[r]', 'char_set', 'r - l + 1', 'best'],
+    iterationColumns: ['r', 's[r]', 'l', 'best'],
+  },
   watch: ['s[r]', 'charSet', 'r - l + 1', 'best'],
   iterationColumns: ['r', 's[r]', 'l', 'best'],
   cases: CASES,

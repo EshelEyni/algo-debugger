@@ -38,6 +38,21 @@ const hashSet: SolutionSource = {
     }
     return -1;
 }`,
+  python: {
+    functionName: 'find_duplicate',
+    code: `def find_duplicate(nums: list[int]) -> int:
+    seen = set()
+    for num in nums:
+        if num in seen:
+            return num
+        seen.add(num)
+    return -1`,
+    lines: [1, 2, 3, 4, 5, 7, 9],
+    // Every number before this one is in seen, so its size is the index of num.
+    convert: (v) => ('num' in v ? { ...v, i: (v.seen as Set<Value>).size } : v),
+    watch: ['num', 'seen'],
+    iterationColumns: ['num', 'seen'],
+  },
   watch: ['nums[i]', 'seen'],
   iterationColumns: ['nums[i]', 'seen'],
   cases: CASES,
@@ -99,6 +114,26 @@ const fastSlow: SolutionSource = {
         }
     }
 }`,
+  python: {
+    functionName: 'find_duplicate',
+    code: `def find_duplicate(nums: list[int]) -> int:
+    slow = 0
+    fast = 0
+    while True:
+        slow = nums[slow]
+        fast = nums[nums[fast]]
+        if slow == fast:
+            break
+    slow2 = 0
+    while True:
+        slow = nums[slow]
+        slow2 = nums[slow2]
+        if slow == slow2:
+            return slow`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16],
+    watch: ['slow', 'fast', 'slow2'],
+    iterationColumns: ['slow', 'fast', 'slow2'],
+  },
   watch: ['slow', 'fast', 'slow2'],
   iterationColumns: ['slow', 'fast', 'slow2'],
   cases: CASES,

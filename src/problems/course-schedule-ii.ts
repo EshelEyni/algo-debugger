@@ -69,6 +69,39 @@ const dfs: SolutionSource = {
     }
     return order;
 }`,
+  python: {
+    functionName: 'find_order',
+    code: `def find_order(num_courses: int, prerequisites: list[list[int]]) -> list[int]:
+    needs = [[] for _ in range(num_courses)]
+    for course, pre in prerequisites:
+        needs[course].append(pre)
+    state = [0] * num_courses
+    order = []
+    for start in range(num_courses):
+        if state[start] != 0:
+            continue
+        state[start] = 1
+        stack = [[start, 0]]
+        while stack:
+            course, k = stack[-1]
+            if k < len(needs[course]):
+                stack[-1][1] += 1
+                pre = needs[course][k]
+                if state[pre] == 1:
+                    return []
+                if state[pre] == 0:
+                    state[pre] = 1
+                    stack.append([pre, 0])
+            else:
+                state[course] = 2
+                order.append(course)
+                stack.pop()
+    return order`,
+    lines: [1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13, 14, 16, 17, 18, 19, 20, 21, 23, 24, 25, 27, 28, 29, 30, 34],
+    vars: { num_courses: 'numCourses' },
+    watch: ['stack', 'state', 'order'],
+    iterationColumns: ['start', 'order'],
+  },
   watch: ['stack', 'state', 'order'],
   iterationColumns: ['start', 'order'],
   cases: [{ name: 'Example 1 (any valid order is accepted)', args: [3, [[1, 0]]], expected: [0, 1, 2] }, CYCLE, DIAMOND],
@@ -127,6 +160,40 @@ const kahn: SolutionSource = {
     }
     return order.length === numCourses ? order : [];
 }`,
+  python: {
+    functionName: 'find_order',
+    approach:
+      'indegree[c] counts the prerequisites of c that are not taken yet. Start a queue with every course whose indegree is 0. ' +
+      'Take a course from the queue and add it to the order; each course that needs it loses one from its indegree, and joins the queue at 0. ' +
+      'If the order has every course, return it. Otherwise some courses wait on each other in a cycle: return []. ' +
+      'The queue is a deque, because popleft() is O(1). On a list, pop(0) is O(n).',
+    code: `from collections import deque
+
+
+def find_order(num_courses: int, prerequisites: list[list[int]]) -> list[int]:
+    next_courses = [[] for _ in range(num_courses)]
+    indegree = [0] * num_courses
+    for course, pre in prerequisites:
+        next_courses[pre].append(course)
+        indegree[course] += 1
+    queue = deque()
+    for i in range(num_courses):
+        if indegree[i] == 0:
+            queue.append(i)
+    order = []
+    while queue:
+        pre = queue.popleft()
+        order.append(pre)
+        for course in next_courses[pre]:
+            indegree[course] -= 1
+            if indegree[course] == 0:
+                queue.append(course)
+    return order if len(order) == num_courses else []`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 14, 15, 16, 17, 18, 19, 20, 21, 25],
+    vars: { num_courses: 'numCourses', next_courses: 'next' },
+    watch: ['queue', 'indegree', 'order'],
+    iterationColumns: ['indegree', 'queue'],
+  },
   watch: ['queue', 'indegree', 'order'],
   iterationColumns: ['indegree', 'queue'],
   // Courses 0 and 2 have no prerequisites, so both start in the queue: this order is [0, 2, 1].

@@ -60,6 +60,28 @@ const stackSolution: SolutionSource = {
     }
     return stack.length;
 }`,
+  python: {
+    functionName: 'car_fleet',
+    approach:
+      'Pair each position with its speed with zip, and sort by position, closest to the target first. ' +
+      'Tuples sort by their first value, so sort(reverse=True) needs no key. ' +
+      'Walk the cars in that order and push each arrival time. If the new time is not more than the time below it, ' +
+      'this car catches up with the fleet ahead before the target, so it joins it: pop it. ' +
+      'At the end, each time left on the stack is one fleet.',
+    code: `def car_fleet(target: int, position: list[int], speed: list[int]) -> int:
+    cars = list(zip(position, speed))
+    cars.sort(reverse=True)
+    stack = []
+    for p, s in cars:
+        time = (target - p) / s
+        stack.append(time)
+        if len(stack) >= 2 and stack[-1] <= stack[-2]:
+            stack.pop()
+    return len(stack)`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 12],
+    watch: ['p', 's', 'time', 'stack'],
+    iterationColumns: ['p', 's', 'time', 'len(stack)'],
+  },
   watch: ['p', 's', 'time', 'stack'],
   iterationColumns: ['p', 's', 'time', 'stack.length'],
   cases: CASES,
@@ -107,6 +129,23 @@ const countFleets: SolutionSource = {
     }
     return fleets;
 }`,
+  python: {
+    functionName: 'car_fleet',
+    code: `def car_fleet(target: int, position: list[int], speed: list[int]) -> int:
+    cars = list(zip(position, speed))
+    cars.sort(reverse=True)
+    fleets = 0
+    slowest = 0
+    for p, s in cars:
+        time = (target - p) / s
+        if time > slowest:
+            fleets += 1
+            slowest = time
+    return fleets`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13],
+    watch: ['time', 'slowest', 'fleets'],
+    iterationColumns: ['p', 's', 'time', 'fleets'],
+  },
   watch: ['time', 'slowest', 'fleets'],
   iterationColumns: ['p', 's', 'time', 'fleets'],
   cases: CASES,

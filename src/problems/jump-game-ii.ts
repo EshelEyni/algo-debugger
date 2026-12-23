@@ -41,6 +41,20 @@ const dpArray: SolutionSource = {
   complexity: { time: 'O(n²)', space: 'O(n)' },
   functionName: 'jump',
   code: DP_CODE,
+  python: {
+    functionName: 'jump',
+    code: `def jump(nums: list[int]) -> int:
+    n = len(nums)
+    dp = [float("inf")] * n
+    dp[0] = 0
+    for i in range(n):
+        for j in range(i + 1, min(i + nums[i] + 1, n)):
+            dp[j] = min(dp[j], dp[i] + 1)
+    return dp[n - 1]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 10],
+    watch: ['i', 'j', 'dp[i] + 1', 'dp'],
+    iterationColumns: ['i', 'dp'],
+  },
   watch: ['i', 'j', 'dp[i] + 1', 'dp'],
   iterationColumns: ['i', 'dp'],
   cases: CASES,
@@ -90,6 +104,22 @@ const greedyWindows: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(1)' },
   functionName: 'jump',
   code: GREEDY_CODE,
+  python: {
+    functionName: 'jump',
+    code: `def jump(nums: list[int]) -> int:
+    jumps = 0
+    end = 0
+    farthest = 0
+    for i in range(len(nums) - 1):
+        farthest = max(farthest, i + nums[i])
+        if i == end:
+            jumps += 1
+            end = farthest
+    return jumps`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 12],
+    watch: ['i', 'end', 'farthest', 'jumps'],
+    iterationColumns: ['i', 'farthest', 'end', 'jumps'],
+  },
   watch: ['i', 'end', 'farthest', 'jumps'],
   iterationColumns: ['i', 'farthest', 'end', 'jumps'],
   cases: CASES,

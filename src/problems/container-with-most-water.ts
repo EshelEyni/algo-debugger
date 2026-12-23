@@ -54,6 +54,19 @@ const bruteForce: SolutionSource = {
     }
     return best;
 }`,
+  python: {
+    functionName: 'max_area',
+    code: `def max_area(heights: list[int]) -> int:
+    best = 0
+    for i in range(len(heights)):
+        for j in range(i + 1, len(heights)):
+            area = min(heights[i], heights[j]) * (j - i)
+            best = max(best, area)
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 9],
+    watch: ['heights[i]', 'heights[j]', 'area', 'best'],
+    iterationColumns: ['i', 'heights[i]', 'best'],
+  },
   watch: ['heights[i]', 'heights[j]', 'area', 'best'],
   iterationColumns: ['i', 'heights[i]', 'best'],
   cases: CASES,
@@ -96,6 +109,24 @@ const twoPointers: SolutionSource = {
     }
     return best;
 }`,
+  python: {
+    functionName: 'max_area',
+    code: `def max_area(heights: list[int]) -> int:
+    l = 0
+    r = len(heights) - 1
+    best = 0
+    while l < r:
+        area = min(heights[l], heights[r]) * (r - l)
+        best = max(best, area)
+        if heights[l] <= heights[r]:
+            l += 1
+        else:
+            r -= 1
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14],
+    watch: ['heights[l]', 'heights[r]', 'area', 'best'],
+    iterationColumns: ['l', 'r', 'area', 'best'],
+  },
   watch: ['heights[l]', 'heights[r]', 'area', 'best'],
   iterationColumns: ['l', 'r', 'area', 'best'],
   cases: CASES,
@@ -111,7 +142,7 @@ const twoPointers: SolutionSource = {
     if (l !== undefined && r !== undefined && l < r && ctx.line === 6) message = areaMessage(heights, l, r);
     if (isBest) message = { text: `New best: ${area}`, tone: 'success' };
     if (ctx.line === 8 && ctx.kind === 'test' && l !== undefined && r !== undefined) {
-      message = { text: ctx.cond ? `Left bar ${heights[l]} is shorter: l++` : `Right bar ${heights[r]} is shorter: r--`, tone: 'info' };
+      message = { text: ctx.cond ? `Left bar ${heights[l]} is shorter: move l right` : `Right bar ${heights[r]} is shorter: move r left`, tone: 'info' };
     }
     return visual(ctx, [a], message);
   },

@@ -49,6 +49,30 @@ const bruteForce: SolutionSource = {
   complexity: { time: 'O(n³)', space: 'O(n)' },
   functionName: 'merge',
   code: BRUTE_CODE,
+  python: {
+    functionName: 'merge',
+    code: `def merge(intervals: list[list[int]]) -> list[list[int]]:
+    merged = intervals[:]
+    changed = True
+    while changed:
+        changed = False
+        for i in range(len(merged)):
+            for j in range(i + 1, len(merged)):
+                a, b = merged[i], merged[j]
+                if a[0] <= b[1] and b[0] <= a[1]:
+                    merged[i] = [min(a[0], b[0]), max(a[1], b[1])]
+                    del merged[j]
+                    changed = True
+                    break
+            if changed:
+                break
+    merged.sort()
+    return merged`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 8, 9, 10, 11, 11, 6, 6, 16, 16],
+    vars: { merged: 'list' },
+    watch: ['i', 'j', 'merged'],
+    iterationColumns: ['merged'],
+  },
   watch: ['i', 'j', 'list'],
   iterationColumns: ['list'],
   cases: CASES,
@@ -91,6 +115,28 @@ const sortSweep: SolutionSource = {
   complexity: { time: 'O(n log n)', space: 'O(n)' },
   functionName: 'merge',
   code: SWEEP_CODE,
+  python: {
+    functionName: 'merge',
+    approach:
+      'Sort by start. Python compares lists item by item, so sorted() does that without a key. ' +
+      'Then each interval can only overlap the last merged one, res[-1]: every earlier result ends before it. ' +
+      'If it starts before the last result ends, stretch the last result\'s end. Otherwise it starts a new result.',
+    code: `def merge(intervals: list[list[int]]) -> list[list[int]]:
+    by_start = sorted(intervals)
+    res = []
+    for start, end in by_start:
+        if res and start <= res[-1][1]:
+            res[-1][1] = max(res[-1][1], end)
+        else:
+            res.append([start, end])
+    return res`,
+    lines: [1, 2, 3, 4, 6, 7, 8, 9, 12],
+    vars: { by_start: 'sorted' },
+    // Python uses res[-1] where the JavaScript has a variable.
+    convert: (v) => (Array.isArray(v.res) && v.res.length ? { ...v, last: v.res[v.res.length - 1] } : v),
+    watch: ['start', 'end', 'res[-1] if res else None', 'res'],
+    iterationColumns: ['start', 'end', 'res'],
+  },
   watch: ['start', 'end', 'last', 'res'],
   iterationColumns: ['start', 'end', 'res'],
   cases: CASES,

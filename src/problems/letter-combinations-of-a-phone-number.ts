@@ -23,6 +23,11 @@ const CASES = [
 
 const KEYS = `const keys = { 2: 'abc', 3: 'def', 4: 'ghi', 5: 'jkl', 6: 'mno', 7: 'pqrs', 8: 'tuv', 9: 'wxyz' };`;
 
+/** Python's keys dict arrives as a Map. The drawing reads a plain object. */
+function keysAsObject(v: Record<string, Value>): Record<string, Value> {
+  return v.keys instanceof Map ? { ...v, keys: Object.fromEntries(v.keys) as Value } : v;
+}
+
 function digitsArray(v: Record<string, Value>, k: number | undefined) {
   const a = array('digits-chars', (v.digits as string).split(''), 'digits');
   const keys = v.keys as Record<string, string> | undefined;
@@ -60,6 +65,29 @@ const levels: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'letter_combinations',
+    code: `def letter_combinations(digits: str) -> list[str]:
+    if not digits:
+        return []
+    keys = {
+        "2": "abc", "3": "def", "4": "ghi", "5": "jkl",
+        "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz",
+    }
+    res = [""]
+    for d in digits:
+        next_res = []
+        for prefix in res:
+            for ch in keys[d]:
+                next_res.append(prefix + ch)
+        res = next_res
+    return res`,
+    lines: [1, 2, 3, 5, 0, 0, 0, 6, 7, 8, 9, 10, 11, 14, 16],
+    vars: { next_res: 'next' },
+    convert: keysAsObject,
+    watch: ['d', 'prefix', 'ch'],
+    iterationColumns: ['d', 'res'],
+  },
   watch: ['d', 'prefix', 'ch'],
   iterationColumns: ['d', 'res'],
   cases: CASES,
@@ -111,6 +139,35 @@ const backtrack: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'letter_combinations',
+    approach:
+      'A stack holds partial strings. Pop one. If it has a letter for every digit, record it. Otherwise add it to the stack once per letter ' +
+      'of its next digit, digits[len(cur)], with that letter at the end. reversed(letters) adds the last letter first, ' +
+      'so the strings are popped in alphabetical order.',
+    code: `def letter_combinations(digits: str) -> list[str]:
+    if not digits:
+        return []
+    keys = {
+        "2": "abc", "3": "def", "4": "ghi", "5": "jkl",
+        "6": "mno", "7": "pqrs", "8": "tuv", "9": "wxyz",
+    }
+    res = []
+    stack = [""]
+    while stack:
+        cur = stack.pop()
+        if len(cur) == len(digits):
+            res.append(cur)
+            continue
+        letters = keys[digits[len(cur)]]
+        for ch in reversed(letters):
+            stack.append(cur + ch)
+    return res`,
+    lines: [1, 2, 3, 5, 0, 0, 0, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 19],
+    convert: keysAsObject,
+    watch: ['cur', 'letters', 'ch'],
+    iterationColumns: ['cur', 'len(stack)'],
+  },
   watch: ['cur', 'letters', 'i'],
   iterationColumns: ['cur', 'stack.length'],
   cases: CASES,

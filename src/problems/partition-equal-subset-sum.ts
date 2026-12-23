@@ -59,6 +59,29 @@ const setOfSums: SolutionSource = {
   complexity: { time: 'O(n · total)', space: 'O(total)' },
   functionName: 'canPartition',
   code: SET_CODE,
+  python: {
+    functionName: 'can_partition',
+    approach:
+      'If the total is odd, it cannot split evenly. Otherwise look for a subset that adds up to target = total // 2. ' +
+      'sums holds every subset sum of the numbers so far, starting with {0}. For each x, every old sum s also gives s + x. ' +
+      'A set comprehension builds these new sums, and |= adds them to the set. Stop as soon as target appears.',
+    code: `def can_partition(nums: list[int]) -> bool:
+    total = sum(nums)
+    if total % 2 == 1:
+        return False
+    target = total // 2
+    sums = {0}
+    for x in nums:
+        new_sums = {s + x for s in sums}
+        sums |= new_sums
+        if target in sums:
+            return True
+    return False`,
+    lines: [1, 2, 3, 4, 6, 7, 8, 9, 13, 14, 15, 18],
+    vars: { new_sums: 'next' },
+    watch: ['total', 'target', 'x', 'sums'],
+    iterationColumns: ['x', 'sums'],
+  },
   watch: ['total', 'target', 'x', 'sums'],
   iterationColumns: ['x', 'sums'],
   cases: CASES,
@@ -115,6 +138,24 @@ const dpArray: SolutionSource = {
   complexity: { time: 'O(n · target)', space: 'O(target)' },
   functionName: 'canPartition',
   code: DP_CODE,
+  python: {
+    functionName: 'can_partition',
+    code: `def can_partition(nums: list[int]) -> bool:
+    total = sum(nums)
+    if total % 2 == 1:
+        return False
+    target = total // 2
+    dp = [False] * (target + 1)
+    dp[0] = True
+    for x in nums:
+        for s in range(target, x - 1, -1):
+            if dp[s - x]:
+                dp[s] = True
+    return dp[target]`,
+    lines: [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 16],
+    watch: ['x', 's', 'dp[s - x] if s >= x else None', 'dp'],
+    iterationColumns: ['x', 'dp'],
+  },
   watch: ['x', 's', 'dp[s - x]', 'dp'],
   iterationColumns: ['x', 'dp'],
   cases: CASES,

@@ -55,6 +55,30 @@ const bfs: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'level_order',
+    code: `from collections import deque
+
+
+def level_order(root: TreeNode | None) -> list[list[int]]:
+    res = []
+    queue = deque([root] if root else [])
+    while queue:
+        row = []
+        size = len(queue)
+        for _ in range(size):
+            node = queue.popleft()
+            row.append(node.val)
+            if node.left:
+                queue.append(node.left)
+            if node.right:
+                queue.append(node.right)
+        res.append(row)
+    return res`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 17, 19],
+    watch: ['row', 'size', 'node'],
+    iterationColumns: ['size', 'row'],
+  },
   watch: ['row', 'size', 'node'],
   iterationColumns: ['size', 'row'],
   cases: CASES,
@@ -98,6 +122,25 @@ const dfs: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'level_order',
+    code: `def level_order(root: TreeNode | None) -> list[list[int]]:
+    res = []
+    stack = [(root, 0)] if root else []
+    while stack:
+        node, depth = stack.pop()
+        if depth == len(res):
+            res.append([])
+        res[depth].append(node.val)
+        if node.right:
+            stack.append((node.right, depth + 1))
+        if node.left:
+            stack.append((node.left, depth + 1))
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 13, 14, 17],
+    watch: ['node', 'depth', 'res[depth] if depth < len(res) else None'],
+    iterationColumns: ['node.val', 'depth'],
+  },
   watch: ['node', 'depth', 'res[depth]'],
   iterationColumns: ['node.val', 'depth'],
   cases: CASES,

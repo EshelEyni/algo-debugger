@@ -83,6 +83,47 @@ const kruskal: SolutionSource = {
     }
     return total;
 }`,
+  python: {
+    functionName: 'min_cost_connect_points',
+    approach:
+      'List every pair of points with its cost and sort by cost. Go through the edges from cheapest: if the two ends are in different groups ' +
+      '(different union-find roots), the edge is in the MST: join the groups and add the cost. Skip an edge whose ends are already connected. ' +
+      'Stop after n - 1 edges. An edge is a tuple with the cost first, so sort() needs no key.',
+    code: `def min_cost_connect_points(points: list[list[int]]) -> int:
+    n = len(points)
+    edges = []
+    for i in range(n):
+        for j in range(i + 1, n):
+            cost = distance(points[i], points[j])
+            edges.append((cost, i, j))
+    edges.sort()
+    parent = list(range(n))
+    chosen = []
+    total = 0
+    for cost, a, b in edges:
+        root_a = a
+        while parent[root_a] != root_a:
+            root_a = parent[root_a]
+        root_b = b
+        while parent[root_b] != root_b:
+            root_b = parent[root_b]
+        if root_a == root_b:
+            continue
+        parent[root_a] = root_b
+        chosen.append((a, b))
+        total += cost
+        if len(chosen) == n - 1:
+            break
+    return total
+
+
+def distance(p: list[int], q: list[int]) -> int:
+    return abs(p[0] - q[0]) + abs(p[1] - q[1])`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 23, 24, 26, 27, 28, 29, 30, 33, 0, 0, 0, 0],
+    vars: { root_a: 'rootA', root_b: 'rootB' },
+    watch: ['cost', 'a', 'b', 'total'],
+    iterationColumns: ['i', 'cost', 'total'],
+  },
   watch: ['cost', 'a', 'b', 'total'],
   iterationColumns: ['i', 'cost', 'total'],
   cases: CASES,
@@ -154,6 +195,39 @@ const prim: SolutionSource = {
     }
     return total;
 }`,
+  python: {
+    functionName: 'min_cost_connect_points',
+    code: `def min_cost_connect_points(points: list[list[int]]) -> int:
+    n = len(points)
+    best = [float("inf")] * n
+    link = [-1] * n
+    in_tree = [False] * n
+    best[0] = 0
+    total = 0
+    for _ in range(n):
+        u = -1
+        for i in range(n):
+            if not in_tree[i] and (u == -1 or best[i] < best[u]):
+                u = i
+        in_tree[u] = True
+        total += best[u]
+        for i in range(n):
+            if in_tree[i]:
+                continue
+            cost = distance(points[u], points[i])
+            if cost < best[i]:
+                best[i] = cost
+                link[i] = u
+    return total
+
+
+def distance(p: list[int], q: list[int]) -> int:
+    return abs(p[0] - q[0]) + abs(p[1] - q[1])`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 21, 22, 23, 24, 28, 0, 0, 0, 0],
+    vars: { in_tree: 'inTree' },
+    watch: ['u', 'i', 'best', 'total'],
+    iterationColumns: ['u', 'best', 'total'],
+  },
   watch: ['u', 'i', 'best', 'total'],
   iterationColumns: ['round', 'u', 'total'],
   cases: CASES,

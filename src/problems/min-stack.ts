@@ -87,6 +87,36 @@ const scan: SolutionSource = {
     }
     return out;
 }`,
+  python: {
+    functionName: 'run_min_stack',
+    approach:
+      'Use a plain list as the stack. append, pop and stack[-1] are O(1). getMin looks at every value in the stack and keeps the smallest, ' +
+      'so it is O(n). In Python, min(stack) does the same scan in one call. It works, but the problem asks for O(1) getMin.',
+    code: `def run_min_stack(ops: list[str], args: list[list[int]]) -> list[int | None]:
+    stack = []
+    out = []
+    for i, op in enumerate(ops):
+        if op == "MinStack":
+            out.append(None)
+        elif op == "push":
+            stack.append(args[i][0])
+            out.append(None)
+        elif op == "pop":
+            stack.pop()
+            out.append(None)
+        elif op == "top":
+            out.append(stack[-1])
+        elif op == "getMin":
+            min_val = stack[0]
+            for j in range(1, len(stack)):
+                min_val = min(min_val, stack[j])
+            out.append(min_val)
+    return out`,
+    lines: [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 24],
+    vars: { min_val: 'min' },
+    watch: ['op', 'stack', 'min_val', 'out'],
+    iterationColumns: ['op', 'stack', 'out'],
+  },
   watch: ['op', 'stack', 'min', 'out'],
   iterationColumns: ['op', 'stack', 'out'],
   cases: CASES,
@@ -142,6 +172,39 @@ const twoStacks: SolutionSource = {
     }
     return out;
 }`,
+  python: {
+    functionName: 'run_min_stack',
+    approach:
+      'Keep a second stack, min_stack, the same height as stack. min_stack[i] is the smallest value in stack[0..i]. ' +
+      'On push, the new min is the smaller of the new value and the old min. On pop, pop both stacks, and the old min is back on top. ' +
+      'getMin is just the top of min_stack, min_stack[-1], so every call is O(1).',
+    code: `def run_min_stack(ops: list[str], args: list[list[int]]) -> list[int | None]:
+    stack = []
+    min_stack = []
+    out = []
+    for i, op in enumerate(ops):
+        if op == "MinStack":
+            out.append(None)
+        elif op == "push":
+            val = args[i][0]
+            stack.append(val)
+            min_val = min(val, min_stack[-1]) if min_stack else val
+            min_stack.append(min_val)
+            out.append(None)
+        elif op == "pop":
+            stack.pop()
+            min_stack.pop()
+            out.append(None)
+        elif op == "top":
+            out.append(stack[-1])
+        elif op == "getMin":
+            out.append(min_stack[-1])
+    return out`,
+    lines: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 25],
+    vars: { min_stack: 'minStack', min_val: 'min' },
+    watch: ['op', 'stack', 'min_stack', 'out'],
+    iterationColumns: ['op', 'stack', 'min_stack', 'out'],
+  },
   watch: ['op', 'stack', 'minStack', 'out'],
   iterationColumns: ['op', 'stack', 'minStack', 'out'],
   cases: CASES,

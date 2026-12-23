@@ -55,6 +55,35 @@ const dedupe: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'combination_sum2',
+    approach:
+      'Sort the numbers. A stack item (i, combo, total) has decided numbers 0..i - 1. For nums[i], add two items: skip it, or take it. ' +
+      'A combination that reaches the target is recorded, unless the set says it was found before (the two 2s make the same [2, 6] twice). ' +
+      'A list cannot go into a set, but a tuple can, so the key is tuple(combo). ' +
+      'This builds duplicates and throws them away, so it does extra work.',
+    code: `def combination_sum2(candidates: list[int], target: int) -> list[list[int]]:
+    nums = sorted(candidates)
+    seen = set()
+    res = []
+    stack = [(0, [], 0)]
+    while stack:
+        i, combo, total = stack.pop()
+        if total == target:
+            key = tuple(combo)
+            if key not in seen:
+                seen.add(key)
+                res.append(combo)
+            continue
+        if i == len(nums) or total > target:
+            continue
+        stack.append((i + 1, combo, total))
+        stack.append((i + 1, combo + [nums[i]], total + nums[i]))
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 17, 19, 20, 22],
+    watch: ['i', 'combo', 'total'],
+    iterationColumns: ['combo', 'total'],
+  },
   watch: ['i', 'combo', 'total'],
   iterationColumns: ['combo', 'total'],
   cases: CASES,
@@ -110,6 +139,32 @@ const skip: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'combination_sum2',
+    approach:
+      'Sort the numbers. A stack item (start, combo, total) may add one number nums[i] with i ≥ start; the next start is i + 1. ' +
+      'If nums[i] equals nums[i - 1] and i > start, adding it would build the same combinations as nums[i - 1] did, so skip it. ' +
+      'A number that would pass the target is skipped too. No duplicate is ever built. ' +
+      'The recursive version has the same loop and the same check. It calls itself with i + 1 and does not use a stack.',
+    code: `def combination_sum2(candidates: list[int], target: int) -> list[list[int]]:
+    nums = sorted(candidates)
+    res = []
+    stack = [(0, [], 0)]
+    while stack:
+        start, combo, total = stack.pop()
+        if total == target:
+            res.append(combo)
+            continue
+        for i in reversed(range(start, len(nums))):
+            if i > start and nums[i] == nums[i - 1]:
+                continue
+            if total + nums[i] <= target:
+                stack.append((i + 1, combo + [nums[i]], total + nums[i]))
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 16, 20],
+    watch: ['start', 'combo', 'total', 'i'],
+    iterationColumns: ['combo', 'total'],
+  },
   watch: ['start', 'combo', 'total', 'i'],
   iterationColumns: ['combo', 'total'],
   cases: CASES,

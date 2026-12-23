@@ -59,6 +59,32 @@ const prefixSuffix: SolutionSource = {
     }
     return water;
 }`,
+  python: {
+    functionName: 'trap',
+    approach:
+      'left_max[i] is the tallest bar from the start up to i. right_max[i] is the tallest bar from i to the end. ' +
+      'Water fills up to the lower of the two walls, so the water above bar i is min(left_max[i], right_max[i]) - height[i]. ' +
+      'Fill left_max left to right, right_max right to left, then add up the water.',
+    complexity: { time: 'O(n)', space: 'O(n) for the two lists' },
+    code: `def trap(height: list[int]) -> int:
+    n = len(height)
+    left_max = [0] * n
+    right_max = [0] * n
+    left_max[0] = height[0]
+    for i in range(1, n):
+        left_max[i] = max(left_max[i - 1], height[i])
+    right_max[n - 1] = height[n - 1]
+    for i in range(n - 2, -1, -1):
+        right_max[i] = max(right_max[i + 1], height[i])
+    water = 0
+    for i in range(n):
+        water += min(left_max[i], right_max[i]) - height[i]
+    return water`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 13, 14, 15, 17],
+    vars: { left_max: 'leftMax', right_max: 'rightMax' },
+    watch: ['height[i]', 'left_max[i]', 'right_max[i]', 'water'],
+    iterationColumns: ['i', 'height[i]', 'left_max[i]', 'right_max[i]'],
+  },
   watch: ['height[i]', 'leftMax[i]', 'rightMax[i]', 'water'],
   iterationColumns: ['i', 'height[i]', 'leftMax[i]', 'rightMax[i]'],
   cases: CASES,
@@ -148,6 +174,33 @@ const twoPointers: SolutionSource = {
     }
     return water;
 }`,
+  python: {
+    functionName: 'trap',
+    approach:
+      'Keep l and r at both ends, with left_max and right_max the tallest bars seen from each side. ' +
+      'If left_max < right_max, the left side is the limit: some bar on the right is at least as tall. ' +
+      'Move l, update left_max, and add left_max - height[l]. Otherwise do the same from the right. No lists are needed.',
+    code: `def trap(height: list[int]) -> int:
+    l = 0
+    r = len(height) - 1
+    left_max = height[l]
+    right_max = height[r]
+    water = 0
+    while l < r:
+        if left_max < right_max:
+            l += 1
+            left_max = max(left_max, height[l])
+            water += left_max - height[l]
+        else:
+            r -= 1
+            right_max = max(right_max, height[r])
+            water += right_max - height[r]
+    return water`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 18],
+    vars: { left_max: 'leftMax', right_max: 'rightMax' },
+    watch: ['left_max', 'right_max', 'water'],
+    iterationColumns: ['l', 'r', 'left_max', 'right_max', 'water'],
+  },
   watch: ['leftMax', 'rightMax', 'water'],
   iterationColumns: ['l', 'r', 'leftMax', 'rightMax', 'water'],
   cases: CASES,
@@ -172,7 +225,7 @@ const twoPointers: SolutionSource = {
         message = { text: `Water at ${r}: ${ctx.vars.rightMax} - ${height[r]} = ${(ctx.vars.rightMax as number) - height[r]}`, tone: 'info' };
       }
       if (ctx.line === 8 && ctx.kind === 'test') {
-        message = { text: ctx.cond ? 'leftMax is lower: move l' : 'rightMax is lower or equal: move r', tone: 'info' };
+        message = { text: ctx.cond ? 'The left max is lower: move l' : 'The right max is lower or equal: move r', tone: 'info' };
       }
     }
     return visual(ctx, [h], message, twoPointerRain(ctx.line, height, l, r, ctx.vars, ctx.done ? (ctx.returned as number) : undefined));

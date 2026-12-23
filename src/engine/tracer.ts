@@ -207,6 +207,7 @@ export function instrument(code: string, functionName: string): Instrumented {
   // At the end, read whatever function-level variables exist. Getters for ones that were never
   // declared (an early return) throw, and the recorder skips them.
   open(fn.body.start + 1, `__rt.fin(${getters(top)});`);
+  scopes.set(fn.loc.end.line, { names: top });
   list(fn.body.body, params, 0);
 
   edits.sort((a, b) => a.pos - b.pos || Number(b.close) - Number(a.close) || (a.close ? b.seq - a.seq : a.seq - b.seq));

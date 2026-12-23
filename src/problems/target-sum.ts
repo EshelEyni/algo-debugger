@@ -62,6 +62,29 @@ const sumsMap: SolutionSource = {
   complexity: { time: 'O(n · total)', space: 'O(total)' },
   functionName: 'findTargetSumWays',
   code: MAP_CODE,
+  python: {
+    functionName: 'find_target_sum_ways',
+    approach:
+      'ways maps each sum reachable with the numbers so far to the number of sign choices that reach it. It starts as {0: 1}. ' +
+      'For the next number x, every total with a count leads to total + x and total - x, each count more ways. At the end, read ways[target]. ' +
+      'A defaultdict(int) starts every new sum at 0, so += works at once.',
+    code: `from collections import defaultdict
+
+
+def find_target_sum_ways(nums: list[int], target: int) -> int:
+    ways = {0: 1}
+    for x in nums:
+        next_ways = defaultdict(int)
+        for total, count in ways.items():
+            next_ways[total + x] += count
+            next_ways[total - x] += count
+        ways = next_ways
+    return ways.get(target, 0)`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 9, 11],
+    vars: { next_ways: 'next', total: 'sum' },
+    watch: ['x', 'total', 'count', 'ways'],
+    iterationColumns: ['x', 'ways'],
+  },
   watch: ['x', 'sum', 'count', 'ways'],
   iterationColumns: ['x', 'ways'],
   cases: CASES,
@@ -111,6 +134,23 @@ const subsetCount: SolutionSource = {
   complexity: { time: 'O(n · goal)', space: 'O(goal)' },
   functionName: 'findTargetSumWays',
   code: SUBSET_CODE,
+  python: {
+    functionName: 'find_target_sum_ways',
+    code: `def find_target_sum_ways(nums: list[int], target: int) -> int:
+    total = sum(nums)
+    if abs(target) > total or (total + target) % 2 != 0:
+        return 0
+    goal = (total + target) // 2
+    dp = [0] * (goal + 1)
+    dp[0] = 1
+    for x in nums:
+        for s in range(goal, x - 1, -1):
+            dp[s] += dp[s - x]
+    return dp[goal]`,
+    lines: [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 14],
+    watch: ['total', 'goal', 'x', 's', 'dp'],
+    iterationColumns: ['x', 'dp'],
+  },
   watch: ['total', 'goal', 'x', 's', 'dp'],
   iterationColumns: ['x', 'dp'],
   cases: CASES,

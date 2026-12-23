@@ -72,6 +72,27 @@ const table: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(m · n)' },
   functionName: 'numDistinct',
   code: TABLE_CODE,
+  python: {
+    functionName: 'num_distinct',
+    approach:
+      'dp[i][j] is the number of ways to find t\'s first j letters, in order, among s\'s first i letters. An empty t is found once: dp[i][0] = 1. ' +
+      'Each way either skips s[i - 1] (dp[i - 1][j] ways) or, when s[i - 1] == t[j - 1], uses it as t\'s last letter (dp[i - 1][j - 1] ways).',
+    code: `def num_distinct(s: str, t: str) -> int:
+    m = len(s)
+    n = len(t)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    for i in range(m + 1):
+        dp[i][0] = 1
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            dp[i][j] = dp[i - 1][j]
+            if s[i - 1] == t[j - 1]:
+                dp[i][j] += dp[i - 1][j - 1]
+    return dp[m][n]`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 16],
+    watch: ['i', 'j', 's[i - 1]', 't[j - 1]', 'dp[i][j]'],
+    iterationColumns: ['i', 'dp[i]'],
+  },
   watch: ['i', 'j', 's[i - 1]', 't[j - 1]', 'dp[i][j]'],
   iterationColumns: ['i', 'dp[i]'],
   cases: CASES,
@@ -118,6 +139,25 @@ const oneRow: SolutionSource = {
   complexity: { time: 'O(m · n)', space: 'O(n)' },
   functionName: 'numDistinct',
   code: ROW_CODE,
+  python: {
+    functionName: 'num_distinct',
+    approach:
+      'Keep one row: dp[j] is the ways to find t\'s first j letters in the part of s seen so far. For each letter ch of s, ' +
+      'walk j from n down to 1. If ch == t[j - 1], add dp[j - 1]. Going down means dp[j - 1] is not yet updated for ch, so ch is used once. ' +
+      'range(n, 0, -1) counts down from n to 1: the end, 0, is left out.',
+    code: `def num_distinct(s: str, t: str) -> int:
+    n = len(t)
+    dp = [0] * (n + 1)
+    dp[0] = 1
+    for ch in s:
+        for j in range(n, 0, -1):
+            if ch == t[j - 1]:
+                dp[j] += dp[j - 1]
+    return dp[n]`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 12],
+    watch: ['ch', 'j', 'dp'],
+    iterationColumns: ['ch', 'dp'],
+  },
   watch: ['ch', 'j', 'dp'],
   iterationColumns: ['ch', 'dp'],
   cases: CASES,

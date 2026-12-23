@@ -62,6 +62,32 @@ function gain(node) {
     }
     return node.val + Math.max(gain(node.left), gain(node.right), 0);
 }`,
+  python: {
+    functionName: 'max_path_sum',
+    code: `def max_path_sum(root: TreeNode) -> int:
+    best = float("-inf")
+    stack = [root]
+    while stack:
+        node = stack.pop()
+        left = max(gain(node.left), 0)
+        right = max(gain(node.right), 0)
+        best = max(best, left + node.val + right)
+        if node.left:
+            stack.append(node.left)
+        if node.right:
+            stack.append(node.right)
+    return best
+
+
+# The best sum of a path that starts at node and goes down.
+def gain(node: TreeNode | None) -> int:
+    if node is None:
+        return 0
+    return node.val + max(gain(node.left), gain(node.right), 0)`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 16, 0, 0, 0, 0, 0, 0, 0],
+    watch: ['node', 'left', 'right', 'best'],
+    iterationColumns: ['node.val', 'left', 'right', 'best'],
+  },
   watch: ['node', 'left', 'right', 'best'],
   iterationColumns: ['node.val', 'left', 'right', 'best'],
   cases: CASES,
@@ -108,6 +134,36 @@ const postorder: SolutionSource = {
     }
     return best;
 }`,
+  python: {
+    functionName: 'max_path_sum',
+    code: `def max_path_sum(root: TreeNode) -> int:
+    gain = {}
+    best = float("-inf")
+    stack = [(root, False)]
+    while stack:
+        node, children_done = stack.pop()
+        if node is None:
+            continue
+        if not children_done:
+            stack.append((node, True))
+            stack.append((node.right, False))
+            stack.append((node.left, False))
+            continue
+        left = max(gain.get(node.left, 0), 0)
+        right = max(gain.get(node.right, 0), 0)
+        best = max(best, left + node.val + right)
+        gain[node] = node.val + max(left, right)
+    return best`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 16, 17, 18, 19, 21],
+    vars: { children_done: 'childrenDone' },
+    watch: ['node', 'left', 'right', 'best'],
+    iterationColumns: ['node and node.val', 'children_done', 'best'],
+    approach:
+      'Handle children before their parent, with a stack of (node, children_done) pairs. When a node comes back with its children done, ' +
+      'their downward gains are in the dict. gain.get(child, 0) gives 0 for a missing child, and max(..., 0) cuts a negative gain to 0. ' +
+      'Update best with left + node.val + right. Then store the node\'s own gain: node.val + the bigger side. Each gain is computed once.',
+    complexity: { time: 'O(n)', space: 'O(n) for the dict' },
+  },
   watch: ['node', 'left', 'right', 'best'],
   iterationColumns: ['node && node.val', 'childrenDone', 'best'],
   cases: CASES,

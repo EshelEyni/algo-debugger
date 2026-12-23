@@ -44,6 +44,23 @@ const fullCarry: SolutionSource = {
   complexity: { time: 'O(n)', space: 'O(n)' },
   functionName: 'plusOne',
   code: CARRY_CODE,
+  python: {
+    functionName: 'plus_one',
+    code: `def plus_one(digits: list[int]) -> list[int]:
+    res = digits.copy()
+    carry = 1
+    for i in reversed(range(len(res))):
+        total = res[i] + carry
+        res[i] = total % 10
+        carry = total // 10
+    if carry > 0:
+        res.insert(0, carry)
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 12],
+    vars: { total: 'sum' },
+    watch: ['i', 'carry', 'res'],
+    iterationColumns: ['i', 'carry', 'res'],
+  },
   watch: ['i', 'carry', 'res'],
   iterationColumns: ['i', 'carry', 'res'],
   cases: CASES,
@@ -88,6 +105,19 @@ const stopEarly: SolutionSource = {
   complexity: { time: 'O(n), but usually stops early', space: 'O(1) unless all digits are 9' },
   functionName: 'plusOne',
   code: EARLY_CODE,
+  python: {
+    functionName: 'plus_one',
+    code: `def plus_one(digits: list[int]) -> list[int]:
+    for i in reversed(range(len(digits))):
+        if digits[i] < 9:
+            digits[i] += 1
+            return digits
+        digits[i] = 0
+    return [1] + digits`,
+    lines: [1, 2, 3, 4, 5, 7, 9],
+    watch: ['i', 'digits[i]', 'digits'],
+    iterationColumns: ['i', 'digits'],
+  },
   watch: ['i', 'digits[i]', 'digits'],
   iterationColumns: ['i', 'digits'],
   cases: CASES,

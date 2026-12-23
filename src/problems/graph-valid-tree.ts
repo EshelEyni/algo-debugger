@@ -54,6 +54,37 @@ const bfs: SolutionSource = {
     }
     return parent.size === n;
 }`,
+  python: {
+    functionName: 'valid_tree',
+    approach:
+      'Build the adjacency lists. Search from node 0 with a queue, and store each node\'s parent (the node it was reached from). ' +
+      'Skip the edge back to the parent. Any other neighbor that was already reached closes a cycle: not a tree. ' +
+      'At the end, the graph is a tree only if the search reached all n nodes. ' +
+      'The dict parent has two jobs: it gives the parent, and its keys are the nodes already reached. The queue is a deque, so popleft() is O(1).',
+    code: `from collections import deque
+
+
+def valid_tree(n: int, edges: list[list[int]]) -> bool:
+    adj = [[] for _ in range(n)]
+    for a, b in edges:
+        adj[a].append(b)
+        adj[b].append(a)
+    parent = {0: -1}
+    queue = deque([0])
+    while queue:
+        node = queue.popleft()
+        for nb in adj[node]:
+            if nb == parent[node]:
+                continue
+            if nb in parent:
+                return False
+            parent[nb] = node
+            queue.append(nb)
+    return len(parent) == n`,
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 15, 16, 18, 19, 22],
+    watch: ['node', 'nb', 'parent'],
+    iterationColumns: ['a', 'node', 'queue'],
+  },
   watch: ['node', 'nb', 'parent'],
   iterationColumns: ['a', 'node', 'queue'],
   cases: CASES,
@@ -116,6 +147,28 @@ const unionFind: SolutionSource = {
     }
     return true;
 }`,
+  python: {
+    functionName: 'valid_tree',
+    code: `def valid_tree(n: int, edges: list[list[int]]) -> bool:
+    if len(edges) != n - 1:
+        return False
+    parent = list(range(n))
+    for a, b in edges:
+        root_a = a
+        while parent[root_a] != root_a:
+            root_a = parent[root_a]
+        root_b = b
+        while parent[root_b] != root_b:
+            root_b = parent[root_b]
+        if root_a == root_b:
+            return False
+        parent[root_a] = root_b
+    return True`,
+    lines: [1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 15, 16, 18, 20],
+    vars: { root_a: 'rootA', root_b: 'rootB' },
+    watch: ['root_a', 'root_b', 'parent'],
+    iterationColumns: ['a', 'b', 'parent'],
+  },
   watch: ['rootA', 'rootB', 'parent'],
   iterationColumns: ['a', 'b', 'parent'],
   cases: CASES,

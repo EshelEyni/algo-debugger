@@ -45,6 +45,31 @@ const adder: SolutionSource = {
   complexity: { time: 'O(32)', space: 'O(1)' },
   functionName: 'getSum',
   code: ADDER_CODE,
+  python: {
+    functionName: 'get_sum',
+    approach:
+      'Add bit by bit from position 0, like on paper in base 2. The sum bit is x ^ y ^ carry (1 when an odd number of them are 1). ' +
+      'The next carry is 1 when at least two of them are 1. Put the sum bit at position i of res. ' +
+      'Python ints have no fixed size, so res is never negative by itself. If bit 31 is 1, the 32 bits mean a negative number (two\'s complement). ' +
+      '~(res ^ MASK) turns them into that number.',
+    code: `MASK = 0xFFFFFFFF  # 32 ones
+MAX_INT = 0x7FFFFFFF
+
+
+def get_sum(a: int, b: int) -> int:
+    res = 0
+    carry = 0
+    for i in range(32):
+        x = (a >> i) & 1
+        y = (b >> i) & 1
+        bit = x ^ y ^ carry
+        carry = (x & y) | (x & carry) | (y & carry)
+        res |= bit << i
+    return res if res <= MAX_INT else ~(res ^ MASK)`,
+    lines: [0, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11],
+    watch: ['i', 'x', 'y', 'carry', 'res'],
+    iterationColumns: ['i', 'carry', 'res'],
+  },
   watch: ['i', 'x', 'y', 'carry', 'res'],
   iterationColumns: ['i', 'carry', 'res'],
   cases: CASES,
@@ -75,6 +100,30 @@ const xorCarry: SolutionSource = {
   complexity: { time: 'O(32)', space: 'O(1)' },
   functionName: 'getSum',
   code: XOR_CODE,
+  python: {
+    functionName: 'get_sum',
+    approach:
+      'a ^ b is the sum without carrying: 1 + 1 gives 0. a & b marks where both bits are 1, which is where a carry starts; ' +
+      'shifted left by one, it is the carry to add. So a + b = (a ^ b) + ((a & b) << 1). Repeat with these two numbers until the carry is 0. ' +
+      'Python ints have no fixed size, so with a negative number the carry would move left forever. & MASK keeps only the lowest 32 bits. ' +
+      'At the end, if bit 31 is 1, the answer is negative, and ~(a ^ MASK) gives that number. ' +
+      'The drawing shows each number as a signed 32-bit number. After a mask, Scope can show the same bits as a big positive number.',
+    code: `MASK = 0xFFFFFFFF  # 32 ones
+MAX_INT = 0x7FFFFFFF
+
+
+def get_sum(a: int, b: int) -> int:
+    while b != 0:
+        carry = ((a & b) << 1) & MASK
+        a = (a ^ b) & MASK
+        b = carry
+    return a if a <= MAX_INT else ~(a ^ MASK)`,
+    lines: [0, 0, 0, 0, 1, 2, 3, 4, 5, 7],
+    // | 0 reads the lowest 32 bits as a signed number, as JavaScript stores them.
+    convert: (v) => Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === 'number' ? x | 0 : x])),
+    watch: ['a', 'b', 'carry'],
+    iterationColumns: ['a', 'b'],
+  },
   watch: ['a', 'b', 'carry'],
   iterationColumns: ['a', 'b'],
   cases: CASES,
