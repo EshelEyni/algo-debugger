@@ -179,6 +179,14 @@ function validateSolution(
       }
 
       const scene = s.visual.scene;
+      if (scene?.kind === 'container') {
+        const n = scene.heights.length;
+        for (const pair of [scene.pair, scene.best]) {
+          if (pair && !(pair[0] >= 0 && pair[0] < pair[1] && pair[1] < n)) {
+            err(`${at}, container scene`, `The pair ${pair.join(', ')} is not two walls from 0 to ${n - 1}, left one first.`);
+          }
+        }
+      }
       if (scene?.kind === 'rain') {
         const w = `${at}, rain scene`;
         const n = scene.heights.length;

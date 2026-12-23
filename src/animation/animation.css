@@ -596,6 +596,48 @@ body {
   }
 }
 
+/* Container: two walls and the water between them. It shares the text styles of Rain. */
+.container-wall {
+  fill: #4b4f59;
+  stroke: #6b707b;
+  stroke-width: 1;
+  transition:
+    fill 0.3s,
+    stroke 0.3s;
+}
+.container-wall.on {
+  fill: #b8913a;
+  stroke: #fdd663;
+}
+.container-wall.best {
+  fill: #4f9a68;
+  stroke: #81c995;
+}
+.container-col {
+  transition: opacity 0.3s;
+}
+.container-col.faded {
+  opacity: 0.4;
+}
+.container-best {
+  fill: none;
+  stroke: #81c995;
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+.container-best.finished {
+  fill: rgba(129, 201, 149, 0.28);
+}
+.container-area {
+  font: 600 var(--fs-base) var(--mono);
+  fill: #e8f1ff;
+  /* A dark outline, so the number is easy to read in front of a wall. */
+  stroke: #2c5190;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
 /* ── Sudoku board (a grid with `box`) ── */
 /* The board is on the left, and the rest of the step is on the right. In a narrow window, the rest goes below. */
 .stage.split {

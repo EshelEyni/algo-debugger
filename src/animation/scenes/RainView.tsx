@@ -1,6 +1,7 @@
 import { useMemo, type CSSProperties } from 'react';
 import { motion } from 'motion/react';
-import type { PointerColor, RainScene } from '../../types/trace';
+import type { RainScene } from '../../types/trace';
+import { COLORS, ORDER, ScenePointers, spring, stackHeight } from './parts';
 
 /*
  * Rain falling on an elevation map. The bars are the heights, the blue blocks are the water
@@ -19,17 +20,6 @@ const INDEX_ROW = 22;
 const POINTER_ROW = 30;
 const DROPS = 70;
 
-const COLORS: Record<PointerColor, string> = {
-  blue: '#8ab4f8',
-  purple: '#c58af9',
-  orange: '#fcad70',
-  green: '#81c995',
-  pink: '#ff8bcb',
-};
-const ORDER: PointerColor[] = ['blue', 'orange', 'purple', 'green', 'pink'];
-
-const spring = { type: 'spring', stiffness: 260, damping: 26 } as const;
-
 /** A small seeded random, so the drops keep their places between renders. */
 function random(seed: number) {
   let s = seed;
@@ -47,7 +37,7 @@ export function RainView({ scene }: { scene: RainScene }) {
   const base = SKY + top * unit;
   const width = Math.max(n, 1) * PITCH - GAP;
   const pointers = scene.pointers ?? [];
-  const height = base + INDEX_ROW + (pointers.length ? POINTER_ROW : 0);
+  const height = base + INDEX_ROW + (pointers.length ? POINTER_ROW : 0) + stackHeight(pointers);
   const filling = new Set(scene.filling ?? []);
   const x = (i: number) => i * PITCH;
   const y = (level: number) => base - level * unit;
@@ -64,16 +54,6 @@ export function RainView({ scene }: { scene: RainScene }) {
     }));
   }, [n, width]);
 
-  // Pointers on the same column stack downward.
-  const rank = new Map<string, number>();
-  const used = new Map<number, number>();
-  for (const p of pointers) {
-    const r = used.get(p.index) ?? 0;
-    rank.set(p.name, r);
-    used.set(p.index, r + 1);
-  }
-  const rows = Math.max(1, ...used.values());
-
   return (
     <div className="rain">
       {scene.total !== undefined && (
@@ -85,8 +65,8 @@ export function RainView({ scene }: { scene: RainScene }) {
       <svg
         className="rain-svg"
         width={width}
-        height={height + (rows - 1) * 16}
-        viewBox={`0 0 ${width} ${height + (rows - 1) * 16}`}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
         role="img"
         aria-label={`Elevation map with ${scene.total ?? 0} units of water`}
       >
@@ -204,24 +184,7 @@ export function RainView({ scene }: { scene: RainScene }) {
         </g>
 
         {/* Pointers under the index row. */}
-        {pointers.map((p, k) => {
-          const color = COLORS[p.color ?? ORDER[k % ORDER.length]];
-          const r = rank.get(p.name) ?? 0;
-          return (
-            <motion.g
-              key={p.name}
-              initial={false}
-              animate={{ x: x(p.index) + COL / 2, y: base + INDEX_ROW + r * 16 }}
-              transition={spring}
-              opacity={p.index < 0 || p.index >= n ? 0.55 : 1}
-            >
-              <path d="M0 2 L-5 9 L5 9 Z" fill={color} />
-              <text y={21} textAnchor="middle" fill={color} className="rain-ptr">
-                {p.name}
-              </text>
-            </motion.g>
-          );
-        })}
+        <ScenePointers pointers={pointers} count={n} x={(i) => x(i) + COL / 2} y={base + INDEX_ROW} />
       </svg>
     </div>
   );

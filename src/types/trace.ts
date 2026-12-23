@@ -289,7 +289,7 @@ export interface GraphVisual {
 }
 
 /** An extra animation. Add a new kind here, and a view for it in src/animation/scenes/. */
-export type Scene = RainScene;
+export type Scene = RainScene | ContainerScene;
 
 /**
  * Rain falling on bars, with water filling the gaps (Trapping Rain Water).
@@ -309,6 +309,30 @@ export interface RainScene {
   levels?: { name: string; value: number; from: number; to: number; color?: PointerColor }[];
   /** The water added so far, shown as "Water trapped: N". */
   total?: number;
+}
+
+/**
+ * Walls with water between two of them (Container With Most Water).
+ * Like the arrays, it only draws what the code has done so far.
+ */
+export interface ContainerScene {
+  kind: 'container';
+  /** The wall heights. */
+  heights: number[];
+  /** The two walls the code looks at now, left one first. The water between them is drawn. */
+  pair?: [number, number];
+  /** The area of `pair`, written in the water. Leave it out until the code has reached it. */
+  area?: number;
+  /** The best pair so far. It gets a dashed green frame. */
+  best?: [number, number];
+  /** The best area so far, shown as "Best so far: N". */
+  total?: number;
+  /** The code returned: the best container is drawn filled. */
+  finished?: boolean;
+  /** Walls the code will not use again. */
+  faded?: number[];
+  /** Arrows under walls, like an array's pointers. */
+  pointers?: { name: string; index: number; color?: PointerColor }[];
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { SolutionSource, Visual } from '../types/trace';
+import type { ContainerScene, SolutionSource, StepContext, Visual } from '../types/trace';
 import { defineProblem } from '../engine/runner';
 import { array, lift, mark, pointer, range, visual } from './draw';
 
@@ -9,6 +9,7 @@ import { array, lift, mark, pointer, range, visual } from './draw';
  * - Two pointers: start with the widest pair, and always move the shorter bar inward (O(n))
  *
  * The bars are drawn as cells with their heights. The cells between the two bars are the water.
+ * The extra animation (the container scene) draws them as real walls with water between two of them.
  *
  * The steps are not written here. The app runs each solution on each test case and
  * records every line (src/engine/tracer.ts). visualize() only draws the real values.
@@ -34,6 +35,44 @@ function bars(heights: number[], a: number | undefined, b: number | undefined, n
 function areaMessage(heights: number[], a: number, b: number): Visual['message'] {
   const h = Math.min(heights[a], heights[b]);
   return { text: `min(${heights[a]}, ${heights[b]}) × ${b - a} = ${h * (b - a)}`, tone: 'info' };
+}
+
+type Pair = [number, number];
+
+const areaOf = (h: number[], [a, b]: Pair) => Math.min(h[a], h[b]) * (b - a);
+
+/**
+ * The container scene. `order` lists the pairs in the order the code tries them.
+ * The code keeps only the best area, so the best pair is the first one with that area.
+ */
+function containerScene(ctx: StepContext, order: Pair[], pair: Pair | undefined, extra: Partial<ContainerScene>): ContainerScene {
+  const heights = ctx.vars.heights as number[];
+  const total = (ctx.done ? ctx.returned : ctx.vars.best) as number | undefined;
+  return {
+    kind: 'container',
+    heights,
+    pair: ctx.done ? undefined : pair,
+    best: total ? order.find((p) => areaOf(heights, p) === total) : undefined,
+    total,
+    finished: ctx.done,
+    ...extra,
+  };
+}
+
+/** The pairs that brute force tries. */
+const allPairs = (h: number[]) => h.flatMap((_, i) => h.slice(i + 1).map((_, k): Pair => [i, i + 1 + k]));
+
+/** The pairs that two pointers try: always move the shorter bar inward. */
+function pointerPairs(h: number[]): Pair[] {
+  const pairs: Pair[] = [];
+  let l = 0;
+  let r = h.length - 1;
+  while (l < r) {
+    pairs.push([l, r]);
+    if (h[l] <= h[r]) l++;
+    else r--;
+  }
+  return pairs;
 }
 
 // ════════════════════════════ Solution 1: Brute force ════════════════════════════
@@ -81,7 +120,11 @@ const bruteForce: SolutionSource = {
     let message: Visual['message'];
     if (inPair && ctx.line === 5) message = areaMessage(heights, i!, j!);
     if (isBest) message = { text: `New best: ${area}`, tone: 'success' };
-    return visual(ctx, [a], message);
+    const scene = containerScene(ctx, allPairs(heights), inPair && i! < j! ? [i!, j!] : undefined, {
+      area: inPair && (ctx.line === 5 || ctx.line === 6) ? areaOf(heights, [i!, j!]) : undefined,
+      pointers: a.pointers,
+    });
+    return visual(ctx, [a], message, scene);
   },
 };
 
@@ -144,7 +187,13 @@ const twoPointers: SolutionSource = {
     if (ctx.line === 8 && ctx.kind === 'test' && l !== undefined && r !== undefined) {
       message = { text: ctx.cond ? `Left bar ${heights[l]} is shorter: move l right` : `Right bar ${heights[r]} is shorter: move r left`, tone: 'info' };
     }
-    return visual(ctx, [a], message);
+    const open = l !== undefined && r !== undefined && l < r;
+    const scene = containerScene(ctx, pointerPairs(heights), open ? [l, r] : undefined, {
+      area: open && ctx.line >= 6 && ctx.line <= 8 ? areaOf(heights, [l, r]) : undefined,
+      faded: l !== undefined && r !== undefined && !ctx.done ? heights.map((_, k) => k).filter((k) => k < l || k > r) : [],
+      pointers: a.pointers,
+    });
+    return visual(ctx, [a], message, scene);
   },
 };
 
