@@ -45,15 +45,33 @@ function WatchSection({
   const [editing, setEditing] = useState<string | null>(null);
 
   const edits = new Map(watchEdits);
+  // A removed built-in watch is kept as an edit to an empty text, so it can come back.
+  const removed = problem.watch.filter((orig) => edits.get(orig) === '');
   const rows = [
-    ...problem.watch.map((orig) => ({ key: `b:${orig}`, expr: edits.get(orig) ?? orig, orig, user: false })),
+    ...problem.watch
+      .filter((orig) => !removed.includes(orig))
+      .map((orig) => ({ key: `b:${orig}`, expr: edits.get(orig) ?? orig, orig, user: false })),
     ...userWatch.map((e) => ({ key: `u:${e}`, expr: e, orig: e, user: true })),
   ];
   const shown = (e: string) => rows.some((r) => r.expr === e);
 
+  /** Replaces a built-in watch. Its own text puts it back as it was, and an empty text removes it. */
+  const editBuiltIn = (orig: string, e: string) =>
+    setWatchEdits((prev) => {
+      const rest = prev.filter(([o]) => o !== orig);
+      return e === orig ? rest : [...rest, [orig, e]];
+    });
+
+  const restoreRemoved = () => {
+    setWatchEdits((prev) => prev.filter(([o]) => !removed.includes(o)));
+    // The same expression may have been added by hand since. Keep one row.
+    setUserWatch((prev) => prev.filter((x) => !removed.includes(x)));
+  };
+
   const add = () => {
     const e = draft.trim();
-    if (e && !shown(e)) setUserWatch((prev) => (prev.includes(e) ? prev : [...prev, e]));
+    if (removed.includes(e) && !shown(e)) editBuiltIn(e, e);
+    else if (e && !shown(e)) setUserWatch((prev) => (prev.includes(e) ? prev : [...prev, e]));
     setDraft('');
     setAdding(false);
   };
@@ -68,12 +86,9 @@ function WatchSection({
         !e || shown(e) ? prev.filter((x) => x !== row.expr) : prev.map((x) => (x === row.expr ? e : x)),
       );
     } else {
-      // Built-in watches can't be removed. An empty edit or a duplicate is ignored.
-      if (!e || (shown(e) && e !== row.orig)) return;
-      setWatchEdits((prev) => {
-        const rest = prev.filter(([o]) => o !== row.orig);
-        return e === row.orig ? rest : [...rest, [row.orig, e]];
-      });
+      // An empty edit removes it too. A duplicate is ignored.
+      if (e && shown(e)) return;
+      editBuiltIn(row.orig, e);
     }
   };
 
@@ -81,9 +96,16 @@ function WatchSection({
     <Section
       title="Watch"
       extra={
-        <button className="icon-btn" title="Add watch expression" onClick={() => setAdding(true)}>
-          +
-        </button>
+        <>
+          {removed.length > 0 && (
+            <button className="link-btn" title={`Bring back: ${removed.join(', ')}`} onClick={restoreRemoved}>
+              Restore
+            </button>
+          )}
+          <button className="icon-btn" title="Add watch expression" onClick={() => setAdding(true)}>
+            +
+          </button>
+        </>
       }
     >
       {rows.map((row) =>
@@ -97,7 +119,9 @@ function WatchSection({
             expr={row.expr}
             vars={step.vars}
             onEdit={() => setEditing(row.key)}
-            onRemove={row.user ? () => setUserWatch((prev) => prev.filter((x) => x !== row.expr)) : undefined}
+            onRemove={() =>
+              row.user ? setUserWatch((prev) => prev.filter((x) => x !== row.expr)) : editBuiltIn(row.orig, '')
+            }
           />
         ),
       )}
@@ -133,11 +157,11 @@ function WatchRow({
   expr: string;
   vars: Record<string, Value>;
   onEdit: () => void;
-  onRemove?: () => void;
+  onRemove: () => void;
 }) {
   const { evalExpr } = useLanguage();
   const result = evalExpr(expr, vars);
-  const remove = onRemove && (
+  const remove = (
     <button
       className="row-x"
       title="Remove"

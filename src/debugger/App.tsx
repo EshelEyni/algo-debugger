@@ -124,7 +124,7 @@ export function App() {
   const [bpList, setBpList] = useStoredList<number>(`bp:${solKey}`);
   const breakpoints = useMemo(() => new Set(bpList), [bpList]);
   const [userWatch, setUserWatch] = useStoredList<string>(`watch:${solKey}`);
-  // Edits to the problem's built-in watches, as [original, replacement] pairs.
+  // Edits to the problem's built-in watches, as [original, replacement] pairs. An empty replacement means removed.
   const [watchEdits, setWatchEdits] = useStoredList<[string, string]>(`watch-edits:${solKey}`);
 
   const codeLines = useMemo(() => language.tokenize(problem.code), [language, problem.code]);
