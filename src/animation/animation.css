@@ -8,6 +8,11 @@ body {
   height: 100%;
 }
 
+/* The window's own zoom is set here (windowZoom.ts). */
+.anim-zoom {
+  height: 100%;
+}
+
 /* ── Waiting ── */
 .anim.waiting {
   display: grid;

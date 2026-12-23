@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Open the URL Vite prints (usually http://localhost:5173). Click **Open animation** to open the second window. The two windows stay in sync.
+Open the URL Vite prints (usually http://localhost:5173). Click **Open animation** to open the second window. The two windows stay in sync. Each window has its own zoom: use `Ctrl` with `+`, `-`, `0` or the mouse wheel.
 
 ## Run it as a desktop app (Electron)
 

@@ -63,8 +63,12 @@ function openExternal(url: string) {
   if (/^https?:\/\//.test(url)) void shell.openExternal(url);
 }
 
-/** Shortcuts that a menu bar would normally give: reload, DevTools, zoom. */
-function addShortcuts(win: BrowserWindow) {
+/**
+ * Shortcuts that a menu bar would normally give: reload, DevTools, zoom.
+ * Electron shares one zoom level between windows of the same site. So the animation window
+ * passes `zoom: false` and handles the zoom keys in its page (src/animation/windowZoom.ts).
+ */
+function addShortcuts(win: BrowserWindow, { zoom = true } = {}) {
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;
     const ctrl = input.control || input.meta;
@@ -74,11 +78,11 @@ function addShortcuts(win: BrowserWindow) {
       wc.toggleDevTools();
     } else if (ctrl && key === 'r') {
       wc.reload();
-    } else if (ctrl && (key === '=' || key === '+')) {
+    } else if (zoom && ctrl && (key === '=' || key === '+')) {
       wc.setZoomLevel(wc.getZoomLevel() + 0.5);
-    } else if (ctrl && key === '-') {
+    } else if (zoom && ctrl && key === '-') {
       wc.setZoomLevel(wc.getZoomLevel() - 0.5);
-    } else if (ctrl && key === '0') {
+    } else if (zoom && ctrl && key === '0') {
       wc.setZoomLevel(0);
     } else {
       return;
@@ -145,7 +149,7 @@ function createMainWindow() {
   win.webContents.on('did-create-window', (child) => {
     animationWindow = child;
     child.removeMenu();
-    addShortcuts(child);
+    addShortcuts(child, { zoom: false });
     guardNavigation(child);
     child.webContents.setWindowOpenHandler(({ url }) => {
       openExternal(url);
