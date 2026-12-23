@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import type { ArrayVisual, PointerColor } from '../types/trace';
 import { useLanguage } from '../shared/LanguageContext';
+import { fitCells } from './cellWidth';
 
 const POINTER_ROW = 34;
 
@@ -26,7 +27,7 @@ const spring = { type: 'spring', stiffness: 300, damping: 26 } as const;
 /**
  * Draws one array: boxes, index labels and pointer arrows.
  * Cells are keyed by `ids`, so when values move (e.g. after a sort)
- * each box slides to its new place.
+ * each box slides to its new place. A box grows when its text is long (cellWidth.ts).
  */
 export function ArrayView({ arr }: { arr: ArrayVisual }) {
   const { formatValue } = useLanguage();
@@ -36,7 +37,12 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
   const { cell: CELL, lift } = size;
   const linked = arr.linked === true;
   const GAP = linked ? LINK_GAP : size.gap;
-  const PITCH = CELL + GAP;
+  const texts = arr.values.map((v) => formatValue(v));
+  const fits = fitCells(texts, CELL, compact);
+  /** Left edge of each box, and of the place after the last one. */
+  const lefts = [0];
+  for (const f of fits) lefts.push(lefts[lefts.length - 1] + f.width + GAP);
+  const leftOf = (i: number) => (i < 0 ? i * (CELL + GAP) : i <= n ? lefts[i] : lefts[n] + (i - n) * (CELL + GAP));
   const ids = arr.ids ?? arr.values.map((_, i) => i);
   const states = new Map((arr.cells ?? []).map((c) => [c.index, c.state]));
   const lifted = new Set(arr.lifted ?? []);
@@ -55,9 +61,9 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
   // Room for pointers that sit just outside the array (index -1 or n).
   const hasBefore = pointers.some((p) => p.index < 0);
   const hasAfter = pointers.some((p) => p.index >= n);
-  const offset = hasBefore ? PITCH : 0;
+  const offset = hasBefore ? CELL + GAP : 0;
   // A linked list ends with an arrow and "null" (or "↺ 2"). A pointer at index n points at that null.
-  const width = Math.max(n, 1) * PITCH - GAP + offset + (linked && n > 0 ? GAP + TAIL : hasAfter ? PITCH : 0);
+  const width = (n > 0 ? lefts[n] - GAP : CELL) + offset + (linked && n > 0 ? GAP + TAIL : hasAfter ? CELL + GAP : 0);
   const tail = arr.cycleTo === undefined ? formatValue(null) : `↺ ${arr.cycleTo}`;
   const gapStyle = linked ? { gap: GAP } : undefined;
 
@@ -71,32 +77,34 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
           </div>
         ) : (
           <div className="arr-cells" style={{ marginLeft: offset, ...gapStyle }}>
-            {arr.values.map((v, i) => {
-              const text = formatValue(v);
+            {texts.map((text, i) => {
+              const { width: w, fontSize } = fits[i];
               // 1 to 3 characters use the full size. Longer text gets a smaller font class.
               const len = text.length <= 3 ? '' : ` len-${Math.min(text.length, 6)}`;
               return (
                 <motion.div
                   key={String(ids[i])}
-                  layout
+                  layout="position"
                   transition={slide}
                   className="cell-slot"
+                  style={{ width: w }}
                 >
                   <motion.div
                     className={`cell cell-${states.get(i) ?? 'idle'}${len}`}
                     initial={false}
                     animate={{ y: lifted.has(i) ? lift : 0, scale: lifted.has(i) ? 1.06 : 1 }}
                     transition={spring}
+                    style={{ width: w, fontSize }}
                   >
                     {text}
                   </motion.div>
                   {linked && (
-                    <span className="link-arrow" style={{ left: CELL, width: GAP }}>
+                    <span className="link-arrow" style={{ left: w, width: GAP }}>
                       →
                     </span>
                   )}
                   {linked && i === n - 1 && (
-                    <span className={arr.cycleTo === undefined ? 'link-tail' : 'link-tail cycle'} style={{ left: CELL + GAP }}>
+                    <span className={arr.cycleTo === undefined ? 'link-tail' : 'link-tail cycle'} style={{ left: w + GAP }}>
                       {tail}
                     </span>
                   )}
@@ -107,7 +115,7 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
         )}
         <div className="arr-indexes" style={{ marginLeft: offset, ...gapStyle }}>
           {arr.values.map((_, i) => (
-            <div key={i} className="idx">
+            <div key={i} className="idx" style={{ width: fits[i].width }}>
               {arr.indexLabels?.[i] ?? i}
             </div>
           ))}
@@ -122,9 +130,9 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
                 key={p.name}
                 className={`ptr ptr-${color}${outside ? ' outside' : ''}`}
                 initial={false}
-                animate={{ x: offset + p.index * PITCH, y: (rank.get(p.name) ?? 0) * POINTER_ROW }}
+                animate={{ x: offset + leftOf(p.index), y: (rank.get(p.name) ?? 0) * POINTER_ROW }}
                 transition={spring}
-                style={{ width: CELL }}
+                style={{ width: fits[p.index]?.width ?? CELL }}
               >
                 <span className="ptr-arrow" />
                 <span className="ptr-label">{p.name}</span>
