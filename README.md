@@ -66,7 +66,10 @@ How it works: [electron/main.ts](electron/main.ts) serves the built `dist/` fold
 
 Quiz yourself on the open problem. In the Description tab, click **Interview questions** (next to **Mark as studied**). The button shows how many questions the problem has. It is disabled when there are none yet.
 
-- The quiz shows one multiple-choice question at a time, with four answers. Pick with the mouse, `1`–`4` or `A`–`D`.
+- The quiz shows one multiple-choice question at a time, with four answers. Pick with the mouse, or move with `↑` and `↓` and press `Enter`.
+- `←` and `→` go to the previous and next question. You can skip a question, but the score shows only after you answer all of them.
+- Drag the header to move the quiz window.
+- The approach and the complexity in the Description tab are blurred while the quiz is open, because they give answers away.
 - After you pick, the right answer turns green and a wrong pick turns red. An explanation appears. Press `Enter` or **Next** to go on.
 - At the end you see your score and which questions you got right. The best score per problem is saved.
 - The answers are shuffled each time you open the quiz. `Esc` closes it and throws the attempt away.

@@ -55,6 +55,19 @@
   opacity: 0.6;
 }
 
+/* The approach and the complexity give answers away, so they are blurred while the quiz is open. */
+.pp .pp-text,
+.pp .cx,
+.pp .solution-cx {
+  transition: filter 0.15s;
+}
+.pp.quiz-on .pp-text,
+.pp.quiz-on .cx,
+.pp.quiz-on .solution-cx {
+  filter: blur(6px);
+  user-select: none;
+}
+
 .pal.quiz {
   grid-template-rows: auto minmax(0, 1fr) auto;
   outline: none;
@@ -65,6 +78,15 @@
   gap: 12px;
   padding: 10px 10px 10px 16px;
   border-bottom: 1px solid var(--border);
+}
+/* The quiz header moves the modal. The Info modal shares .quiz-head but does not move. */
+.quiz-head.drag {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.quiz-head.dragging {
+  cursor: grabbing;
 }
 .quiz-title {
   flex: 1;
@@ -142,6 +164,10 @@
 .quiz-answer:hover:not(:disabled) {
   border-color: var(--muted);
   background: var(--panel-2);
+}
+.quiz-answer:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 1px;
 }
 .quiz-answer:disabled {
   cursor: default;

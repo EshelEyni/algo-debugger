@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { cls } from '../engine/format';
 import type { QuizQuestion } from '../types/quiz';
 
@@ -6,6 +6,7 @@ import type { QuizQuestion } from '../types/quiz';
  * Interview questions: a multiple-choice quiz about the open problem, one question at a time.
  * The answer order is shuffled each time the modal opens. The question order stays as written.
  * Closing the modal throws the attempt away.
+ * Drag the header to move the modal. It opens in the middle again next time.
  */
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const;
@@ -39,6 +40,74 @@ function richText(text: string): ReactNode[] {
   );
 }
 
+/** Moves a dialog by dragging its header. The whole dialog stays on the screen. */
+function useDrag(ref: { current: HTMLElement | null }) {
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+  const offsetRef = useRef(offset);
+  const start = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
+
+  const moveTo = (x: number, y: number) => {
+    const el = ref.current;
+    if (!el) return;
+    const at = offsetRef.current;
+    const box = el.getBoundingClientRect();
+    // Where the dialog sits with no offset.
+    const left = box.left - at.x;
+    const top = box.top - at.y;
+    // If the dialog is larger than the window, keep its top left corner in view.
+    const next = {
+      x: Math.max(-left, Math.min(x, window.innerWidth - box.width - left)),
+      y: Math.max(-top, Math.min(y, window.innerHeight - box.height - top)),
+    };
+    if (next.x === at.x && next.y === at.y) return;
+    offsetRef.current = next;
+    setOffset(next);
+  };
+
+  // The dialog grows when the explanation appears, and the window can shrink.
+  // Move a dragged dialog back into view then, so its buttons stay reachable.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const keepInView = () => {
+      const { x, y } = offsetRef.current;
+      if (x !== 0 || y !== 0) moveTo(x, y);
+    };
+    const observer = new ResizeObserver(keepInView);
+    observer.observe(el);
+    window.addEventListener('resize', keepInView);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', keepInView);
+    };
+  }, []);
+
+  const end = () => {
+    start.current = null;
+    setDragging(false);
+  };
+
+  return {
+    dragging,
+    style: { transform: `translate(${offset.x}px, ${offset.y}px)` },
+    handle: {
+      onPointerDown: (e: PointerEvent<HTMLElement>) => {
+        if (e.button !== 0 || (e.target as Element).closest('button')) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        start.current = { px: e.clientX, py: e.clientY, ...offsetRef.current };
+        setDragging(true);
+      },
+      onPointerMove: (e: PointerEvent<HTMLElement>) => {
+        const s = start.current;
+        if (s) moveTo(s.x + e.clientX - s.px, s.y + e.clientY - s.py);
+      },
+      onPointerUp: end,
+      onPointerCancel: end,
+    },
+  };
+}
+
 export function QuizModal({ title, questions, best, onFinish, onClose }: Props) {
   const [orders, setOrders] = useState(() => shuffleAll(questions));
   const [index, setIndex] = useState(0);
@@ -46,6 +115,8 @@ export function QuizModal({ title, questions, best, onFinish, onClose }: Props) 
   const [picks, setPicks] = useState<(number | null)[]>(() => questions.map(() => null));
   const [done, setDone] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const answersRef = useRef<HTMLDivElement>(null);
+  const drag = useDrag(dialogRef);
 
   // Focus the dialog. Give focus back to where it was when the modal closes.
   useLayoutEffect(() => {
@@ -65,9 +136,13 @@ export function QuizModal({ title, questions, best, onFinish, onClose }: Props) 
   const answered = picked !== null;
   const last = index === total - 1;
 
+  /** The first question without an answer, or -1. The arrow keys can skip questions. */
+  const firstOpen = picks.indexOf(null);
+
   // After a move to a new screen, keep the focus inside the dialog.
+  // An open question starts with no answer focused. On an answered one, the Next button has the focus.
   useEffect(() => {
-    if (!dialogRef.current?.contains(document.activeElement)) dialogRef.current?.focus();
+    if (!answered || !dialogRef.current?.contains(document.activeElement)) dialogRef.current?.focus();
   }, [index, done]);
 
   const pick = (original: number) => {
@@ -77,11 +152,14 @@ export function QuizModal({ title, questions, best, onFinish, onClose }: Props) 
 
   const next = () => {
     if (!answered) return;
-    if (last) {
+    if (!last) {
+      setIndex(index + 1);
+    } else if (firstOpen >= 0) {
+      // Some questions were skipped. Go back to the first one before showing the score.
+      setIndex(firstOpen);
+    } else {
       setDone(true);
       onFinish(score, total);
-    } else {
-      setIndex(index + 1);
     }
   };
 
@@ -115,11 +193,20 @@ export function QuizModal({ title, questions, best, onFinish, onClose }: Props) 
       return;
     }
     if (done) return;
-    const key = e.key.toUpperCase();
-    const slot = '1234'.indexOf(key) >= 0 ? '1234'.indexOf(key) : LETTERS.indexOf(key as (typeof LETTERS)[number]);
-    if (slot >= 0 && key.length === 1) {
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !answered) {
+      // Move between the answers. Enter or Space then picks the focused one, like any button.
       e.preventDefault();
-      pick(order[slot]);
+      const items = [...(answersRef.current?.querySelectorAll<HTMLElement>('button') ?? [])];
+      const at = items.indexOf(document.activeElement as HTMLElement);
+      const down = e.key === 'ArrowDown';
+      const to = at === -1 ? (down ? 0 : items.length - 1) : (at + (down ? 1 : -1) + items.length) % items.length;
+      items[to]?.focus();
+      return;
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      // Move between the questions, answered or not. Stops at the first and the last one.
+      e.preventDefault();
+      setIndex(Math.max(0, Math.min(total - 1, index + (e.key === 'ArrowRight' ? 1 : -1))));
       return;
     }
     if (e.key === 'Enter' && answered) {
@@ -151,9 +238,10 @@ export function QuizModal({ title, questions, best, onFinish, onClose }: Props) 
         aria-label="Interview questions"
         tabIndex={-1}
         ref={dialogRef}
+        style={drag.style}
         onKeyDown={onKeyDown}
       >
-        <div className="quiz-head">
+        <div className={cls('quiz-head', 'drag', drag.dragging && 'dragging')} {...drag.handle}>
           <span className="quiz-title">{title}</span>
           <span className="quiz-count">{done ? 'Score' : `Question ${index + 1} of ${total}`}</span>
           <button className="quiz-close" onClick={onClose} aria-label="Close" title="Close (Esc)">
@@ -190,7 +278,7 @@ export function QuizModal({ title, questions, best, onFinish, onClose }: Props) 
             <>
               {q.solution && <span className="pal-tag quiz-solution">{q.solution}</span>}
               <p className="quiz-question">{richText(q.question)}</p>
-              <div className="quiz-answers">
+              <div className="quiz-answers" ref={answersRef}>
                 {order.map((original, slot) => {
                   const right = answered && original === q.correct;
                   const wrong = answered && original === picked && picked !== q.correct;
@@ -229,11 +317,11 @@ export function QuizModal({ title, questions, best, onFinish, onClose }: Props) 
           ) : (
             <>
               <span className="quiz-hint">
-                <kbd>1</kbd>–<kbd>4</kbd> or <kbd>A</kbd>–<kbd>D</kbd> pick · <kbd>Enter</kbd> next · <kbd>Esc</kbd> close
+                <kbd>↑</kbd> <kbd>↓</kbd> answer · <kbd>←</kbd> <kbd>→</kbd> question · <kbd>Enter</kbd> pick, next · <kbd>Esc</kbd> close
               </span>
               {answered && (
                 <button className="quiz-btn primary" onClick={next} autoFocus>
-                  {last ? 'See score' : 'Next'}
+                  {last && firstOpen < 0 ? 'See score' : 'Next'}
                 </button>
               )}
             </>
