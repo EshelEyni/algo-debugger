@@ -377,7 +377,7 @@ body {
 .returned {
   padding: 10px 26px;
   border-radius: 12px;
-  font: 600 var(--fs-2xl) var(--mono);
+  font: 600 var(--fs-xl) var(--mono);
   background: rgba(129, 201, 149, 0.12);
   border: 1px solid rgba(129, 201, 149, 0.5);
 }
