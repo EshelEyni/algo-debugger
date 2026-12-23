@@ -90,6 +90,24 @@ const sorting: SolutionSource = {
     }
     return [...groups.values()];
 }`,
+  python: {
+    functionName: 'group_anagrams',
+    approach:
+      'Anagrams have the same letters, so sorting their letters gives the same string: "cat" and "act" both become "act". ' +
+      'Use that sorted string as a key in a dict. Each key holds the list of words that sort to it. ' +
+      'defaultdict(list) makes an empty list the first time a key is used, so there is no need to check for it.',
+    code: `from collections import defaultdict
+
+def group_anagrams(strs: list[str]) -> list[list[str]]:
+    groups = defaultdict(list)
+    for s in strs:
+        key = "".join(sorted(s))
+        groups[key].append(s)
+    return list(groups.values())`,
+    lines: [1, 1, 1, 2, 3, 4, 8, 10],
+    watch: ['s', 'key', 'key in groups', 'groups.get(key)'],
+    iterationColumns: ['s', 'key', 'len(groups)'],
+  },
   watch: ['s', 'key', 'groups.has(key)', 'groups.get(key)'],
   iterationColumns: ['s', 'key', 'groups.size'],
   cases: CASES,
@@ -104,10 +122,10 @@ const sorting: SolutionSource = {
 };
 
 // ════════════════════════════ Solution 2: Count array ════════════════════════════
-/** "1,0,1,…" → "a1 c1 t1": the same key, written short for the row label. */
-const countLabel = (key: string) =>
+/** "1,0,1,…" → "a1 c1 t1": the same key, written short for the row label. In Python the key is a tuple of the counts. */
+const countLabel = (key: string | number[]) =>
   `groups[${
-    key
+    String(key)
       .split(',')
       .map((n, i) => (n === '0' ? '' : `${LETTERS[i]}${n}`))
       .filter(Boolean)
@@ -137,6 +155,27 @@ const countArray: SolutionSource = {
     }
     return [...groups.values()];
 }`,
+  python: {
+    functionName: 'group_anagrams',
+    approach:
+      'Anagrams have the same letter counts. Count each letter of a word in a list of 26 numbers (a to z). ' +
+      'A list cannot be a dict key, because it can change. A tuple can, so turn the counts into a tuple. ' +
+      'Counting is O(n) per word, so this avoids sorting.',
+    code: `from collections import defaultdict
+
+def group_anagrams(strs: list[str]) -> list[list[str]]:
+    groups = defaultdict(list)
+    for s in strs:
+        count = [0] * 26
+        for c in s:
+            count[ord(c) - ord("a")] += 1
+        key = tuple(count)
+        groups[key].append(s)
+    return list(groups.values())`,
+    lines: [1, 1, 1, 2, 3, 4, 5, 6, 8, 12, 14],
+    watch: ['c', 'count[ord(c) - ord("a")]', 'key', 'groups.get(key)'],
+    iterationColumns: ['s', 'len(groups)'],
+  },
   watch: ['c', 'count[c.charCodeAt(0) - 97]', 'key', 'groups.get(key)'],
   iterationColumns: ['s', 'groups.size'],
   cases: CASES,

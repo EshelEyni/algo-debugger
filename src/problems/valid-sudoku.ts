@@ -108,6 +108,32 @@ const hashSets: SolutionSource = {
     }
     return true;
 }`,
+  python: {
+    functionName: 'is_valid_sudoku',
+    approach:
+      'Keep 9 sets for the rows, 9 for the columns and 9 for the boxes. Visit every cell. Skip empty cells. ' +
+      'The box of cell (r, c) is (r // 3) * 3 + c // 3, where // drops the fraction. ' +
+      'If the digit is already in its row, column or box set, the board is invalid. If not, add it to all three sets.',
+    code: `def is_valid_sudoku(board: list[list[str]]) -> bool:
+    rows = [set() for _ in range(9)]
+    cols = [set() for _ in range(9)]
+    boxes = [set() for _ in range(9)]
+    for r in range(9):
+        for c in range(9):
+            val = board[r][c]
+            if val == ".":
+                continue
+            box = (r // 3) * 3 + c // 3
+            if val in rows[r] or val in cols[c] or val in boxes[box]:
+                return False
+            rows[r].add(val)
+            cols[c].add(val)
+            boxes[box].add(val)
+    return True`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 16, 17, 20],
+    watch: ['val', 'box', 'rows[r]', 'boxes[box]'],
+    iterationColumns: ['r', 'rows[r]'],
+  },
   watch: ['val', 'box', 'rows[r]', 'boxes[box]'],
   iterationColumns: ['r', 'rows[r]'],
   cases: CASES,
@@ -176,6 +202,28 @@ const bitmask: SolutionSource = {
     }
     return true;
 }`,
+  python: {
+    functionName: 'is_valid_sudoku',
+    code: `def is_valid_sudoku(board: list[list[str]]) -> bool:
+    rows = [0] * 9
+    cols = [0] * 9
+    boxes = [0] * 9
+    for r in range(9):
+        for c in range(9):
+            if board[r][c] == ".":
+                continue
+            bit = 1 << (int(board[r][c]) - 1)
+            box = (r // 3) * 3 + c // 3
+            if rows[r] & bit or cols[c] & bit or boxes[box] & bit:
+                return False
+            rows[r] |= bit
+            cols[c] |= bit
+            boxes[box] |= bit
+    return True`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17, 20],
+    watch: ['board[r][c]', 'bin(bit)', 'bin(rows[r])', 'boxes[box]'],
+    iterationColumns: ['r', 'bin(rows[r])'],
+  },
   watch: ['board[r][c]', 'bit.toString(2)', 'rows[r].toString(2)', 'boxes[box]'],
   iterationColumns: ['r', 'rows[r].toString(2)'],
   cases: CASES,

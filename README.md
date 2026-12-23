@@ -108,6 +108,7 @@ python: {
 
 - The test cases, and the approach and complexity texts, come from the JavaScript solution. Set `approach` or `complexity` to replace them.
 - `lines` and `vars` let the JavaScript `visualize()` draw the Python run. `lines` gives, for each Python line, the JavaScript line that does the same work. `vars` lists names that differ.
+- Python keeps loop variables after a loop, and JavaScript does not. The drawing sees only the variables that JavaScript would have on that line, so the same `visualize()` works for both.
 - If the Python code works differently, write its own `visualize` instead. A dict arrives as a Map, a set as a Set, None as null, and a list or tuple as an array.
 - `ListNode` and `TreeNode` are already defined. Import anything else in the code, e.g. `from collections import deque`.
 - `npm run check` runs every Python version and fails on a wrong answer.

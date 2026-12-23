@@ -32,7 +32,7 @@ export function runSolution(src: SolutionSource): Solution {
   }
   return {
     ...rest,
-    ...(python && { python: resolvePython(src, python, inst?.endLine ?? 1) }),
+    ...(python && { python: resolvePython(src, python, inst) }),
     cases: cases.map((c): TestCase => {
       const input = describeInput(inst?.params ?? [], c.args);
       if (!inst) return { name: c.name, input, expected: c.expected, error: setupError, steps: [errorStep(setupError!)] };

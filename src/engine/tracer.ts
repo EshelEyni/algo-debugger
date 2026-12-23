@@ -52,6 +52,11 @@ export interface Instrumented {
   endLine: number;
   params: string[];
   sites: Site[];
+  /**
+   * The variables in scope on each line. A for...of line has two lists: `names` when it takes a value,
+   * and `after` when no values are left. Python uses it to draw with JavaScript's scope (python/solution.ts).
+   */
+  scopes: Map<number, { names: string[]; after?: string[] }>;
 }
 
 export interface TraceResult {
@@ -123,6 +128,7 @@ export function instrument(code: string, functionName: string): Instrumented {
   const open = (pos: number, text: string) => edits.push({ pos, text, close: false, seq: seq++ });
   const close = (pos: number, text: string) => edits.push({ pos, text, close: true, seq: seq++ });
   const sites: Site[] = [];
+  const scopes: Instrumented['scopes'] = new Map();
   const src = (node: N) => code.slice(node.start, node.end);
 
   /** Statements in a block. Each statement sees the names declared before it. */
@@ -154,6 +160,7 @@ export function instrument(code: string, functionName: string): Instrumented {
       if (s.type === 'ForOfStatement' || s.type === 'ForInStatement') {
         const loopScope = scope.concat(s.left.type === 'VariableDeclaration' ? declaredNames(s.left) : []);
         const names = s.left.type === 'VariableDeclaration' ? declaredNames(s.left) : patternNames(s.left);
+        scopes.set(line, { names: loopScope, after: scope });
         sites.push({ kind: 'forOf', line, text: src(s.left).replace(/^(const|let|var)\s+/, ''), names });
         open(s.right.start, `__rt.iter(${id}, ${line}, ${depth}, ${getters(scope)}, `);
         close(s.right.end, ')');
@@ -168,6 +175,7 @@ export function instrument(code: string, functionName: string): Instrumented {
       } else {
         const names: string[] = s.type === 'ForStatement' && s.init ? declaredNames(s.init) : [];
         const loopScope = scope.concat(names);
+        scopes.set(s.test ? s.test.loc.start.line : line, { names: loopScope });
         if (s.test) {
           sites.push({ kind: 'loop', line: s.test.loc.start.line, text: src(s.test), names });
           open(s.test.start, `__rt.loop(${id}, ${s.test.loc.start.line}, ${depth}, ${getters(loopScope)}, () => (`);
@@ -182,6 +190,7 @@ export function instrument(code: string, functionName: string): Instrumented {
       return;
     }
 
+    scopes.set(line, { names: scope });
     open(s.start, `__rt.step(${line}, ${getters(scope)});`);
     if (s.type === 'IfStatement') {
       const id = sites.length;
@@ -216,6 +225,7 @@ export function instrument(code: string, functionName: string): Instrumented {
     endLine: fn.loc.end.line,
     params,
     sites,
+    scopes,
   };
 }
 

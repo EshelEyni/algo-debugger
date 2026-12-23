@@ -52,7 +52,7 @@ function countVisual(ctx: StepContext): ArrayVisual | undefined {
   const keys = [...count.keys()];
   const arr: ArrayVisual = {
     id: 'count',
-    label: 'count (Map: number → count)',
+    label: 'count (number → count)',
     values: [...count.values()],
     ids: keys.map(String),
     indexLabels: keys.map(String),
@@ -97,6 +97,26 @@ const sorting: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'top_k_frequent',
+    approach:
+      'Count each number in a dict. Turn the dict into a list of (number, count) pairs and sort it by count, largest first. ' +
+      'The first k pairs hold the answer. Sorting the pairs costs O(n log n). ' +
+      'collections.Counter(nums).most_common(k) does the same job in one line.',
+    code: `def top_k_frequent(nums: list[int], k: int) -> list[int]:
+    count = {}
+    for num in nums:
+        count[num] = count.get(num, 0) + 1
+    entries = list(count.items())
+    entries.sort(key=lambda entry: entry[1], reverse=True)
+    res = []
+    for i in range(k):
+        res.append(entries[i][0])
+    return res`,
+    lines: [1, 2, 3, 4, 6, 7, 8, 9, 10, 12],
+    watch: ['num', 'count.get(num)', 'entries[i]', 'res'],
+    iterationColumns: ['num', 'count.get(num)'],
+  },
   watch: ['num', 'count.get(num)', 'entries[i]', 'res'],
   iterationColumns: ['num', 'count.get(num)'],
   cases: CASES,
@@ -162,6 +182,30 @@ const bucketSort: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'top_k_frequent',
+    approach:
+      'Count each number in a dict. A count is at most n, so make n + 1 buckets: freq[c] lists the numbers that appear c times. ' +
+      'Then walk the buckets from the largest count down, and collect numbers until there are k. No sorting is needed. ' +
+      'Build the buckets with a list comprehension. [[]] * (n + 1) would repeat one shared list.',
+    code: `def top_k_frequent(nums: list[int], k: int) -> list[int]:
+    count = {}
+    for num in nums:
+        count[num] = count.get(num, 0) + 1
+    freq = [[] for _ in range(len(nums) + 1)]
+    for num, cnt in count.items():
+        freq[cnt].append(num)
+    res = []
+    for i in range(len(freq) - 1, 0, -1):
+        for num in freq[i]:
+            res.append(num)
+            if len(res) == k:
+                return res
+    return res`,
+    lines: [1, 2, 3, 4, 6, 7, 8, 10, 11, 12, 13, 14, 15, 19],
+    watch: ['num', 'cnt', 'freq[i]', 'len(res) == k'],
+    iterationColumns: ['num', 'count.get(num)'],
+  },
   watch: ['num', 'cnt', 'freq[i]', 'res.length === k'],
   iterationColumns: ['num', 'count.get(num)'],
   cases: CASES,

@@ -1,9 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { problems } from '../../problems';
 import { list } from '../../problems/linked';
+import { encodeAndDecodeStrings } from '../../problems/encode-and-decode-strings';
 import { twoSum } from '../../problems/two-sum';
 import { tree } from '../../problems/trees';
-import type { SolutionSource, Value } from '../../types/trace';
+import type { Solution, SolutionSource, Value } from '../../types/trace';
 import { objectId } from '../tracer';
 import { validatePythonSolution } from '../validate';
 import { formatPython, pythonChildren } from './format';
@@ -137,10 +138,34 @@ describe('Python solutions', () => {
     expect(validatePythonSolution(runPythonSolution(py, src))).toEqual([]);
   });
 
-  it('covers both solutions of the first three problems', () => {
-    expect(all.map(([name]) => name.split(':')[0])).toEqual(
-      expect.arrayContaining(['contains-duplicate', 'valid-anagram', 'two-sum'].flatMap((id) => [id, id])),
-    );
+  it('covers every Arrays & Hashing solution', () => {
+    const missing = problems
+      .filter((p) => p.category === 'Arrays & Hashing')
+      .flatMap((p) => p.solutions.filter((s) => !s.python).map((s) => `${p.id}: ${s.name}`));
+    expect(missing).toEqual([]);
+  });
+
+  it('draws every run, and ends on the returned value', () => {
+    for (const p of problems) {
+      for (const s of p.solutions) {
+        if (!s.python) continue;
+        const kinds = (cases: Solution['cases']) => cases.map((c) => [c.steps[0].visual.arrays.length > 0, c.steps.at(-1)!.visual.message?.text.toLowerCase()]);
+        const shown = kinds(runPythonSolution(py, s.python).cases);
+        expect(shown.length, p.id).toBe(s.cases.length);
+        for (const [drawn, message] of shown) {
+          expect(drawn, p.id).toBe(true);
+          expect(message, p.id).toMatch(/^returned/);
+        }
+      }
+    }
+  });
+
+  it('hides variables from the drawing that JavaScript would have dropped', () => {
+    const decode = runPythonSolution(py, encodeAndDecodeStrings.solutions[1].python!);
+    // The second time the inner loop looks for '#', Python still has the old length. The drawing must not use it.
+    const search = decode.cases[0].steps.filter((s) => s.line === 6 && s.vars.i === 7);
+    expect(search[0].vars.length).toBe(5);
+    expect(search[0].visual.arrays[0].cells).toContainEqual({ index: 7, state: 'compare' });
   });
 
   it('draws the Python run with the JavaScript visualize()', () => {
@@ -162,7 +187,7 @@ describe('Python solutions', () => {
       cases: [{ name: 'one', args: [1], expected: 1 }],
       visualize: () => ({ arrays: [] }),
     };
-    const src = resolvePython(js, { functionName: 'f', code: 'def f(a):\n    return a', lines: [1], watch: [], iterationColumns: [] }, 3);
+    const src = resolvePython(js, { functionName: 'f', code: 'def f(a):\n    return a', lines: [1], watch: [], iterationColumns: [] }, undefined);
     expect(runPythonSolution(py, src).cases[0].error).toMatch(/no JavaScript line for Python line 2/);
   });
 });

@@ -58,6 +58,17 @@ const encode: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'encode',
+    code: `def encode(strs: list[str]) -> str:
+    res = ""
+    for s in strs:
+        res += f"{len(s)}#{s}"
+    return res`,
+    lines: [1, 2, 3, 4, 6],
+    watch: ['s', 'len(s)', 'res'],
+    iterationColumns: ['s', 'len(s)', 'res'],
+  },
   watch: ['s', 's.length', 'res'],
   iterationColumns: ['s', 's.length', 'res'],
   cases: LISTS.map((c) => ({ name: c.name, args: [c.strs], expected: encoded(c.strs) })),
@@ -111,6 +122,26 @@ const decode: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'decode',
+    code: `def decode(s: str) -> list[str]:
+    res = []
+    i = 0
+    while i < len(s):
+        j = i
+        while s[j] != "#":
+            j += 1
+        length = int(s[i:j])
+        i = j + 1
+        j = i + length
+        res.append(s[i:j])
+        i = j
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15],
+    vars: { s: 'str' },
+    watch: ['s[j]', 's[i:j]', 'length'],
+    iterationColumns: ['i', 'length', 'res'],
+  },
   watch: ['str[j]', 'str.slice(i, j)', 'length'],
   iterationColumns: ['i', 'length', 'res'],
   cases: LISTS.map((c) => ({ name: c.name, args: [encoded(c.strs)], expected: c.strs })),

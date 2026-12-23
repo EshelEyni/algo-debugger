@@ -54,6 +54,27 @@ const sorting: SolutionSource = {
     }
     return longest;
 }`,
+  python: {
+    functionName: 'longest_consecutive',
+    code: `def longest_consecutive(nums: list[int]) -> int:
+    if not nums:
+        return 0
+    nums.sort()
+    longest = 1
+    streak = 1
+    for i in range(1, len(nums)):
+        if nums[i] == nums[i - 1]:
+            continue
+        if nums[i] == nums[i - 1] + 1:
+            streak += 1
+        else:
+            streak = 1
+        longest = max(longest, streak)
+    return longest`,
+    lines: [1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 17, 19],
+    watch: ['nums[i - 1]', 'nums[i]', 'streak', 'longest'],
+    iterationColumns: ['i', 'nums[i]', 'streak', 'longest'],
+  },
   watch: ['nums[i - 1]', 'nums[i]', 'streak', 'longest'],
   iterationColumns: ['i', 'nums[i]', 'streak', 'longest'],
   cases: CASES,
@@ -115,6 +136,29 @@ const hashSet: SolutionSource = {
     }
     return longest;
 }`,
+  python: {
+    functionName: 'longest_consecutive',
+    approach:
+      'Put all numbers in a set, so "is x here?" is one lookup. A sequence starts at a number whose left neighbor (num - 1) is missing. ' +
+      'Only from such a start, count up: num + 1, num + 2, … while they are in the set. ' +
+      'Each number is counted in only one sequence, so the whole run is O(n). ' +
+      'A Python set has no fixed order, so the loop may not follow the order of nums.',
+    complexity: { time: 'O(n)', space: 'O(n) for the set' },
+    code: `def longest_consecutive(nums: list[int]) -> int:
+    num_set = set(nums)
+    longest = 0
+    for num in num_set:
+        if num - 1 not in num_set:
+            length = 1
+            while num + length in num_set:
+                length += 1
+            longest = max(longest, length)
+    return longest`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 13],
+    vars: { num_set: 'numSet' },
+    watch: ['num', 'num - 1 in num_set', 'num + length', 'longest'],
+    iterationColumns: ['num', 'num - 1 in num_set', 'length', 'longest'],
+  },
   watch: ['num', 'numSet.has(num - 1)', 'num + length', 'longest'],
   iterationColumns: ['num', 'numSet.has(num - 1)', 'length', 'longest'],
   cases: CASES,
@@ -125,7 +169,7 @@ const hashSet: SolutionSource = {
     let message: Visual['message'];
     if (set) {
       const values = [...set] as number[];
-      const arr: ArrayVisual = { id: 'numSet', label: 'numSet', values, ids: values.map(String) };
+      const arr: ArrayVisual = { id: 'numSet', label: 'numbers in the set', values, ids: values.map(String) };
       const num = ctx.vars.num as number | undefined;
       const length = ctx.vars.length as number | undefined;
       if (num !== undefined && ctx.line >= 5 && ctx.line <= 10) {
@@ -139,7 +183,7 @@ const hashSet: SolutionSource = {
           if (left >= 0) list.push([left, 'compare']);
           message = ctx.cond
             ? { text: `${num - 1} is missing: ${num} starts a sequence`, tone: 'success' }
-            : { text: `${num - 1} is in the Set: skip ${num}`, tone: 'info' };
+            : { text: `${num - 1} is in the set: skip ${num}`, tone: 'info' };
         } else if (length !== undefined) {
           // The sequence so far: num, num + 1, …, num + length - 1. Then the number being looked up.
           for (let d = 0; d < length; d++) list.push([values.indexOf(num + d), 'match']);

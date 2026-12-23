@@ -85,6 +85,24 @@ const prefixSuffix: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'product_except_self',
+    code: `def product_except_self(nums: list[int]) -> list[int]:
+    n = len(nums)
+    prefix = [1] * n
+    suffix = [1] * n
+    for i in range(1, n):
+        prefix[i] = prefix[i - 1] * nums[i - 1]
+    for i in range(n - 2, -1, -1):
+        suffix[i] = suffix[i + 1] * nums[i + 1]
+    res = [0] * n
+    for i in range(n):
+        res[i] = prefix[i] * suffix[i]
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 9, 11, 12, 13, 15],
+    watch: ['nums[i]', 'prefix[i]', 'suffix[i]', 'res[i]'],
+    iterationColumns: ['i', 'prefix[i]', 'suffix[i]'],
+  },
   watch: ['nums[i]', 'prefix[i]', 'suffix[i]', 'res[i]'],
   iterationColumns: ['i', 'prefix[i]', 'suffix[i]'],
   cases: CASES,
@@ -133,6 +151,24 @@ const outputOnly: SolutionSource = {
     }
     return res;
 }`,
+  python: {
+    functionName: 'product_except_self',
+    code: `def product_except_self(nums: list[int]) -> list[int]:
+    n = len(nums)
+    res = [1] * n
+    prefix = 1
+    for i in range(n):
+        res[i] = prefix
+        prefix *= nums[i]
+    suffix = 1
+    for i in range(n - 1, -1, -1):
+        res[i] *= suffix
+        suffix *= nums[i]
+    return res`,
+    lines: [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14],
+    watch: ['nums[i]', 'prefix', 'suffix', 'res[i]'],
+    iterationColumns: ['i', 'nums[i]', 'prefix', 'suffix'],
+  },
   watch: ['nums[i]', 'prefix', 'suffix', 'res[i]'],
   iterationColumns: ['i', 'nums[i]', 'prefix', 'suffix'],
   cases: CASES,
