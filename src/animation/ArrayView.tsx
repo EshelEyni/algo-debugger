@@ -11,6 +11,9 @@ const SIZES = {
   compact: { cell: 34, gap: 3, lift: -18 },
 };
 
+/** How a cell, or a whole inline array, slides to its new place. */
+const slide = { layout: { duration: 0.7, ease: [0.4, 0, 0.2, 1] as const } };
+
 /** Linked lists need room for the arrow between two nodes. */
 const LINK_GAP = 34;
 /** Room after the last node for "null" or "↺ 2". */
@@ -76,7 +79,7 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
                 <motion.div
                   key={String(ids[i])}
                   layout
-                  transition={{ layout: { duration: 0.7, ease: [0.4, 0, 0.2, 1] } }}
+                  transition={slide}
                   className="cell-slot"
                 >
                   <motion.div
@@ -131,5 +134,29 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** All arrays of a step, one per line. Inline arrays that follow each other share a line, and wrap when it is full. */
+export function ArrayList({ arrays }: { arrays: ArrayVisual[] }) {
+  const lines: ArrayVisual[][] = [];
+  for (const a of arrays) {
+    const last = lines.at(-1);
+    if (a.inline && last?.[0].inline) last.push(a);
+    else lines.push([a]);
+  }
+  return lines.map((line) =>
+    line[0].inline ? (
+      <div key={`line-${line[0].id}`} className="arr-line">
+        {line.map((a) => (
+          // When a new array joins the line, the others slide aside together with their labels.
+          <motion.div key={a.id} layout="position" transition={slide}>
+            <ArrayView arr={a} />
+          </motion.div>
+        ))}
+      </div>
+    ) : (
+      <ArrayView key={line[0].id} arr={line[0]} />
+    ),
   );
 }

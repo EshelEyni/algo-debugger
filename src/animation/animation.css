@@ -146,6 +146,15 @@ body {
   align-items: center;
   gap: 8px;
 }
+/* Inline arrays, side by side */
+.arr-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 26px 44px;
+  max-width: 100%;
+}
 .arr-label {
   font: 600 var(--fs-base) var(--mono);
   color: var(--v-name);
@@ -159,6 +168,9 @@ body {
 .arr-indexes {
   display: flex;
   gap: 14px;
+}
+.arr-indexes {
+  margin-top: 8px;
 }
 .cell-slot {
   position: relative;
@@ -412,6 +424,9 @@ body {
 .arr.compact .arr-cells,
 .arr.compact .arr-indexes {
   gap: 3px;
+}
+.arr.compact .arr-indexes {
+  margin-top: 4px;
 }
 .arr.compact .cell-slot,
 .arr.compact .cell,

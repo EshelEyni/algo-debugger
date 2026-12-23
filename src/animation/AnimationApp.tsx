@@ -4,7 +4,7 @@ import { openChannel, type Channel, type Command, type StateMessage } from '../e
 import { LANGUAGES } from '../engine/language';
 import { LanguageContext } from '../shared/LanguageContext';
 import { ValueView } from '../shared/ValueView';
-import { ArrayView } from './ArrayView';
+import { ArrayList } from './ArrayView';
 import { GraphView } from './GraphView';
 import { GridView } from './GridView';
 import { SCENE_NAMES, SceneView } from './scenes/SceneView';
@@ -192,9 +192,7 @@ export function AnimationApp() {
 
             {step.visual.grids?.map((g) => <GridView key={g.id} g={g} />)}
 
-            {step.visual.arrays.map((a) => (
-              <ArrayView key={a.id} arr={a} />
-            ))}
+            <ArrayList arrays={step.visual.arrays} />
           </>
         )}
 

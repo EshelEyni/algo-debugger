@@ -48,11 +48,11 @@ function wordsVisual(ctx: StepContext): ArrayVisual {
   return arr;
 }
 
-/** One row per group in the Map. `label` turns a key into the row's label. */
+/** One array per group in the Map, side by side. `label` turns a key into the group's label. */
 function groupsVisual(ctx: StepContext, label: (key: string) => string): ArrayVisual[] {
   const groups = ctx.vars.groups as Map<Value, Value> | undefined;
   if (!groups) return [];
-  return [...groups].map(([k, words], g) => ({ id: `group-${g}`, label: label(k as string), values: words as string[] }));
+  return [...groups].map(([k, words], g) => ({ id: `group-${g}`, label: label(k as string), values: words as string[], inline: true }));
 }
 
 /** Highlights the group of the current key, and the word that was just added to it. */
