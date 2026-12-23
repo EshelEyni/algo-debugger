@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import type { GridVisual, PointerColor, Value } from '../types/trace';
-import { formatValue } from '../engine/format';
+import { useLanguage } from '../shared/LanguageContext';
 
 /*
  * Draws one 2D grid: column numbers on top, row numbers on the left, and colored cells.
@@ -13,9 +13,9 @@ const PITCH = CELL + GAP;
 const POINTER_COLORS: PointerColor[] = ['blue', 'purple', 'orange', 'green', 'pink'];
 const spring = { type: 'spring', stiffness: 300, damping: 26 } as const;
 
-const text = (v: Value) => (typeof v === 'string' ? v : formatValue(v));
-
 export function GridView({ g }: { g: GridVisual }) {
+  const { formatValue } = useLanguage();
+  const text = (v: Value) => (typeof v === 'string' ? v : formatValue(v));
   const states = new Map((g.cells ?? []).map((x) => [`${x.r},${x.c}`, x.state]));
   const lifted = new Set((g.lifted ?? []).map((x) => `${x.r},${x.c}`));
   const cols = Math.max(0, ...g.rows.map((row) => row.length));

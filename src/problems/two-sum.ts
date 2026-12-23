@@ -40,6 +40,18 @@ const bruteForce: SolutionSource = {
     }
     return [];
 }`,
+  python: {
+    functionName: 'two_sum',
+    code: `def two_sum(nums: list[int], target: int) -> list[int]:
+    for i in range(len(nums)):
+        for j in range(i + 1, len(nums)):
+            if nums[i] + nums[j] == target:
+                return [i, j]
+    return []`,
+    lines: [1, 2, 3, 4, 5, 9],
+    watch: ['nums[i]', 'nums[j]', 'nums[i] + nums[j]', 'target'],
+    iterationColumns: ['i', 'nums[i]', 'j', 'nums[i] + nums[j]'],
+  },
   watch: ['nums[i]', 'nums[j]', 'nums[i] + nums[j]', 'target'],
   iterationColumns: ['i', 'nums[i]', 'j', 'nums[i] + nums[j]'],
   cases: CASES,
@@ -95,6 +107,27 @@ const hashMap: SolutionSource = {
     }
     return [];
 }`,
+  python: {
+    functionName: 'two_sum',
+    approach:
+      'Walk through the list once. For each number, the partner it needs is target - num. ' +
+      'A dict remembers the index of every number seen so far, so checking for the partner is one lookup. ' +
+      'If the partner is there, return both indexes. If not, store the current number and move on. ' +
+      'enumerate gives the index and the number together.',
+    complexity: { time: 'O(n)', space: 'O(n) for the dict' },
+    code: `def two_sum(nums: list[int], target: int) -> list[int]:
+    index_of = {}
+    for i, num in enumerate(nums):
+        diff = target - num
+        if diff in index_of:
+            return [index_of[diff], i]
+        index_of[num] = i
+    return []`,
+    lines: [1, 2, 3, 4, 5, 6, 8, 10],
+    vars: { index_of: 'indexOf' },
+    watch: ['num', 'diff', 'diff in index_of', 'index_of'],
+    iterationColumns: ['i', 'num', 'diff', 'diff in index_of'],
+  },
   watch: ['nums[i]', 'diff', 'indexOf.has(diff)', 'indexOf'],
   iterationColumns: ['i', 'nums[i]', 'diff', 'indexOf.has(diff)'],
   cases: CASES,
@@ -119,7 +152,7 @@ const hashMap: SolutionSource = {
       const keys = [...map.keys()];
       const mapArr: ArrayVisual = {
         id: 'indexOf',
-        label: 'indexOf (Map: number → index)',
+        label: 'seen so far (number → index)',
         values: [...map.values()],
         ids: keys.map(String),
         indexLabels: keys.map(String),

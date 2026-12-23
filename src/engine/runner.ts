@@ -1,5 +1,6 @@
 import type { Problem, Solution, SolutionSource, Step, StepContext, TestCase, Value, Visual } from '../types/trace';
-import { instrument, objectId, trace, type Instrumented, type RawStep } from './tracer';
+import { instrument, objectId, trace, type Instrumented, type RawStep, type TraceResult } from './tracer';
+import { resolvePython } from './python/solution';
 import { formatValue, isGraphNode, isListNode, isTreeNode, sameValue } from './format';
 
 /**
@@ -7,7 +8,12 @@ import { formatValue, isGraphNode, isListNode, isTreeNode, sameValue } from './f
  * Each solution runs on each test case (see tracer.ts). Then every recorded step
  * gets a note (written here from the real values, or by the solution's note())
  * and a visual (from the solution's visualize()).
+ * Python solutions use the same steps, notes and visuals (python/solution.ts). They run later, once Python is loaded.
  */
+
+/** What the notes need to know about the code that ran. */
+type CodeInfo = Pick<Instrumented, 'functionName' | 'params' | 'sites'>;
+type Format = (v: Value) => string;
 
 type ProblemSource = Omit<Problem, 'solutions'> & { solutions: SolutionSource[] };
 
@@ -16,7 +22,7 @@ export function defineProblem(p: ProblemSource): Problem {
 }
 
 export function runSolution(src: SolutionSource): Solution {
-  const { visualize, note, cases, ...rest } = src;
+  const { visualize: _visualize, note: _note, python, cases, ...rest } = src;
   let inst: Instrumented | undefined;
   let setupError: string | undefined;
   try {
@@ -26,16 +32,23 @@ export function runSolution(src: SolutionSource): Solution {
   }
   return {
     ...rest,
+    ...(python && { python: resolvePython(src, python, inst?.endLine ?? 1) }),
     cases: cases.map((c): TestCase => {
       const input = describeInput(inst?.params ?? [], c.args);
       if (!inst) return { name: c.name, input, expected: c.expected, error: setupError, steps: [errorStep(setupError!)] };
-      return runCase(src, inst, c);
+      return buildCase(src, inst, trace(inst, c.args), c);
     }),
   };
 }
 
-function runCase(src: SolutionSource, inst: Instrumented, c: SolutionSource['cases'][number]): TestCase {
-  const result = trace(inst, c.args);
+/** Turns one recorded run into the test case the debugger shows. */
+export function buildCase(
+  src: SolutionSource,
+  inst: CodeInfo,
+  result: TraceResult,
+  c: SolutionSource['cases'][number],
+  format: Format = formatValue,
+): TestCase {
   const raw = result.steps;
   // In-place problems: the answer is a parameter's final value, not the return value.
   if (src.output && !result.error && raw.length) result.returned = raw[raw.length - 1].vars[src.output];
@@ -77,29 +90,29 @@ function runCase(src: SolutionSource, inst: Instrumented, c: SolutionSource['cas
       if (!errors.includes(msg)) errors.push(msg);
       step.visual = { arrays: [], message: { text: 'Visual error', tone: 'danger' } };
     }
-    step.note = custom ?? autoNote(src, inst, raw, i, result.returned, last ? result.error : undefined);
+    step.note = custom ?? autoNote(src, inst, raw, i, result.returned, last ? result.error : undefined, format);
     return step;
   });
 
-  const tc: TestCase = { name: c.name, input: describeInput(inst.params, c.args), expected: c.expected, steps };
+  const tc: TestCase = { name: c.name, input: describeInput(inst.params, c.args, format), expected: c.expected, steps };
   if (errors.length) tc.error = errors.join(' ');
   return tc;
 }
 
 /** "nums = [1, 2, 3]" or "s = \"ab\", t = \"ba\"". */
-export function describeInput(params: string[], args: Value[]): string {
-  return args.map((a, i) => `${params[i] ?? `arg${i + 1}`} = ${formatValue(a)}`).join(', ');
+export function describeInput(params: string[], args: Value[], format: Format = formatValue): string {
+  return args.map((a, i) => `${params[i] ?? `arg${i + 1}`} = ${format(a)}`).join(', ');
 }
 
-function errorStep(message: string): Step {
+export function errorStep(message: string): Step {
   return { line: 1, kind: 'end', vars: {}, note: message, visual: { arrays: [], message: { text: 'Error', tone: 'danger' } } };
 }
 
 // ─────────────────────────────── Automatic notes ───────────────────────────────
 
 /** Short form of a value for a note. Long values are cut. */
-function short(v: Value): string {
-  const s = formatValue(v);
+function shorten(v: Value, format: Format): string {
+  const s = format(v);
   return s.length > 48 ? s.slice(0, 45) + '…' : s;
 }
 
@@ -111,7 +124,9 @@ export function describeChanges(
   before: Record<string, Value>,
   after: Record<string, Value>,
   include: (name: string) => boolean = () => true,
+  format: Format = formatValue,
 ): string[] {
+  const short = (v: Value) => shorten(v, format);
   const out: string[] = [];
   const deep: string[] = [];
   for (const [name, b] of Object.entries(after)) {
@@ -198,12 +213,15 @@ export function describeChanges(
 
 function autoNote(
   src: SolutionSource,
-  inst: Instrumented,
+  inst: CodeInfo,
   raw: RawStep[],
   i: number,
   returned: Value,
   error: string | undefined,
+  format: Format,
 ): string {
+  const short = (v: Value) => shorten(v, format);
+  const bool = (b: boolean | undefined) => format(b);
   const s = raw[i];
   const next = raw[i + 1];
   const prev = raw[i - 1];
@@ -217,29 +235,29 @@ function autoNote(
 
   switch (s.kind) {
     case 'call':
-      return `Call ${inst.functionName}(${describeInput(inst.params, inst.params.map((p) => s.vars[p]))}).`;
+      return `Call ${inst.functionName}(${describeInput(inst.params, inst.params.map((p) => s.vars[p]), format)}).`;
     case 'end':
       if (error) return `The run stopped with an error. ${error}`;
       if (src.output) return `${inst.functionName} is done. ${src.output} is now ${short(returned)}.`;
       return `${inst.functionName} returns ${short(returned)}.`;
     case 'test':
-      return `Check ${site?.text}: ${s.cond}.`;
+      return `Check ${site?.text}: ${bool(s.cond)}.`;
     case 'loop': {
       if (site?.kind === 'forOf') {
         if (!s.cond) return 'No values left, so the loop ends.';
-        const changes = prev ? describeChanges(prev.vars, s.vars, (n) => header.has(n)) : [];
+        const changes = prev ? describeChanges(prev.vars, s.vars, (n) => header.has(n), format) : [];
         return `Take the next value: ${changes.join(', ') || site.text}.`;
       }
-      const changes = prev ? describeChanges(prev.vars, s.vars, (n) => header.has(n)) : [];
+      const changes = prev ? describeChanges(prev.vars, s.vars, (n) => header.has(n), format) : [];
       const first = s.cond && s.loop?.index === 0;
       const verdict = s.cond ? (first ? 'so enter the loop' : 'so keep looping') : 'so the loop ends';
-      return `${changes.length ? changes.join(', ') + '. ' : ''}Check ${site?.text}: ${s.cond}, ${verdict}.`;
+      return `${changes.length ? changes.join(', ') + '. ' : ''}Check ${site?.text}: ${bool(s.cond)}, ${verdict}.`;
     }
     case 'line': {
       if (/^return\b/.test(lineText)) return next?.kind === 'end' ? `Return ${short(returned)}.` : `Run ${lineText}`;
       if (/^break\b/.test(lineText)) return 'Break out of the loop.';
       if (/^continue\b/.test(lineText)) return 'Skip to the next pass of the loop.';
-      const changes = next ? describeChanges(s.vars, next.vars, (n) => !nextHeader.has(n)) : [];
+      const changes = next ? describeChanges(s.vars, next.vars, (n) => !nextHeader.has(n), format) : [];
       return `Run ${lineText.replace(/;$/, '')}. ${changes.length ? 'After it: ' + changes.join(', ') + '.' : 'No variable changes.'}`;
     }
   }

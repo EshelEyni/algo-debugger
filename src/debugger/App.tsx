@@ -2,12 +2,15 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { getProblem, problems } from '../problems';
 import { ROADMAP } from '../problems/roadmap';
 import { clamp, executedLines, nextBreakpointStep } from '../engine/player';
-import { openChannel, type Channel, type StateMessage } from '../engine/sync';
-import { validateProblem } from '../engine/validate';
-import { tokenizeJs } from '../engine/js-tokens';
+import { frameOf, openChannel, type Channel, type StateMessage } from '../engine/sync';
+import { validateProblem, validatePythonSolution } from '../engine/validate';
+import { getPython } from '../engine/python/runtime';
+import { LANGUAGES } from '../engine/language';
+import { LanguageContext } from '../shared/LanguageContext';
 import { cls } from '../engine/format';
-import { solutionFile, viewOf } from '../types/trace';
+import { solutionFile, viewOf, type Language } from '../types/trace';
 import { useStoredList } from './storage';
+import { useLanguageChoice, usePythonSolution } from './usePython';
 import { getUserData, setUserData } from './userData';
 import { SPEEDS, Toolbar, type ToolbarActions } from './Toolbar';
 import { CodeView } from './CodeView';
@@ -100,7 +103,13 @@ export function App() {
   const [animConnected, setAnimConnected] = useState(false);
 
   // The problem with the chosen solution joined in. Panels read code, watch and cases from it.
-  const problem = viewOf(getProblem(problemId) ?? problems[0], solutionIndex);
+  // With Python picked, the code and steps come from the solution's Python version, when it has one.
+  const base = getProblem(problemId) ?? problems[0];
+  const [languageChoice, setLanguageChoice] = useLanguageChoice();
+  const pythonSource = (base.solutions[solutionIndex] ?? base.solutions[0]).python;
+  const python = usePythonSolution(languageChoice === 'python' ? pythonSource : undefined);
+  const problem = useMemo(() => viewOf(base, solutionIndex, python), [base, solutionIndex, python]);
+  const language = LANGUAGES[problem.language];
   const testCase = problem.cases[caseIndex] ?? problem.cases[0];
   const steps = testCase.steps;
   const last = steps.length - 1;
@@ -109,16 +118,19 @@ export function App() {
   const finished = step.returned !== undefined;
 
   // Each solution has its own code, so breakpoints and watches are kept per solution.
-  const solKey = solutionKey(problem.id, problem.solutionIndex);
+  const solKey = solutionKey(problem.id, problem.solutionIndex, problem.language);
   const [bpList, setBpList] = useStoredList<number>(`bp:${solKey}`);
   const breakpoints = useMemo(() => new Set(bpList), [bpList]);
   const [userWatch, setUserWatch] = useStoredList<string>(`watch:${solKey}`);
   // Edits to the problem's built-in watches, as [original, replacement] pairs.
   const [watchEdits, setWatchEdits] = useStoredList<[string, string]>(`watch-edits:${solKey}`);
 
-  const codeLines = useMemo(() => tokenizeJs(problem.code), [problem.code]);
+  const codeLines = useMemo(() => language.tokenize(problem.code), [language, problem.code]);
   const executed = useMemo(() => executedLines(steps, stepIndex), [steps, stepIndex]);
-  const issues = useMemo(() => validateProblem(problem), [problem]);
+  const issues = useMemo(
+    () => (problem.language === 'python' ? (getPython() ? validatePythonSolution(problem) : []) : validateProblem(problem)),
+    [problem],
+  );
 
   useEffect(() => {
     history.replaceState(null, '', writeHash(problem.id, caseIndex, problem.solutionIndex));
@@ -140,6 +152,13 @@ export function App() {
     const cases = problem.solutions[si].cases;
     const sameName = cases.findIndex((c) => c.name === testCase.name);
     select(problem.id, sameName >= 0 ? sameName : clamp(caseIndex, 0, cases.length - 1), si);
+  };
+
+  /** Switches between JavaScript and Python. The run starts over, because the lines are different. */
+  const selectLanguage = (next: Language) => {
+    setLanguageChoice(next);
+    setStepIndex(0);
+    setPlaying(false);
   };
 
   // ── Problem picker: explorer, command palette, previous / next ──
@@ -327,11 +346,9 @@ export function App() {
   // ── Sync with the animation window ──
   const stateMsg: StateMessage = {
     type: 'state',
-    problemId: problem.id,
-    solutionIndex: problem.solutionIndex,
-    caseIndex,
     stepIndex,
     playing,
+    frame: frameOf(problem, caseIndex, stepIndex),
   };
   const stateRef = useRef(stateMsg);
   useLayoutEffect(() => {
@@ -362,15 +379,8 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    channelRef.current?.send({
-      type: 'state',
-      problemId: problem.id,
-      solutionIndex: problem.solutionIndex,
-      caseIndex,
-      stepIndex,
-      playing,
-    });
-  }, [problem.id, problem.solutionIndex, caseIndex, stepIndex, playing]);
+    channelRef.current?.send({ type: 'state', stepIndex, playing, frame: frameOf(problem, caseIndex, stepIndex) });
+  }, [problem, caseIndex, stepIndex, playing]);
 
   // ── Resizable panels ──
   const [layout, setLayout] = useLayout();
@@ -440,6 +450,7 @@ export function App() {
   };
 
   return (
+    <LanguageContext value={language}>
     <div className="app">
       <header className="topbar">
         <div className="brand">
@@ -580,6 +591,7 @@ export function App() {
             <span className="pb-line">line {step.line}</span>
             <span className="pb-note">{step.note}</span>
           </div>
+          <div className="file-bar">
           <div className="file-tab" role="tablist" aria-label="Solutions">
             {problem.solutions.map((sol, si) => (
               <button
@@ -590,9 +602,15 @@ export function App() {
                 onClick={() => selectSolution(si)}
                 title={sol.complexity ? `${sol.name} · time ${sol.complexity.time} · space ${sol.complexity.space}` : sol.name}
               >
-                {solutionFile(sol)}
+                {solutionFile({ name: sol.name, language: problem.language })}
               </button>
             ))}
+          </div>
+          <LanguageSwitch
+            language={problem.language}
+            hasPython={pythonSource !== undefined}
+            onSelect={selectLanguage}
+          />
           </div>
           <CodeView
             lines={codeLines}
@@ -685,6 +703,39 @@ export function App() {
           onClose={() => setQuizOpen(false)}
         />
       )}
+    </div>
+    </LanguageContext>
+  );
+}
+
+/** JavaScript | Python, at the right end of the file tabs. */
+function LanguageSwitch({
+  language,
+  hasPython,
+  onSelect,
+}: {
+  language: Language;
+  hasPython: boolean;
+  onSelect: (language: Language) => void;
+}) {
+  return (
+    <div className="lang-switch" role="radiogroup" aria-label="Language">
+      {Object.values(LANGUAGES).map(({ id, label }) => {
+        const missing = id === 'python' && !hasPython;
+        return (
+          <button
+            key={id}
+            role="radio"
+            aria-checked={id === language}
+            className={cls('lang', id === language && 'on')}
+            disabled={missing}
+            onClick={() => onSelect(id)}
+            title={missing ? 'This solution has no Python version yet' : `Show and run this solution in ${label}`}
+          >
+            {label}
+          </button>
+        );
+      })}
     </div>
   );
 }

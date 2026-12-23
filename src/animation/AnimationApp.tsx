@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { getProblem } from '../problems';
 import { openChannel, type Channel, type Command, type StateMessage } from '../engine/sync';
-import { tokenizeJs } from '../engine/js-tokens';
+import { LANGUAGES } from '../engine/language';
+import { LanguageContext } from '../shared/LanguageContext';
 import { ValueView } from '../shared/ValueView';
 import { ArrayView } from './ArrayView';
 import { GraphView } from './GraphView';
 import { GridView } from './GridView';
 import { SCENE_NAMES, SceneView } from './scenes/SceneView';
-import { solutionFile, viewOf } from '../types/trace';
 
 type Status = 'waiting' | 'live' | 'closed';
 
@@ -88,20 +87,17 @@ export function AnimationApp() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const base = state ? getProblem(state.problemId) : undefined;
-  // `?? 0` keeps an older debugger window (no solutionIndex in its message) working.
-  const problem = base && state ? viewOf(base, state.solutionIndex ?? 0) : undefined;
-  const testCase = problem && state ? problem.cases[state.caseIndex] : undefined;
-  const step = testCase && state ? testCase.steps[Math.min(state.stepIndex, testCase.steps.length - 1)] : undefined;
-  const code = problem?.code;
-  const codeLines = useMemo(() => (code ? tokenizeJs(code) : []), [code]);
+  const frame = state?.frame;
+  const language = LANGUAGES[frame?.language ?? 'javascript'];
+  const code = frame?.code;
+  const codeLines = useMemo(() => (code ? language.tokenize(code) : []), [code, language]);
 
-  const title = problem?.title;
+  const title = frame?.title;
   useEffect(() => {
     document.title = title ? `Animation · ${title}` : 'Animation · Algo Debugger';
   }, [title]);
 
-  if (!state || !problem || !testCase || !step) {
+  if (!state || !frame) {
     return (
       <div className="anim waiting">
         <div className="waiting-box">
@@ -113,22 +109,22 @@ export function AnimationApp() {
     );
   }
 
-  const total = testCase.steps.length;
+  const { step, total, sceneKind } = frame;
   const scalars = Object.entries(step.vars).filter(([, v]) => v === null || typeof v !== 'object');
   const lineToks = codeLines[step.line - 1] ?? [];
   const finished = step.returned !== undefined;
   // The tabs show when any step of this run has an extra animation, so they don't jump in and out.
-  const sceneKind = testCase.steps.find((s) => s.visual.scene)?.visual.scene?.kind;
   const showScene = sceneKind !== undefined && view === 'scene';
 
   return (
+    <LanguageContext value={language}>
     <div className="anim">
       <header className="anim-head">
         <div>
-          <div className="anim-title">{problem.title}</div>
+          <div className="anim-title">{frame.title}</div>
           <div className="anim-sub">
-            {problem.solutions.length > 1 && <>{solutionFile(problem)} · </>}
-            {testCase.name} · <code>{testCase.input}</code>
+            {frame.file && <>{frame.file} · </>}
+            {frame.caseName} · <code>{frame.input}</code>
           </div>
         </div>
         <div className="anim-right">
@@ -221,7 +217,7 @@ export function AnimationApp() {
             animate={{ opacity: 1, scale: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 18 }}
           >
-            <span>{problem.output ?? 'return'}</span> <ValueView value={step.returned!} />
+            <span>{frame.output ?? 'return'}</span> <ValueView value={step.returned!} />
           </motion.div>
         )}
       </main>
@@ -248,5 +244,6 @@ export function AnimationApp() {
         </div>
       </footer>
     </div>
+    </LanguageContext>
   );
 }

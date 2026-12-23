@@ -240,6 +240,11 @@ export function objectId(v: unknown): number | undefined {
   return v !== null && typeof v === 'object' ? copyIds.get(v) : undefined;
 }
 
+/** Gives a value that came from Python the id of its live object. */
+export function setObjectId(v: object, id: number) {
+  copyIds.set(v, id);
+}
+
 /** Walks a value and its copy side by side, and gives each copy the id of its original. */
 function tagCopies(orig: unknown, copy: unknown, seen: Set<object>) {
   if (orig === null || typeof orig !== 'object' || copy === null || typeof copy !== 'object') return;

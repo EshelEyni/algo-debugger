@@ -1,6 +1,7 @@
 import { solutionFile, type ProblemView } from '../types/trace';
 import type { Issue } from '../engine/validate';
-import { cls, formatValue } from '../engine/format';
+import { cls } from '../engine/format';
+import { useLanguage } from '../shared/LanguageContext';
 import { IconChevronLeft } from './icons';
 
 export function ProblemPanel({
@@ -32,6 +33,7 @@ export function ProblemPanel({
   /** Goes back to the problem list. */
   onBack: () => void;
 }) {
+  const { formatValue } = useLanguage();
   return (
     <div className="pp">
       <div className="pp-head">
@@ -75,7 +77,7 @@ export function ProblemPanel({
                 onClick={() => onSelectSolution(i)}
               >
                 <span className="solution-name">{s.name}</span>
-                <span className="solution-file">{solutionFile(s)}</span>
+                <span className="solution-file">{solutionFile({ name: s.name, language: problem.language })}</span>
                 {s.complexity && (
                   <span className="solution-cx">
                     <code>{s.complexity.time}</code> time · <code>{s.complexity.space}</code> space

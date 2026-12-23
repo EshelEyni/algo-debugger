@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from 'react';
 import type { Value } from '../types/trace';
-import { childEntries, cls, EntriesList, sameValue } from '../engine/format';
+import { cls, EntriesList, sameValue } from '../engine/format';
+import { useLanguage } from '../shared/LanguageContext';
 import { Preview } from '../shared/ValueView';
 
 /**
  * One row of a value, like a row in Chrome's Scope or Watch pane: "name: preview".
  * A row with children (an object, array, Set or Map) has a twisty. Click it to open the row.
- * Children are listed the way Chrome lists them (see childEntries).
+ * Children are listed the way Chrome lists them (see childEntries), or as items and len() for Python.
  *
  * `prev` is the value at the previous step. A value that differs from it flashes.
  */
@@ -36,6 +37,7 @@ export function ValueRow({
   extra?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const { children: childEntries } = useLanguage();
   const children = childEntries(value);
   const expandable = children.length > 0;
   const changed = prev !== undefined && !sameValue(prev, value);

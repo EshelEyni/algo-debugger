@@ -1,8 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { solutionFile, type ProblemView, type Step, type Value } from '../types/trace';
-import { evalExpr } from '../engine/evaluate';
 import { cls } from '../engine/format';
 import { ResultView } from '../shared/ValueView';
+import { useLanguage } from '../shared/LanguageContext';
 import { ValueRow } from './ValueTree';
 
 /** Collapsible section header, like the panes in the Chrome Sources sidebar. */
@@ -135,6 +135,7 @@ function WatchRow({
   onEdit: () => void;
   onRemove?: () => void;
 }) {
+  const { evalExpr } = useLanguage();
   const result = evalExpr(expr, vars);
   const remove = onRemove && (
     <button

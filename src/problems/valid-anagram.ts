@@ -55,6 +55,21 @@ const sorting: SolutionSource = {
     }
     return true;
 }`,
+  python: {
+    functionName: 'is_anagram',
+    code: `def is_anagram(s: str, t: str) -> bool:
+    if len(s) != len(t):
+        return False
+    a = sorted(s)
+    b = sorted(t)
+    for i in range(len(a)):
+        if a[i] != b[i]:
+            return False
+    return True`,
+    lines: [1, 2, 3, 5, 6, 7, 8, 9, 12],
+    watch: ['a[i]', 'b[i]', 'a[i] == b[i]'],
+    iterationColumns: ['i', 'a[i]', 'b[i]', 'a[i] == b[i]'],
+  },
   watch: ['a[i]', 'b[i]', 'a[i] === b[i]'],
   iterationColumns: ['i', 'a[i]', 'b[i]', 'a[i] === b[i]'],
   cases: CASES,
@@ -130,6 +145,29 @@ const hashMap: SolutionSource = {
     }
     return true;
 }`,
+  python: {
+    functionName: 'is_anagram',
+    approach:
+      'Count the letters of s in a dict: letter → how many times it appears. ' +
+      'Then go through t and use up one count for each letter. If t needs a letter that has no count left, ' +
+      'the strings are not anagrams. The lengths are equal, so if every letter of t finds a count, all counts end at 0.',
+    complexity: { time: 'O(n)', space: 'O(1): at most 26 letters in the dict' },
+    code: `def is_anagram(s: str, t: str) -> bool:
+    if len(s) != len(t):
+        return False
+    count = {}
+    for c in s:
+        count[c] = count.get(c, 0) + 1
+    for c in t:
+        left = count.get(c, 0)
+        if left == 0:
+            return False
+        count[c] = left - 1
+    return True`,
+    lines: [1, 2, 3, 5, 6, 7, 9, 10, 11, 12, 14, 16],
+    watch: ['c', 'count.get(c)', 'left', 'count'],
+    iterationColumns: ['c', 'count.get(c)'],
+  },
   watch: ['c', 'count.get(c)', 'left', 'count'],
   iterationColumns: ['c', 'count.get(c)'],
   cases: CASES,
@@ -165,7 +203,7 @@ const hashMap: SolutionSource = {
       const keys = [...count.keys()] as string[];
       const countArr: ArrayVisual = {
         id: 'count',
-        label: 'count (Map)',
+        label: 'count (letter → times)',
         values: [...count.values()],
         ids: keys,
         indexLabels: keys,

@@ -1,7 +1,9 @@
 import { Fragment, type ReactNode } from 'react';
 import type { Value } from '../types/trace';
 import type { EvalResult } from '../engine/evaluate';
-import { className, EntriesList, formatValue, isGraphNode, isListNode, kindOf, MapEntry } from '../engine/format';
+import { pythonParts } from '../engine/python/format';
+import { useLanguage } from './LanguageContext';
+import { className, cls, EntriesList, formatValue, isGraphNode, isListNode, kindOf, MapEntry } from '../engine/format';
 
 /**
  * Two ways to show a value:
@@ -9,6 +11,7 @@ import { className, EntriesList, formatValue, isGraphNode, isListNode, kindOf, M
  *   The debugger uses it for inline values, hover, Watch, Scope and the Iterations table.
  * - ValueView: a short summary, e.g. a linked list as 0 → 1 → 2 → null. Used where a value is
  *   read as text: the animation window and the test result line.
+ * With Python code open, both print the value like Python's repr instead.
  */
 
 /** How many items a preview shows before "…", as in Chrome. */
@@ -46,8 +49,26 @@ function Items({ items, max }: { items: ReactNode[]; max: number }) {
   );
 }
 
-/** Shows a value the way Chrome DevTools does. `highlight` marks one array index. */
-export function Preview({ value, highlight }: { value: Value; highlight?: number }) {
+/** A value as Python prints it, e.g. {3: 0} or (1, 2). `highlight` marks one list index. */
+function PythonValue({ value, highlight }: { value: Value; highlight?: number }) {
+  return (
+    <span>
+      {pythonParts(value, MAX_ARRAY_ITEMS).map((p, i) => (
+        <span key={i} className={cls(p.cls, p.item !== undefined && p.item === highlight && 'v-hl')}>
+          {p.text}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Shows a value the way a debugger does. `highlight` marks one array index. */
+export function Preview(props: { value: Value; highlight?: number }) {
+  return useLanguage().id === 'python' ? <PythonValue {...props} /> : <ChromePreview {...props} />;
+}
+
+/** The way Chrome DevTools shows a value. */
+function ChromePreview({ value, highlight }: { value: Value; highlight?: number }) {
   const v = value as unknown;
   if (v instanceof EntriesList) return null; // the [[Entries]] row has no value, only children
   if (v instanceof MapEntry) {
@@ -117,7 +138,11 @@ export function Preview({ value, highlight }: { value: Value; highlight?: number
 }
 
 /** Renders a value as a short summary with Chrome-like colors. `highlight` marks one array index. */
-export function ValueView({ value, highlight }: { value: Value; highlight?: number }) {
+export function ValueView(props: { value: Value; highlight?: number }) {
+  return useLanguage().id === 'python' ? <PythonValue {...props} /> : <ShortValue {...props} />;
+}
+
+function ShortValue({ value, highlight }: { value: Value; highlight?: number }) {
   if (Array.isArray(value)) {
     return (
       <span>

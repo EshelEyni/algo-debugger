@@ -145,6 +145,8 @@ export function sameValue(a: Value, b: Value, seen: Map<object, object> = new Ma
   }
   const ka = Object.keys(a);
   const kb = Object.keys(b);
+  // Values without parts, like a Python function or a very large int, differ only by name.
+  if (ka.length === 0 && kb.length === 0) return className(a) === className(b);
   return ka.length === kb.length && ka.every((k) => k in b && same(a[k], (b as Record<string, Value>)[k]));
 }
 
@@ -165,6 +167,11 @@ export function className(v: unknown): string | undefined {
   if (known) return known;
   const name = (Object.getPrototypeOf(v) as { constructor?: { name?: string } } | null)?.constructor?.name;
   return name && !BUILT_IN.has(name) ? name : undefined;
+}
+
+/** Names the type of a value that came from Python, e.g. "tuple" for an array. */
+export function setClassName(v: object, name: string) {
+  classNames.set(v, name);
 }
 
 /** Gives a copy the class name of its original. */

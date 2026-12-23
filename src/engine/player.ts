@@ -1,5 +1,5 @@
 import type { Step } from '../types/trace';
-import { evalExpr, type EvalResult } from './evaluate';
+import { evalExpr as evalJs, type EvalResult } from './evaluate';
 
 /** Pure step logic. No React here, so it is easy to test. */
 
@@ -30,7 +30,7 @@ export interface IterationRow {
 }
 
 /** One row per loop iteration reached so far (steps 0..upTo). */
-export function iterationRows(steps: Step[], upTo: number, columns: string[]): IterationRow[] {
+export function iterationRows(steps: Step[], upTo: number, columns: string[], evalExpr = evalJs): IterationRow[] {
   const rows = new Map<number, IterationRow>();
   for (let i = 0; i <= upTo && i < steps.length; i++) {
     const it = steps[i].iteration;

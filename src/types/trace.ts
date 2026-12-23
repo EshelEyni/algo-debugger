@@ -25,6 +25,9 @@ export type Value =
   | Map<Value, Value>
   | { [key: string]: Value };
 
+/** The languages a solution can be written in. */
+export type Language = 'javascript' | 'python';
+
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 
 export interface Problem {
@@ -75,11 +78,45 @@ export interface SolutionSource {
   visualize: (ctx: StepContext) => Visual;
   /** Optional: a better note for some steps. Return undefined to keep the automatic note. */
   note?: (ctx: StepContext) => string | undefined;
+  /** The same solution in Python (optional). With it, the JavaScript / Python switch works for this problem. */
+  python?: PythonSource;
+}
+
+/**
+ * The Python version of a solution. It runs on the same test cases, in real Python (src/engine/python/).
+ * The name, cases, approach and complexity come from the JavaScript solution, unless they are set here.
+ *
+ * In visualize() and note(), a dict is a Map, a set is a Set, None is null, and a list, tuple or deque is an array.
+ */
+export interface PythonSource {
+  /** Real Python with a top-level `def <functionName>(...)`. ListNode and TreeNode are already defined. */
+  code: string;
+  functionName: string;
+  /** Python expressions, e.g. "diff in index_of". */
+  watch: string[];
+  iterationColumns: string[];
+  /**
+   * For the animation: the JavaScript line that does the same work as each Python line.
+   * lines[0] is for Python line 1. With it, the JavaScript visualize() draws the Python run too.
+   */
+  lines?: number[];
+  /** Python names that differ from the JavaScript names, e.g. { index_of: 'indexOf' }. Also for the animation. */
+  vars?: Record<string, string>;
+  /** Draws the Python run itself, with Python lines and names. Then `lines` and `vars` are not needed. */
+  visualize?: (ctx: StepContext) => Visual;
+  /** Like SolutionSource.note. The JavaScript note() is not used, because it may quote JavaScript code. */
+  note?: (ctx: StepContext) => string | undefined;
+  approach?: string;
+  complexity?: { time: string; space: string };
+  /** The Python name of the in-place parameter, when it differs from SolutionSource.output. */
+  output?: string;
 }
 
 /** One solution after it ran: the code plus a recorded run for each test case. */
-export interface Solution extends Omit<SolutionSource, 'cases' | 'visualize' | 'note'> {
+export interface Solution extends Omit<SolutionSource, 'cases' | 'visualize' | 'note' | 'python'> {
   cases: TestCase[];
+  /** The Python version, ready to run. It runs later, when Python is loaded (src/engine/python/solution.ts). */
+  python?: SolutionSource;
 }
 
 /** What visualize() and note() get for one step. */
@@ -117,18 +154,21 @@ export type StepKind = 'call' | 'line' | 'test' | 'loop' | 'end';
  * A problem with one of its solutions picked. The debugger works on this shape,
  * so a panel can read `problem.title` and `problem.code` from one object.
  */
-export type ProblemView = Problem & Solution & { solutionIndex: number };
+export type ProblemView = Problem & Solution & { solutionIndex: number; language: Language };
 
-/** Joins a problem with one of its solutions. An out-of-range index falls back to the first solution. */
-export function viewOf(problem: Problem, solutionIndex: number): ProblemView {
+/**
+ * Joins a problem with one of its solutions. An out-of-range index falls back to the first solution.
+ * `python` is the Python run of that solution. Leave it out to show the JavaScript.
+ */
+export function viewOf(problem: Problem, solutionIndex: number, python?: Solution): ProblemView {
   const i = solutionIndex >= 0 && solutionIndex < problem.solutions.length ? solutionIndex : 0;
-  return { ...problem, ...problem.solutions[i], solutionIndex: i };
+  return { ...problem, ...(python ?? problem.solutions[i]), solutionIndex: i, language: python ? 'python' : 'javascript' };
 }
 
-/** File name shown on the code tab, e.g. "Hash set" → "hash_set.js". */
-export function solutionFile(s: { name: string }): string {
+/** File name shown on the code tab, e.g. "Hash set" → "hash_set.js" (or "hash_set.py"). */
+export function solutionFile(s: { name: string; language?: Language }): string {
   const base = s.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-  return `${base || 'solution'}.js`;
+  return `${base || 'solution'}.${s.language === 'python' ? 'py' : 'js'}`;
 }
 
 export interface TestCase {

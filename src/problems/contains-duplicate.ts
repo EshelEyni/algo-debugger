@@ -43,6 +43,18 @@ const sorting: SolutionSource = {
     }
     return false;
 }`,
+  python: {
+    functionName: 'has_duplicate',
+    code: `def has_duplicate(nums: list[int]) -> bool:
+    nums.sort()
+    for i in range(1, len(nums)):
+        if nums[i] == nums[i - 1]:
+            return True
+    return False`,
+    lines: [1, 2, 3, 4, 5, 8],
+    watch: ['nums[i]', 'nums[i - 1]', 'nums[i] == nums[i - 1]'],
+    iterationColumns: ['i', 'nums[i - 1]', 'nums[i]', 'nums[i] == nums[i - 1]'],
+  },
   watch: ['nums[i]', 'nums[i - 1]', 'nums[i] === nums[i - 1]'],
   iterationColumns: ['i', 'nums[i - 1]', 'nums[i]', 'nums[i] === nums[i - 1]'],
   cases: CASES,
@@ -96,6 +108,23 @@ const hashSet: SolutionSource = {
     }
     return false;
 }`,
+  python: {
+    functionName: 'has_duplicate',
+    approach:
+      'Walk through the list once and remember every value in a set. ' +
+      'Before adding a value, check if it is already in the set. If it is, the value appears twice.',
+    complexity: { time: 'O(n)', space: 'O(n) for the set' },
+    code: `def has_duplicate(nums: list[int]) -> bool:
+    seen = set()
+    for num in nums:
+        if num in seen:
+            return True
+        seen.add(num)
+    return False`,
+    lines: [1, 2, 3, 4, 5, 7, 9],
+    watch: ['num', 'num in seen', 'seen'],
+    iterationColumns: ['num', 'num in seen', 'len(seen)'],
+  },
   watch: ['num', 'seen.has(num)', 'seen'],
   iterationColumns: ['num', 'seen.has(num)', 'seen.size'],
   cases: CASES,
@@ -117,7 +146,7 @@ const hashSet: SolutionSource = {
     const arrays = [numsArr];
     if (seen) {
       const values = [...seen];
-      const setArr: ArrayVisual = { id: 'seen', label: 'seen (Set)', values, ids: values.map(String) };
+      const setArr: ArrayVisual = { id: 'seen', label: 'seen (set)', values, ids: values.map(String) };
       const hit = num === undefined ? -1 : values.indexOf(num);
       if (ctx.kind === 'test') setArr.cells = cells(hit >= 0 ? [[hit, 'match']] : []);
       if (ctx.line === 5 && hit >= 0) {

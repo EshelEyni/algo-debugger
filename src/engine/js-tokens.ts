@@ -132,8 +132,9 @@ function nextReal(toks: CodeToken[], k: number) {
  * Gives variables, properties and method calls a hover expression:
  * "nums" in "nums[i - 1]" hovers as "nums[i - 1]", "length" in "nums.length" as "nums.length",
  * "has" in "seen.has(num)" as "seen.has(num)".
+ * `freeCalls` are plain functions that may run on hover, like Python's len.
  */
-function addHover(toks: CodeToken[]) {
+export function addHover(toks: CodeToken[], freeCalls: ReadonlySet<string> = new Set()) {
   /** Hover of the expression that ends at token k, so a following ".x" can extend it. */
   const chain = new Map<number, string>();
   toks.forEach((t, k) => {
@@ -151,6 +152,8 @@ function addHover(toks: CodeToken[]) {
         while (q >= 0 && toks[q].type === 'space') q--;
         const before = chain.get(q);
         if (before) expr = `${before}${dot}${t.text}`;
+      } else if (t.type === 'func' && freeCalls.has(t.text)) {
+        expr = t.text;
       }
       if (expr && t.type === 'func') {
         const j = nextReal(toks, k);

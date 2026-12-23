@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import type { Language } from '../types/trace';
 import { getUserData, setUserData } from './userData';
 
 /**
@@ -13,9 +14,11 @@ const OLD_KEY = 'progress:v1';
 /**
  * Storage key for one solution of a problem, used for breakpoints and watches. The first solution
  * uses the bare problem id, so data saved before solutions existed still loads.
+ * Python has its own key, because its lines and expressions are different.
  */
-export function solutionKey(problemId: string, solutionIndex: number): string {
-  return solutionIndex === 0 ? problemId : `${problemId}/${solutionIndex}`;
+export function solutionKey(problemId: string, solutionIndex: number, language: Language = 'javascript'): string {
+  const key = solutionIndex === 0 ? problemId : `${problemId}/${solutionIndex}`;
+  return language === 'python' ? `${key}@python` : key;
 }
 
 function load(): Set<string> {

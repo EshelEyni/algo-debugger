@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { ProblemView, Step, TestCase } from '../types/trace';
 import { iterationRows } from '../engine/player';
-import { cls, formatValue, sameValue } from '../engine/format';
+import { cls, sameValue } from '../engine/format';
+import { useLanguage } from '../shared/LanguageContext';
 import { ResultView, ValueView } from '../shared/ValueView';
 
 export function IterationsPanel({
@@ -15,7 +16,8 @@ export function IterationsPanel({
   stepIndex: number;
   onJump: (step: number) => void;
 }) {
-  const rows = iterationRows(steps, stepIndex, problem.iterationColumns);
+  const { evalExpr } = useLanguage();
+  const rows = iterationRows(steps, stepIndex, problem.iterationColumns, evalExpr);
   const current = steps[stepIndex].iteration;
   const currentRef = useRef<HTMLTableRowElement>(null);
 
@@ -77,6 +79,7 @@ export function ConsolePanel({
   stepIndex: number;
   onJump: (step: number) => void;
 }) {
+  const { formatValue } = useLanguage();
   const steps = testCase.steps;
   const step = steps[stepIndex];
   const endRef = useRef<HTMLDivElement>(null);

@@ -103,7 +103,7 @@ export function InfoModal({ onClose }: { onClose: () => void }) {
           <section className="info-col info-about">
             <h3>What it is</h3>
             <p>
-              A step-by-step debugger for the NeetCode 150 problems. Each solution is real JavaScript. The app runs it on
+              A step-by-step debugger for the NeetCode 150 problems. Each solution is real JavaScript, and some have a real Python version too. The app runs it on
               each test case and records every line: the variables, loop checks and the return value. Nothing is written
               by hand, so what you see is what the code really did.
             </p>
@@ -119,7 +119,10 @@ export function InfoModal({ onClose }: { onClose: () => void }) {
               <li>Click a line number to add a breakpoint.</li>
               <li>Hover a variable in the code to see its value.</li>
               <li>
-                Add your own expressions in <b>Watch</b>. They are real JavaScript.
+                Add your own expressions in <b>Watch</b>. They are real code in the open language.
+              </li>
+              <li>
+                Switch between <b>JavaScript</b> and <b>Python</b> above the code.
               </li>
               <li>
                 Click <b>Open animation</b> to see the same step drawn in a second window.

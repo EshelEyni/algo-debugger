@@ -1,8 +1,8 @@
 import { solutionFile, type Problem, type Solution } from '../types/trace';
 import type { QuizQuestion } from '../types/quiz';
 import { ROADMAP } from '../problems/roadmap';
-import { evalExpr, syntaxError } from './evaluate';
-import { formatValue, sameValue } from './format';
+import { sameValue } from './format';
+import { LANGUAGES, type LanguageTools } from './language';
 
 /**
  * Checks a problem file for mistakes. Run it with `npm run check`.
@@ -57,10 +57,32 @@ export function validateProblem(p: Problem): Issue[] {
   return issues;
 }
 
+/**
+ * Checks the Python run of one solution, with the same rules as the JavaScript one.
+ * Python must be running, because the expressions are parsed and evaluated by Python itself.
+ */
+export function validatePythonSolution(s: Solution): Issue[] {
+  const issues: Issue[] = [];
+  validateSolution(
+    s,
+    `solution "${s.name}" in Python, `,
+    (where, message) => issues.push({ level: 'error', where, message }),
+    (where, message) => issues.push({ level: 'warning', where, message }),
+    LANGUAGES.python,
+  );
+  return issues;
+}
+
 type Report = (where: string, message: string) => void;
 
 /** Checks one solution: its code, expressions and every recorded step. */
-function validateSolution(p: Solution, prefix: string, rawErr: Report, rawWarn: Report) {
+function validateSolution(
+  p: Solution,
+  prefix: string,
+  rawErr: Report,
+  rawWarn: Report,
+  { evalExpr, syntaxError, formatValue }: LanguageTools = LANGUAGES.javascript,
+) {
   const err: Report = (where, message) => rawErr(prefix + where, message);
   const warn: Report = (where, message) => rawWarn(prefix + where, message);
   const lines = p.code.split('\n');

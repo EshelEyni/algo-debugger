@@ -31,6 +31,10 @@ import { buildCatalog, matchEntry, neighbor, search, statusOf } from '../debugge
 
 const vars = { nums: [1, 2, 3, 3], i: 3, seen: new Set([1, 2]), count: new Map([['a', 2]]) };
 
+/** A deep copy that a test may break. The Python version holds functions, which can't be copied, so it is left out. */
+const copyOf = (p: Problem): Problem =>
+  structuredClone({ ...p, solutions: p.solutions.map(({ python: _python, ...rest }) => rest) });
+
 describe('evalExpr', () => {
   it('evaluates real JavaScript against the step variables', () => {
     expect(evalExpr('i', vars)).toEqual({ ok: true, value: 3 });
@@ -265,7 +269,7 @@ describe('catalog', () => {
   });
 
   it('lists a problem file that is not on the roadmap at the end', () => {
-    const extra: Problem = { ...structuredClone(containsDuplicate), id: 'my-extra', title: 'My Extra', category: 'Extras' };
+    const extra: Problem = { ...copyOf(containsDuplicate), id: 'my-extra', title: 'My Extra', category: 'Extras' };
     const c = buildCatalog([containsDuplicate, extra]);
     expect(c.entries.at(-1)).toMatchObject({ id: 'my-extra', num: null });
     expect(c.categories.at(-1)).toBe('Extras');
@@ -276,7 +280,7 @@ describe('catalog', () => {
     expect(neighbor(alone, 'contains-duplicate', 1)).toBeUndefined();
     expect(neighbor(alone, 'contains-duplicate', -1)).toBeUndefined();
     expect(neighbor(catalog, 'contains-duplicate', 1)?.id).toBe('valid-anagram');
-    const c = buildCatalog([containsDuplicate, { ...structuredClone(containsDuplicate), id: 'reverse-linked-list' }]);
+    const c = buildCatalog([containsDuplicate, { ...copyOf(containsDuplicate), id: 'reverse-linked-list' }]);
     expect(neighbor(c, 'contains-duplicate', 1)?.id).toBe('reverse-linked-list');
     expect(neighbor(c, 'reverse-linked-list', -1)?.id).toBe('contains-duplicate');
   });
@@ -306,7 +310,7 @@ describe('problems', () => {
   });
 
   it('catches visual mistakes', () => {
-    const broken: Problem = structuredClone(containsDuplicate);
+    const broken: Problem = copyOf(containsDuplicate);
     broken.solutions[0].cases[0].steps[1].visual.arrays[0].pointers = [{ name: 'i', index: 9 }];
     const issues = validateProblem(broken);
     expect(issues.some((i) => i.message.includes('pointer "i"'))).toBe(true);
@@ -315,10 +319,10 @@ describe('problems', () => {
   });
 
   it('catches solution mistakes', () => {
-    const none: Problem = { ...structuredClone(containsDuplicate), solutions: [] };
+    const none: Problem = { ...copyOf(containsDuplicate), solutions: [] };
     expect(validateProblem(none).map((i) => i.message)).toContain('Add at least one solution.');
 
-    const twins: Problem = structuredClone(containsDuplicate);
+    const twins: Problem = copyOf(containsDuplicate);
     twins.solutions[1].name = 'sorting';
     expect(validateProblem(twins).some((i) => i.message.includes('same file name (sorting.js)'))).toBe(true);
   });

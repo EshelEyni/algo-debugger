@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Value } from '../types/trace';
 import type { CodeToken } from '../engine/js-tokens';
-import { evalExpr, type EvalResult } from '../engine/evaluate';
+import type { EvalResult } from '../engine/evaluate';
+import type { LanguageTools } from '../engine/language';
+import { useLanguage } from '../shared/LanguageContext';
 import { cls } from '../engine/format';
 import { Preview, ResultView } from '../shared/ValueView';
 import { ValueRow } from './ValueTree';
@@ -24,7 +26,7 @@ interface Tip {
 }
 
 /** Hover shows a value when the expression can be evaluated at this step. */
-function hoverable(t: CodeToken, vars: Record<string, Value>): boolean {
+function hoverable(t: CodeToken, vars: Record<string, Value>, { evalExpr }: LanguageTools): boolean {
   if (!t.hover) return false;
   return evalExpr(t.hover, vars).ok;
 }
@@ -42,6 +44,7 @@ function inlineValues(toks: CodeToken[], vars: Record<string, Value>): [string, 
 }
 
 export function CodeView({ lines, currentLine, finished, breakpoints, onToggleBreakpoint, executed, vars }: Props) {
+  const language = useLanguage();
   const [tip, setTip] = useState<Tip | null>(null);
   const currentRef = useRef<HTMLDivElement>(null);
   // The tip stays open a moment after the mouse leaves a token, so the mouse can move into it
@@ -89,7 +92,7 @@ export function CodeView({ lines, currentLine, finished, breakpoints, onToggleBr
             </span>
             <span className="code-text">
               {toks.map((t, k) =>
-                hoverable(t, vars) ? (
+                hoverable(t, vars, language) ? (
                   <span
                     key={k}
                     className={`tok tok-${t.type} has-value`}
@@ -125,6 +128,7 @@ export function CodeView({ lines, currentLine, finished, breakpoints, onToggleBr
 }
 
 function HoverTip({ tip, vars, onEnter, onLeave }: { tip: Tip; vars: Record<string, Value>; onEnter: () => void; onLeave: () => void }) {
+  const { evalExpr } = useLanguage();
   const result: EvalResult = evalExpr(tip.expr, vars);
   const base = tip.base ? evalExpr(tip.base, vars) : null;
   // Highlight the element inside the full array, e.g. nums[i] inside nums.

@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import type { ArrayVisual, PointerColor } from '../types/trace';
-import { formatValue } from '../engine/format';
+import { useLanguage } from '../shared/LanguageContext';
 
 const POINTER_ROW = 34;
 
@@ -26,6 +26,7 @@ const spring = { type: 'spring', stiffness: 300, damping: 26 } as const;
  * each box slides to its new place.
  */
 export function ArrayView({ arr }: { arr: ArrayVisual }) {
+  const { formatValue } = useLanguage();
   const n = arr.values.length;
   const compact = arr.compact ?? n >= COMPACT_FROM;
   const size = compact ? SIZES.compact : SIZES.normal;
@@ -54,7 +55,7 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
   const offset = hasBefore ? PITCH : 0;
   // A linked list ends with an arrow and "null" (or "↺ 2"). A pointer at index n points at that null.
   const width = Math.max(n, 1) * PITCH - GAP + offset + (linked && n > 0 ? GAP + TAIL : hasAfter ? PITCH : 0);
-  const tail = arr.cycleTo === undefined ? 'null' : `↺ ${arr.cycleTo}`;
+  const tail = arr.cycleTo === undefined ? formatValue(null) : `↺ ${arr.cycleTo}`;
   const gapStyle = linked ? { gap: GAP } : undefined;
 
   return (

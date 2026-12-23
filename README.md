@@ -1,10 +1,10 @@
 # Algo Debugger
 
-A step-by-step debugger for NeetCode solutions written in JavaScript, with a live animation in a second window.
+A step-by-step debugger for NeetCode solutions written in JavaScript and Python, with a live animation in a second window.
 
 Each problem holds one or more solutions, and each solution is real JavaScript code plus test inputs. When a problem opens, the app runs each solution on each test case and records a step before every line runs: the line, every variable in scope, loop checks and the return value. Nothing is written by hand, so what you see is what the code really did. The debugger then moves through the recorded run like Chrome DevTools: step forward and **back**, breakpoints, hover values, Scope, Watch and Call Stack. The animation window draws the same step from the real values.
 
-How it runs the code: [src/engine/tracer.ts](src/engine/tracer.ts).
+How it runs the code: [src/engine/tracer.ts](src/engine/tracer.ts) for JavaScript and [src/engine/python/tracer.py](src/engine/python/tracer.py) for Python.
 
 ## Run it
 
@@ -52,10 +52,11 @@ How it works: [electron/main.ts](electron/main.ts) serves the built `dist/` fold
 - **Problems** (left panel): all 150 NeetCode problems by topic. A filled dot means the problem is added and you can open it. An empty dot means it is not added yet, so it is dimmed and you cannot pick it. A ✓ means you stepped every test case of every solution to the end.
 - The **breadcrumb** at the top shows where you are. Click the topic to jump to it in the list. Click the title to search.
 - **Solutions**: a problem can have several solutions, e.g. Contains Duplicate has `sorting.js` and `hash_set.js`. Switch between them with the file tabs above the code, or in the Description tab. Breakpoints and Watch expressions are kept per solution.
+- **JavaScript / Python**: the switch above the code shows and runs the same solution in the other language. Python is dimmed when a solution has no Python version yet. The app remembers your choice. Python (about 13 MB) loads the first time you pick it.
 - **Description** (second tab on the left): the problem statement, the solutions with their complexity, test cases, and the approach of the open solution. Switch test cases in the toolbar too.
 - Click a **line number** to add or remove a breakpoint. Play and Resume stop on breakpoints.
 - **Hover** a variable in the code to see its value. Hover `nums` in `nums[i]` to see the element, `length` in `nums.length`, or `has` in `seen.has(num)` to see what the call returns.
-- **Watch**: click `+` to add your own expression. It is real JavaScript, e.g. `nums[i] + 1`, `seen.has(3)` or `Math.max(...nums)`. It runs on a copy of the values, so it can't change the run.
+- **Watch**: click `+` to add your own expression. It is real code in the open language, e.g. `Math.max(...nums)` in JavaScript or `max(nums)` in Python. It runs on a copy of the values, so it can't change the run.
 - **Iterations**: one row per loop iteration. Click a row to jump to it.
 - **Console**: the log of every step so far. Click a line to jump to it.
 - The animation window has its own buttons and keys. They control the debugger.
@@ -85,6 +86,33 @@ To start fresh, clear the site data in the browser (or delete that key in DevToo
 See [docs/add-a-problem.md](docs/add-a-problem.md). In short: give an AI the prompt, the types file and the example file. It writes the JavaScript solution, the test cases and a `visualize` function, but no steps. Save its answer in `src/problems/`, register it, and run `npm run check`. The check runs the code and fails if it throws or returns the wrong answer.
 
 The file's `id` must match the problem's id in `src/problems/roadmap.ts` (for example `two-sum`). Then the problem turns clickable in the list. `npm run check` warns when the id, title, topic or difficulty does not match the roadmap.
+
+## Add a Python version
+
+Python runs in the browser with [Pyodide](https://pyodide.org), which is the standard Python interpreter. It is real Python, not a translation. The files come from the app itself, so it works offline.
+
+Add a `python` field to a solution in `src/problems/<id>.ts`. The switch then works for that solution. See [src/problems/two-sum.ts](src/problems/two-sum.ts) for a full example.
+
+```ts
+python: {
+  functionName: 'two_sum',
+  code: `def two_sum(nums: list[int], target: int) -> list[int]:
+    index_of = {}
+    ...`,
+  lines: [1, 2, 3, 4, 5, 6, 8, 10],
+  vars: { index_of: 'indexOf' },
+  watch: ['num', 'diff in index_of'],
+  iterationColumns: ['i', 'num'],
+}
+```
+
+- The test cases, and the approach and complexity texts, come from the JavaScript solution. Set `approach` or `complexity` to replace them.
+- `lines` and `vars` let the JavaScript `visualize()` draw the Python run. `lines` gives, for each Python line, the JavaScript line that does the same work. `vars` lists names that differ.
+- If the Python code works differently, write its own `visualize` instead. A dict arrives as a Map, a set as a Set, None as null, and a list or tuple as an array.
+- `ListNode` and `TreeNode` are already defined. Import anything else in the code, e.g. `from collections import deque`.
+- `npm run check` runs every Python version and fails on a wrong answer.
+
+Two differences from JavaScript mode: a loop variable keeps its value after the loop, as in real Python. And a float with a whole value, like `2.0`, shows as `2`.
 
 ## Scripts
 
@@ -117,6 +145,8 @@ src/
   problems/              one file per problem + index.ts, and roadmap.ts (all 150 names)
   quiz/                  interview questions, one file per problem + index.ts
   engine/                pure logic: tracer (runs the code), runner, evaluator, player, validator, sync, JS tokenizer
+  engine/language.ts     what the panels need from each language
+  engine/python/         Python: tracer.py (runs the code), Pyodide runtime, value conversion, printing, tokenizer
   debugger/              debugger window (React)
   animation/             animation window (React + Motion)
   shared/                styles and value rendering used by both windows
