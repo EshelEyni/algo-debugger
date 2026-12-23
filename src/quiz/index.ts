@@ -1,5 +1,7 @@
 import type { QuizQuestion } from '../types/quiz';
 import { containsDuplicate } from './contains-duplicate';
+import { twoSum } from './two-sum';
+import { validAnagram } from './valid-anagram';
 
 /**
  * Interview questions by problem id. The id is the same as in src/problems/roadmap.ts.
@@ -7,6 +9,8 @@ import { containsDuplicate } from './contains-duplicate';
  */
 export const quizzes: Record<string, QuizQuestion[]> = {
   'contains-duplicate': containsDuplicate,
+  'valid-anagram': validAnagram,
+  'two-sum': twoSum,
 };
 
 /** The questions for a problem, or an empty list. */
