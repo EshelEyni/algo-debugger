@@ -27,7 +27,7 @@ export function ValueRow({
   value: Value;
   prev?: Value;
   depth?: number;
-  flashKey?: number;
+  flashKey?: number | string;
   nameClass?: string;
   /** A dimmed row, like Chrome's "length" or "size". */
   meta?: boolean;

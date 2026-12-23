@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { Step, TestCase } from '../types/trace';
 import { cls } from '../engine/format';
-import { IconEnd, IconPause, IconPlay, IconRestart, IconResume, IconStepBack, IconStepOver } from './icons';
+import { IconEnd, IconPause, IconPlay, IconRestart, IconResume, IconStepBack, IconStepInto, IconStepOut, IconStepOver } from './icons';
 
 export const SPEEDS = [
   { label: '0.5×', ms: 1600 },
@@ -12,6 +12,8 @@ export const SPEEDS = [
 
 export interface ToolbarActions {
   step: () => void;
+  stepInto: () => void;
+  stepOut: () => void;
   back: () => void;
   resume: () => void;
   restart: () => void;
@@ -23,6 +25,8 @@ export interface ToolbarActions {
 export function Toolbar({
   steps,
   stepIndex,
+  inside,
+  canEnter,
   playing,
   speed,
   onSpeed,
@@ -34,6 +38,10 @@ export function Toolbar({
 }: {
   steps: Step[];
   stepIndex: number;
+  /** True inside a helper function. */
+  inside: boolean;
+  /** True when the current line calls a helper that Step Into can enter. */
+  canEnter: boolean;
   playing: boolean;
   speed: number;
   onSpeed: (i: number) => void;
@@ -59,6 +67,18 @@ export function Toolbar({
       </button>
       <button className="tb-btn" onClick={actions.back} disabled={atStart} title="Step back (Shift+F10 or ←)">
         <IconStepBack />
+      </button>
+      <button
+        className="tb-btn"
+        onClick={actions.stepInto}
+        disabled={!canEnter}
+        title={canEnter ? 'Step into the function (F11)' : 'Step into (F11): this line calls no function to enter'}
+        aria-label="Step into"
+      >
+        <IconStepInto />
+      </button>
+      <button className="tb-btn" onClick={actions.stepOut} disabled={!inside} title="Step out of the function (Shift+F11)" aria-label="Step out">
+        <IconStepOut />
       </button>
       <button className="tb-btn" onClick={actions.restart} disabled={atStart} title="Restart (Home or R)">
         <IconRestart />

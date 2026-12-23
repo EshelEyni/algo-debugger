@@ -1,14 +1,27 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getProblem, problems } from '../problems';
 import { ROADMAP } from '../problems/roadmap';
-import { clamp, executedLines, nextBreakpointStep } from '../engine/player';
+import { clamp, executedLines } from '../engine/player';
+import {
+  canStepInto,
+  justLeft,
+  nextBreakpoint,
+  placeAt,
+  playNext,
+  stepBack,
+  stepInto,
+  stepOut,
+  stepOver,
+  stepsAt,
+  withCalls,
+} from '../engine/calls';
 import { frameOf, openChannel, type Channel, type StateMessage } from '../engine/sync';
 import { validateProblem, validatePythonSolution } from '../engine/validate';
 import { getPython } from '../engine/python/runtime';
 import { LANGUAGES } from '../engine/language';
 import { LanguageContext } from '../shared/LanguageContext';
 import { NestedRowsContext, hasNestedRows } from '../shared/NestedRows';
-import { cls } from '../engine/format';
+import { cls, formatValue } from '../engine/format';
 import { solutionFile, viewOf, type Language } from '../types/trace';
 import { useStoredList } from './storage';
 import { useLanguageChoice, usePythonSolution } from './usePython';
@@ -100,7 +113,8 @@ export function App() {
   const [problemId, setProblemId] = useState(initial.problemId);
   const [solutionIndex, setSolutionIndex] = useState(initial.solutionIndex);
   const [caseIndex, setCaseIndex] = useState(initial.caseIndex);
-  const [stepIndex, setStepIndex] = useState(0);
+  // Where the debugger is: the step of the main function, then the step of each helper you stepped into.
+  const [savedPlace, setPlace] = useState(() => placeAt(0));
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [animConnected, setAnimConnected] = useState(false);
@@ -115,11 +129,25 @@ export function App() {
   const problem = useMemo(() => viewOf(base, solutionIndex, python), [base, solutionIndex, python]);
   const language = LANGUAGES[problem.language];
   const testCase = problem.cases[caseIndex] ?? problem.cases[0];
-  const steps = testCase.steps;
+  const isPython = problem.language === 'python';
+  const steps = useMemo(
+    () => (isPython ? testCase.steps : withCalls(problem.code, problem.functionName, testCase.steps, testCase.args)),
+    [isPython, problem.code, problem.functionName, testCase],
+  );
   const last = steps.length - 1;
-  const step = steps[Math.min(stepIndex, last)];
-  const prevStep = stepIndex > 0 ? steps[stepIndex - 1] : undefined;
-  const finished = step.returned !== undefined;
+  // The Python run can arrive after a step was chosen, and it can be shorter.
+  const place = savedPlace[0].step > last ? placeAt(last) : savedPlace;
+  /** The step of the main function. The animation, the timeline, Iterations and Console follow it. */
+  const stepIndex = place[0].step;
+  const inside = place.length > 1;
+  // The step on screen. Inside a helper, it is a step of that helper.
+  const shownSteps = stepsAt(steps, place);
+  const shownIndex = place[place.length - 1].step;
+  const step = shownSteps[shownIndex];
+  const prevStep = shownIndex > 0 ? shownSteps[shownIndex - 1] : undefined;
+  const left = justLeft(steps, place);
+  const note = left ? `Back from ${left.name}. It returned ${formatValue(left.returned)}. ${step.note}` : step.note;
+  const finished = !inside && step.returned !== undefined;
 
   // Each solution has its own code, so breakpoints and watches are kept per solution.
   const solKey = solutionKey(problem.id, problem.solutionIndex, problem.language);
@@ -132,7 +160,11 @@ export function App() {
   const [watchOrder, setWatchOrder] = useStoredList<string>(`watch-order:${solKey}`);
 
   const codeLines = useMemo(() => language.tokenize(problem.code), [language, problem.code]);
-  const executed = useMemo(() => executedLines(steps, stepIndex), [steps, stepIndex]);
+  const executed = useMemo(() => {
+    const lines = executedLines(steps, stepIndex);
+    if (inside) executedLines(shownSteps, shownIndex).forEach((n) => lines.add(n));
+    return lines;
+  }, [steps, stepIndex, inside, shownSteps, shownIndex]);
   const issues = useMemo(
     () => (problem.language === 'python' ? (getPython() ? validatePythonSolution(problem) : []) : validateProblem(problem)),
     [problem],
@@ -148,7 +180,7 @@ export function App() {
     setProblemId(id);
     setSolutionIndex(si);
     setCaseIndex(ci);
-    setStepIndex(0);
+    setPlace(placeAt(0));
     setPlaying(false);
   };
 
@@ -163,7 +195,7 @@ export function App() {
   /** Switches between JavaScript and Python. The run starts over, because the lines are different. */
   const selectLanguage = (next: Language) => {
     setLanguageChoice(next);
-    setStepIndex(0);
+    setPlace(placeAt(0));
     setPlaying(false);
   };
 
@@ -218,33 +250,41 @@ export function App() {
     toggleInfo: () => setInfoOpen((open) => !open),
     step: () => {
       setPlaying(false);
-      setStepIndex((i) => clamp(i + 1, 0, last));
+      setPlace(stepOver(steps, place));
+    },
+    stepInto: () => {
+      setPlaying(false);
+      setPlace(stepInto(steps, place));
+    },
+    stepOut: () => {
+      setPlaying(false);
+      setPlace(stepOut(place));
     },
     back: () => {
       setPlaying(false);
-      setStepIndex((i) => clamp(i - 1, 0, last));
+      setPlace(stepBack(place));
     },
     resume: () => {
       setPlaying(false);
-      setStepIndex((i) => nextBreakpointStep(steps, i, breakpoints));
+      setPlace(nextBreakpoint(steps, place, breakpoints));
     },
     restart: () => {
       setPlaying(false);
-      setStepIndex(0);
+      setPlace(placeAt(0));
     },
     end: () => {
       setPlaying(false);
-      setStepIndex(last);
+      setPlace(placeAt(last));
     },
     play: () => {
-      if (stepIndex >= last) setStepIndex(0);
+      if (stepIndex >= last) setPlace(placeAt(0));
       setPlaying(true);
     },
     pause: () => setPlaying(false),
     togglePlay: () => (playing ? actions.pause() : actions.play()),
     goTo: (i: number) => {
       setPlaying(false);
-      setStepIndex(clamp(i, 0, last));
+      setPlace(placeAt(clamp(i, 0, last)));
     },
   };
   const actionsRef = useRef(actions);
@@ -260,12 +300,12 @@ export function App() {
       return;
     }
     const t = setTimeout(() => {
-      const next = stepIndex + 1;
-      setStepIndex(next);
-      if (next >= last || breakpoints.has(steps[next].line)) setPlaying(false);
+      const next = playNext(steps, place, breakpoints);
+      setPlace(next.place);
+      if (next.hit || next.place[0].step >= last) setPlaying(false);
     }, SPEEDS[speed].ms);
     return () => clearTimeout(t);
-  }, [playing, stepIndex, last, speed, steps, breakpoints]);
+  }, [playing, place, stepIndex, last, speed, steps, breakpoints]);
 
   // ── Keyboard shortcuts ──
   const paletteOpenRef = useRef(paletteOpen);
@@ -322,6 +362,10 @@ export function App() {
         case 'F10':
           if (e.shiftKey) a.back();
           else a.step();
+          break;
+        case 'F11':
+          if (e.shiftKey) a.stepOut();
+          else a.stepInto();
           break;
         case 'ArrowRight':
           a.step();
@@ -526,6 +570,8 @@ export function App() {
       <Toolbar
         steps={steps}
         stepIndex={stepIndex}
+        inside={inside}
+        canEnter={canStepInto(steps, place)}
         playing={playing}
         speed={speed}
         onSpeed={setSpeed}
@@ -598,8 +644,10 @@ export function App() {
         >
           <div className={cls('paused-banner', finished && 'finished')}>
             <span className="pb-state">{finished ? 'Finished' : playing ? 'Running' : 'Paused'}</span>
-            <span className="pb-line">line {step.line}</span>
-            <OneLine className="pb-note" text={step.note} />
+            <span className="pb-line">
+              {inside && `${step.callStack![0]} · `}line {step.line}
+            </span>
+            <OneLine className="pb-note" text={note} />
           </div>
           <div className="file-bar">
           <div className="file-tab" role="tablist" aria-label="Solutions">
@@ -679,7 +727,7 @@ export function App() {
             problem={problem}
             step={step}
             prevStep={prevStep}
-            stepIndex={stepIndex}
+            flashKey={place.map((s) => `${s.step}.${s.done}`).join('/')}
             userWatch={userWatch}
             setUserWatch={setUserWatch}
             watchEdits={watchEdits}

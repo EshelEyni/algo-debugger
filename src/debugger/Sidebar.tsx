@@ -277,13 +277,13 @@ function BreakpointsSection({
 
 // ─────────────────────────────── Scope ───────────────────────────────
 
-function ScopeSection({ step, prevStep, stepIndex, output }: { step: Step; prevStep?: Step; stepIndex: number; output?: string }) {
+function ScopeSection({ step, prevStep, flashKey, output }: { step: Step; prevStep?: Step; flashKey: string; output?: string }) {
   const entries = Object.entries(step.vars);
   return (
     <Section title="Scope">
       <div className="scope-label">Local</div>
       {step.returned !== undefined && (
-        <ValueRow name={output ? `Result (${output})` : 'Return value'} value={step.returned} prev={undefined} depth={0} flashKey={stepIndex} nameClass="var-name ret" />
+        <ValueRow name={output ? `Result (${output})` : 'Return value'} value={step.returned} prev={undefined} depth={0} flashKey={flashKey} nameClass="var-name ret" />
       )}
       {entries.map(([name, v]) => (
         <ValueRow
@@ -293,7 +293,7 @@ function ScopeSection({ step, prevStep, stepIndex, output }: { step: Step; prevS
           // A variable that just came into scope counts as changed.
           prev={prevStep ? (name in prevStep.vars ? prevStep.vars[name] : null) : undefined}
           depth={0}
-          flashKey={stepIndex}
+          flashKey={flashKey}
         />
       ))}
       {entries.length === 0 && <div className="empty">No variables</div>}
@@ -327,7 +327,7 @@ export function Sidebar(props: {
   problem: ProblemView;
   step: Step;
   prevStep?: Step;
-  stepIndex: number;
+  flashKey: string;
   userWatch: string[];
   setUserWatch: (fn: (prev: string[]) => string[]) => void;
   watchEdits: [string, string][];
@@ -358,7 +358,7 @@ export function Sidebar(props: {
         onToggle={props.onToggleBreakpoint}
         onClear={props.onClearBreakpoints}
       />
-      <ScopeSection step={step} prevStep={props.prevStep} stepIndex={props.stepIndex} output={props.problem.output} />
+      <ScopeSection step={step} prevStep={props.prevStep} flashKey={props.flashKey} output={props.problem.output} />
       <CallStackSection
         frames={step.callStack ?? [problem.functionName]}
         file={solutionFile(problem)}

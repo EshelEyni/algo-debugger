@@ -5,14 +5,6 @@ import { evalExpr as evalJs, type EvalResult } from './evaluate';
 
 export const clamp = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), hi);
 
-/** Index of the next step (after `from`) that stops on a breakpoint line. Falls back to the last step. */
-export function nextBreakpointStep(steps: Step[], from: number, breakpoints: ReadonlySet<number>): number {
-  for (let i = from + 1; i < steps.length; i++) {
-    if (breakpoints.has(steps[i].line)) return i;
-  }
-  return steps.length - 1;
-}
-
 /** Lines that already ran before step `upTo` (the current line has not run yet). */
 export function executedLines(steps: Step[], upTo: number): Set<number> {
   const lines = new Set<number>();

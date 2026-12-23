@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { evalExpr, syntaxError } from './evaluate';
-import { executedLines, iterationRows, nextBreakpointStep } from './player';
+import { executedLines, iterationRows } from './player';
+import {
+  canStepInto,
+  justLeft,
+  nextBreakpoint,
+  placeAt,
+  playNext,
+  stepBack,
+  stepInto,
+  stepOut,
+  stepOver,
+  stepsAt,
+  withCalls,
+} from './calls';
+import { validPalindrome } from '../problems/valid-palindrome';
 import { tokenizeJs } from './js-tokens';
 import { childEntries, className, EntriesList, formatValue, MapEntry, nestedLines, sameValue } from './format';
 import { instrument, objectId, trace, MAX_STEPS } from './tracer';
@@ -214,8 +228,8 @@ describe('player', () => {
   const steps = sorting.cases[0].steps;
 
   it('resumes to the next breakpoint line, or the end', () => {
-    expect(steps[nextBreakpointStep(steps, 0, new Set([4]))].line).toBe(4);
-    expect(nextBreakpointStep(steps, 0, new Set())).toBe(steps.length - 1);
+    expect(steps[nextBreakpoint(steps, placeAt(0), new Set([4]))[0].step].line).toBe(4);
+    expect(nextBreakpoint(steps, placeAt(0), new Set())).toEqual(placeAt(steps.length - 1));
   });
 
   it('builds one row per reached iteration', () => {
@@ -634,5 +648,73 @@ class Pair {
       { name: 'value', value: 1 },
     ]);
     expect(childEntries({ b: 1, a: 2, 10: 3, 2: 4 }).map((c) => c.name)).toEqual(['2', '10', 'a', 'b']);
+  });
+});
+
+describe('Step Into', () => {
+  const sol = validPalindrome.solutions[1];
+  const steps = withCalls(sol.code, sol.functionName, sol.cases[0].steps, sol.cases[0].args);
+  const at = (p: ReturnType<typeof placeAt>) => stepsAt(steps, p)[p[p.length - 1].step];
+  const check = placeAt(steps.findIndex((s) => s.line === 5));
+
+  it('enters the helper that the line calls, and comes back', () => {
+    expect(canStepInto(steps, check)).toBe(true);
+    let p = stepInto(steps, check);
+    expect(at(p)).toMatchObject({ line: 20, kind: 'call', vars: { c: 'W' }, callStack: ['isAlnum', 'isPalindrome'] });
+    expect(stepBack(p)).toEqual(check);
+    p = stepOver(steps, p);
+    expect(at(p)).toMatchObject({ line: 21, note: 'Return true.' });
+    expect(stepOut(p)).toEqual([{ step: check[0].step, done: 1 }]);
+    p = stepOver(steps, stepOver(steps, p));
+    expect(p).toEqual(stepOut([...check, { step: 0, done: 0 }]));
+    expect(justLeft(steps, p)).toMatchObject({ name: 'isAlnum', returned: true });
+    // Nothing left to enter, so the line runs.
+    expect(stepInto(steps, p)).toEqual(placeAt(check[0].step + 1));
+  });
+
+  it('stops at a breakpoint inside a helper, and Play passes over helpers without one', () => {
+    expect(at(nextBreakpoint(steps, placeAt(0), new Set([21]))).line).toBe(21);
+    expect(playNext(steps, check, new Set())).toEqual({ place: placeAt(check[0].step + 1), hit: false });
+    expect(playNext(steps, check, new Set([21])).hit).toBe(true);
+  });
+
+  const run = (code: string, args: Parameters<typeof trace>[1], fn = 'f') =>
+    withCalls(code, fn, trace(instrument(code, fn), args).steps.map((s) => ({ ...s, note: '', visual: { arrays: [] }, calls: undefined })), args);
+
+  it('puts the calls of a loop header on the step of that header', () => {
+    const s = run('function f(n) {\n    for (let i = up(-1); i < n; i = up(i)) {\n        n;\n    }\n}\nfunction up(x) {\n    return x + 1;\n}', [2]);
+    expect(s.filter((x) => x.calls).map((x) => [x.line, x.calls!.length])).toEqual([[2, 1], [2, 1], [2, 1]]);
+  });
+
+  it('records recursion, methods and arrow functions', () => {
+    const rec = run('function f(n) {\n    const down = (k) => {\n        if (k > 0) return down(k - 1);\n        return n;\n    };\n    return down(2);\n}', [7]);
+    let call = rec.find((x) => x.calls)!.calls![0];
+    expect([call.name, call.returned, call.steps[0].vars.n]).toEqual(['down', 7, 7]);
+    call = call.steps.find((x) => x.calls)!.calls![0];
+    expect(call.steps[0].vars.k).toBe(1);
+    expect(call.steps[0].callStack).toEqual(['down', 'down', 'f']);
+
+    const cls = run('class Box {\n    constructor(v) { this.v = v; }\n    get() { return this.v; }\n}\nfunction f() {\n    const b = new Box(3);\n    const twice = (x) => x * 2;\n    return twice(b.get());\n}', []);
+    expect(cls.flatMap((x) => x.calls ?? []).map((c) => [c.name, c.returned])).toEqual([
+      ['Box.constructor', undefined],
+      ['Box.get', 3],
+      ['twice', 6],
+    ]);
+  });
+
+  it('keeps the main steps of every solution, and finds the helpers', () => {
+    const wrong: string[] = [];
+    let entered = 0;
+    for (const p of problems)
+      for (const s of p.solutions)
+        for (const c of s.cases) {
+          const inst = instrument(s.code, s.functionName, true);
+          if (!inst.helpers.length) continue;
+          const again = trace(inst, c.args!);
+          if (again.steps.length !== c.steps.length || !again.steps.every((r, i) => r.line === c.steps[i].line)) wrong.push(`${p.id}/${s.name}/${c.name}`);
+          else if (again.steps.some((r) => r.calls)) entered++;
+        }
+    expect(wrong).toEqual([]);
+    expect(entered).toBeGreaterThan(80);
   });
 });

@@ -12,7 +12,7 @@ import { formatValue, isGraphNode, isListNode, isTreeNode, sameValue } from './f
  */
 
 /** What the notes need to know about the code that ran. */
-type CodeInfo = Pick<Instrumented, 'functionName' | 'params' | 'sites'>;
+export type CodeInfo = Pick<Instrumented, 'functionName' | 'params' | 'sites'>;
 type Format = (v: Value) => string;
 
 type ProblemSource = Omit<Problem, 'solutions'> & { solutions: SolutionSource[] };
@@ -94,7 +94,7 @@ export function buildCase(
     return step;
   });
 
-  const tc: TestCase = { name: c.name, input: describeInput(inst.params, c.args, format), expected: c.expected, steps };
+  const tc: TestCase = { name: c.name, input: describeInput(inst.params, c.args, format), args: c.args, expected: c.expected, steps };
   if (errors.length) tc.error = errors.join(' ');
   return tc;
 }
@@ -211,8 +211,8 @@ export function describeChanges(
   return out;
 }
 
-function autoNote(
-  src: SolutionSource,
+export function autoNote(
+  src: Pick<SolutionSource, 'code' | 'output'>,
   inst: CodeInfo,
   raw: RawStep[],
   i: number,

@@ -19,6 +19,10 @@ import { copyClassName } from './format';
  *
  * Only the main function is stepped. Helper functions and callbacks (like the compare
  * function of sort) run normally, as part of the line that calls them.
+ *
+ * Step Into needs the lines inside helpers too. instrument(code, name, true) also adds calls to every
+ * named helper: functions, methods, and arrow functions in a variable. Each call to one is recorded
+ * apart, on the step that made it (RawStep.calls), so the main steps stay the same (see calls.ts).
  */
 
 /** One recorded moment, before notes and visuals are added (see runner.ts). */
@@ -31,6 +35,25 @@ export interface RawStep {
   loop?: { line: number; index: number };
   /** Which if or loop this step checks, as an index into Instrumented.sites. */
   site?: number;
+  /** The helper calls this line made, in order. Recorded only for Step Into. */
+  calls?: RawCall[];
+}
+
+/** One run of a helper function. */
+export interface RawCall {
+  /** Index into Instrumented.helpers. */
+  helper: number;
+  /** From the call to the return, like the steps of the main function. */
+  steps: RawStep[];
+  returned: Value;
+}
+
+/** A helper function that Step Into can enter. */
+export interface Helper {
+  name: string;
+  params: string[];
+  startLine: number;
+  endLine: number;
 }
 
 export interface Site {
@@ -57,6 +80,8 @@ export interface Instrumented {
    * and `after` when no values are left. Python uses it to draw with JavaScript's scope (python/solution.ts).
    */
   scopes: Map<number, { names: string[]; after?: string[] }>;
+  /** Empty unless the code was instrumented for Step Into. */
+  helpers: Helper[];
 }
 
 export interface TraceResult {
@@ -68,6 +93,9 @@ export interface TraceResult {
 
 /** Stops endless loops. Real solutions on small inputs stay far below this. */
 export const MAX_STEPS = 5000;
+
+/** Steps recorded inside helpers, for one run. After this many, new calls are not recorded. */
+export const MAX_HELPER_STEPS = 20000;
 
 // ─────────────────────────────── Instrumenting ───────────────────────────────
 
@@ -112,8 +140,11 @@ const getters = (names: string[]) => `{${[...new Set(names)].map((n) => `${n}: (
 
 const LOOPS = new Set(['ForStatement', 'WhileStatement', 'DoWhileStatement', 'ForOfStatement', 'ForInStatement']);
 
-/** Adds the recording calls to `functionName` in `code`. Throws a readable error if the code can't be parsed. */
-export function instrument(code: string, functionName: string): Instrumented {
+/**
+ * Adds the recording calls to `functionName` in `code`. Throws a readable error if the code can't be parsed.
+ * With `withHelpers`, it also adds them to the named helper functions.
+ */
+export function instrument(code: string, functionName: string, withHelpers = false): Instrumented {
   let program: N;
   try {
     program = parse(code, { ecmaVersion: 'latest', sourceType: 'script', locations: true });
@@ -130,6 +161,12 @@ export function instrument(code: string, functionName: string): Instrumented {
   const sites: Site[] = [];
   const scopes: Instrumented['scopes'] = new Map();
   const src = (node: N) => code.slice(node.start, node.end);
+  /** Code in a loop header that runs before the loop's step is recorded. Its helper calls belong to that step. */
+  const ahead = (node: N) => {
+    if (!withHelpers || !node) return;
+    open(node.start, '(__rt.ahead(), (');
+    close(node.end, '))');
+  };
 
   /** Statements in a block. Each statement sees the names declared before it. */
   function list(stmts: N[], scope: string[], depth: number) {
@@ -164,6 +201,7 @@ export function instrument(code: string, functionName: string): Instrumented {
         sites.push({ kind: 'forOf', line, text: src(s.left).replace(/^(const|let|var)\s+/, ''), names });
         open(s.right.start, `__rt.iter(${id}, ${line}, ${depth}, ${getters(scope)}, `);
         close(s.right.end, ')');
+        ahead(s.right);
         if (s.body.type === 'BlockStatement') {
           open(s.body.start + 1, `__rt.head(${id}, ${line}, ${depth}, ${getters(loopScope)});`);
           list(s.body.body, loopScope, depth + 1);
@@ -175,6 +213,11 @@ export function instrument(code: string, functionName: string): Instrumented {
       } else {
         const names: string[] = s.type === 'ForStatement' && s.init ? declaredNames(s.init) : [];
         const loopScope = scope.concat(names);
+        if (s.type === 'ForStatement') {
+          if (s.init?.type === 'VariableDeclaration') s.init.declarations.forEach((d: N) => ahead(d.init));
+          else ahead(s.init);
+          ahead(s.update);
+        }
         scopes.set(s.test ? s.test.loc.start.line : line, { names: loopScope });
         if (s.test) {
           sites.push({ kind: 'loop', line: s.test.loc.start.line, text: src(s.test), names });
@@ -210,6 +253,70 @@ export function instrument(code: string, functionName: string): Instrumented {
   scopes.set(fn.loc.end.line, { names: top });
   list(fn.body.body, params, 0);
 
+  const helpers: Helper[] = [];
+
+  /** Records a helper: its call, its lines, and what it returns. `outer` is what it can see around it. */
+  function helper(f: N, name: string, outer: string[], hasThis: boolean) {
+    const own: string[] = f.params.flatMap(patternNames);
+    const id = helpers.length;
+    helpers.push({ name, params: own, startLine: f.loc.start.line, endLine: f.loc.end.line });
+    const seen = (names: string[]) => {
+      const g = getters([...names, ...outer]);
+      return hasThis ? g.replace(/^\{/, '{this: () => this, ') : g;
+    };
+    if (f.body.type !== 'BlockStatement') {
+      open(f.body.start, `__rt.expression(${id}, ${f.body.loc.start.line}, ${seen(own)}, () => (`);
+      close(f.body.end, '))');
+      return;
+    }
+    // The body's own block keeps its let and const apart from the finally, so the end reads them with getters.
+    const all = own.concat(f.body.body.flatMap(declaredNames));
+    open(f.body.start + 1, `__rt.open(${id}, ${seen(own)}); try { __rt.fin(${seen(all)});`);
+    list(f.body.body, [...own, ...outer], 0);
+    close(f.body.end - 1, '} finally { __rt.shut(); }');
+  }
+
+  /**
+   * Finds the named helpers. `outer` holds the names around the node, and `inHelper` says
+   * if a return belongs to a recorded helper. `name` is the name a function gets from its parent.
+   */
+  function find(node: N, outer: string[], inHelper: boolean, name?: string) {
+    if (!node || typeof node.type !== 'string') return;
+    let around = outer;
+    let recorded = inHelper;
+    if (/Function/.test(node.type)) {
+      const isMain = node === fn;
+      const label: string | undefined = node.id?.name ?? name;
+      // The body of a generator or an async function does not run in one go, so it is not recorded.
+      recorded = !isMain && label !== undefined && !node.generator && !node.async;
+      if (recorded) helper(node, label!, outer, name?.includes('.') ?? false);
+      around = [...node.params.flatMap(patternNames), ...outer];
+    } else if (node.type === 'BlockStatement') {
+      around = [...node.body.flatMap(declaredNames), ...outer];
+    } else if (LOOPS.has(node.type)) {
+      around = [...declaredNames(node.init ?? node.left ?? {}), ...outer];
+    } else if (node.type === 'ReturnStatement' && node.argument && inHelper) {
+      open(node.argument.start, '__rt.ret((');
+      close(node.argument.end, '))');
+    }
+    if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier') {
+      find(node.init, around, recorded, node.id.name);
+      return;
+    }
+    if (node.type === 'ClassDeclaration') {
+      for (const m of node.body.body) {
+        const key = m.type === 'MethodDefinition' && !m.computed ? (m.key.name ?? String(m.key.value)) : undefined;
+        find(m.value, around, false, key && `${node.id.name}.${key}`);
+      }
+      return;
+    }
+    for (const child of Object.values(node)) {
+      if (Array.isArray(child)) child.forEach((c) => find(c, around, recorded));
+      else if (child && typeof child === 'object') find(child, around, recorded);
+    }
+  }
+  if (withHelpers) for (const n of program.body) find(n, [], false);
+
   edits.sort((a, b) => a.pos - b.pos || Number(b.close) - Number(a.close) || (a.close ? b.seq - a.seq : a.seq - b.seq));
   let out = '';
   let at = 0;
@@ -227,6 +334,7 @@ export function instrument(code: string, functionName: string): Instrumented {
     params,
     sites,
     scopes,
+    helpers,
   };
 }
 
@@ -235,6 +343,36 @@ export function instrument(code: string, functionName: string): Instrumented {
 type Getters = Record<string, () => unknown>;
 
 class StepLimit extends Error {}
+
+/** One running function: the main one, or a helper. Each keeps its own steps and loops. */
+interface Frame {
+  steps: RawStep[];
+  passes: number;
+  /** True while the outermost loop is in an iteration. Steps then get its iteration number. */
+  inTop: boolean;
+  loops: { id: number; line: number; index: number }[];
+  final: Getters;
+  /** True while a loop header runs before its step is recorded. */
+  ahead: boolean;
+  /** Helper calls that wait for that step. */
+  waiting: RawCall[];
+  /** Set for a helper. */
+  call?: RawCall;
+  /** False for calls past MAX_HELPER_STEPS. */
+  recorded: boolean;
+}
+
+const newFrame = (call?: RawCall, recorded = true): Frame => ({
+  steps: call?.steps ?? [],
+  passes: 0,
+  inTop: false,
+  loops: [],
+  final: {},
+  ahead: false,
+  waiting: [],
+  call,
+  recorded,
+});
 
 /*
  * Object ids. Every step stores copies, so the same linked list node is a different object in each step.
@@ -303,12 +441,17 @@ export function snapshot(v: unknown): Value {
 }
 
 class Recorder {
-  steps: RawStep[] = [];
-  private passes = 0;
-  /** True while the outermost loop is in an iteration. Steps then get its iteration number. */
-  private inTop = false;
-  private loops: { id: number; line: number; index: number }[] = [];
-  private final: Getters = {};
+  private main = newFrame();
+  /** The running functions, innermost last. */
+  private frames = [this.main];
+  private f = this.main;
+  private helperSteps = 0;
+
+  constructor(private helpers: Helper[]) {}
+
+  get steps() {
+    return this.main.steps;
+  }
 
   private read(g: Getters): Record<string, Value> {
     const raw: Record<string, unknown> = {};
@@ -333,36 +476,41 @@ class Recorder {
   }
 
   private loopInfo() {
-    const top = this.loops[this.loops.length - 1];
+    const top = this.f.loops[this.f.loops.length - 1];
     return top ? { line: top.line, index: top.index } : undefined;
   }
 
   private push(step: RawStep) {
-    if (this.steps.length >= MAX_STEPS) throw new StepLimit(`Stopped after ${MAX_STEPS} steps. Is there an endless loop?`);
+    const f = this.f;
+    if (!f.recorded) return;
+    if (f.call) this.helperSteps++;
+    else if (f.steps.length >= MAX_STEPS) throw new StepLimit(`Stopped after ${MAX_STEPS} steps. Is there an endless loop?`);
     const loop = this.loopInfo();
     const s: RawStep = { ...step };
     if (loop) s.loop = loop;
-    this.steps.push(s);
+    if (f.waiting.length) s.calls = f.waiting.splice(0);
+    f.ahead = false;
+    f.steps.push(s);
   }
 
   private currentIteration() {
-    return this.inTop ? this.passes : undefined;
+    return this.f.inTop ? this.f.passes : undefined;
   }
 
   /** A loop pass starts: count it, and track the pass index of this loop. */
   private enter(id: number, line: number, depth: number) {
     if (depth === 0) {
-      this.passes++;
-      this.inTop = true;
+      this.f.passes++;
+      this.f.inTop = true;
     }
-    const top = this.loops[this.loops.length - 1];
+    const top = this.f.loops[this.f.loops.length - 1];
     if (top?.id === id) top.index++;
-    else this.loops.push({ id, line, index: 0 });
+    else this.f.loops.push({ id, line, index: 0 });
   }
 
   private leave(id: number, depth: number) {
-    if (this.loops[this.loops.length - 1]?.id === id) this.loops.pop();
-    if (depth === 0) this.inTop = false;
+    if (this.f.loops[this.f.loops.length - 1]?.id === id) this.f.loops.pop();
+    if (depth === 0) this.f.inTop = false;
   }
 
   call(line: number, vars: Record<string, Value>) {
@@ -370,11 +518,12 @@ class Recorder {
   }
 
   step(line: number, g: Getters) {
-    this.push({ line, kind: 'line', vars: this.read(g), iteration: this.currentIteration() });
+    // A call past the limit is not recorded, so don't copy its variables either.
+    if (this.f.recorded) this.push({ line, kind: 'line', vars: this.read(g), iteration: this.currentIteration() });
   }
 
   test(site: number, value: unknown) {
-    const last = this.steps[this.steps.length - 1];
+    const last = this.f.steps[this.f.steps.length - 1];
     if (last) {
       last.kind = 'test';
       last.cond = Boolean(value);
@@ -384,7 +533,8 @@ class Recorder {
   }
 
   loop(site: number, line: number, depth: number, g: Getters, check: () => unknown) {
-    const vars = this.read(g);
+    const vars = this.f.recorded ? this.read(g) : {};
+    this.f.ahead = true;
     const value = check();
     if (value) this.enter(site, line, depth);
     else this.leave(site, depth);
@@ -410,18 +560,64 @@ class Recorder {
   }
 
   fin(g: Getters) {
-    this.final = g;
+    this.f.final = g;
   }
 
   end(line: number, returned: Value) {
-    this.steps.push({ line, kind: 'end', vars: this.read(this.final) });
+    this.main.steps.push({ line, kind: 'end', vars: this.read(this.main.final) });
     return returned;
+  }
+
+  // ── Helpers (Step Into) ──
+
+  ahead() {
+    this.f.ahead = true;
+  }
+
+  /** A helper was called. Its steps go on the step of the line that called it. */
+  open(helper: number, g: Getters) {
+    const from = this.f;
+    const call: RawCall = { helper, steps: [], returned: undefined };
+    const recorded = from.recorded && this.helperSteps < MAX_HELPER_STEPS;
+    if (recorded) {
+      const last = from.steps[from.steps.length - 1];
+      if (from.ahead || !last) from.waiting.push(call);
+      else (last.calls ??= []).push(call);
+    }
+    this.f = newFrame(call, recorded);
+    this.f.final = g;
+    this.frames.push(this.f);
+    if (recorded) this.push({ line: this.helpers[helper].startLine, kind: 'call', vars: this.read(g) });
+  }
+
+  ret(value: unknown) {
+    if (this.f.recorded && this.f.call) this.f.call.returned = snapshot(value);
+    return value;
+  }
+
+  /** The helper returned (or threw): go back to the function that called it. */
+  shut() {
+    const { call, recorded, final } = this.f;
+    if (call && recorded) this.push({ line: this.helpers[call.helper].endLine, kind: 'end', vars: this.read(final) });
+    this.frames.pop();
+    this.f = this.frames[this.frames.length - 1];
+  }
+
+  /** An arrow function without braces: its expression is its only line. */
+  expression(helper: number, line: number, g: Getters, value: () => unknown) {
+    this.open(helper, g);
+    try {
+      this.step(line, g);
+      return this.ret(value());
+    } finally {
+      this.shut();
+    }
   }
 }
 
 /** Runs the instrumented function on `args` and records every step. Never throws. */
 export function trace(inst: Instrumented, args: Value[]): TraceResult {
-  const rec = new Recorder();
+  const rec = new Recorder(inst.helpers);
   // Each run gets its own copy of the inputs, because solutions may change them (e.g. sort in place).
   const input = args.map((a) => snapshot(a));
   const callVars: Record<string, Value> = {};

@@ -34,6 +34,24 @@ export const IconStepBack = () => (
   </span>
 );
 
+/** An arrow down to a dot: go into the function. */
+export const IconStepInto = () =>
+  svg(
+    <>
+      <path d="M8 1.8v7.4M4.8 6.2 8 9.4l3.2-3.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="8" cy="13" r="1.7" />
+    </>,
+  );
+
+/** An arrow up from a dot: go back out of it. */
+export const IconStepOut = () =>
+  svg(
+    <>
+      <path d="M8 9.6V2.2M4.8 5.2 8 2l3.2 3.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="8" cy="13" r="1.7" />
+    </>,
+  );
+
 export const IconRestart = () =>
   svg(
     <>

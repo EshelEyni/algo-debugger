@@ -183,6 +183,8 @@ export interface TestCase {
   name: string;
   /** Human-readable input, e.g. "nums = [1, 2, 3, 3]". */
   input: string;
+  /** The values passed to the function. Step Into runs the code again with them. */
+  args?: Value[];
   /** The expected return value. The run's return value must equal it. */
   expected: Value;
   /** Set when the run threw an error or did not finish. The steps then end where it stopped. */
@@ -208,6 +210,15 @@ export interface Step {
   returned?: Value;
   /** Function frames, innermost first. Defaults to [functionName]. */
   callStack?: string[];
+  /** The helper calls this line made, in order. Step Into enters them. See src/engine/calls.ts. */
+  calls?: FunctionCall[];
+}
+
+/** One run of a helper function, from the call to the return. */
+export interface FunctionCall {
+  name: string;
+  steps: Step[];
+  returned: Value;
 }
 
 export type Tone = 'info' | 'success' | 'warning' | 'danger';
