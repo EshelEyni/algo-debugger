@@ -7,6 +7,7 @@ import { validateProblem, validatePythonSolution } from '../engine/validate';
 import { getPython } from '../engine/python/runtime';
 import { LANGUAGES } from '../engine/language';
 import { LanguageContext } from '../shared/LanguageContext';
+import { NestedRowsContext, hasNestedRows } from '../shared/NestedRows';
 import { cls } from '../engine/format';
 import { solutionFile, viewOf, type Language } from '../types/trace';
 import { useStoredList } from './storage';
@@ -456,6 +457,7 @@ export function App() {
 
   return (
     <LanguageContext value={language}>
+    <NestedRowsContext value={hasNestedRows(problem.title)}>
     <div className="app">
       <header className="topbar">
         <div className="brand">
@@ -595,7 +597,7 @@ export function App() {
           <div className={cls('paused-banner', finished && 'finished')}>
             <span className="pb-state">{finished ? 'Finished' : playing ? 'Running' : 'Paused'}</span>
             <span className="pb-line">line {step.line}</span>
-            <OneLine className="pb-note">{step.note}</OneLine>
+            <OneLine className="pb-note" text={step.note} />
           </div>
           <div className="file-bar">
           <div className="file-tab" role="tablist" aria-label="Solutions">
@@ -710,6 +712,7 @@ export function App() {
         />
       )}
     </div>
+    </NestedRowsContext>
     </LanguageContext>
   );
 }

@@ -213,6 +213,20 @@ code {
   overflow-wrap: anywhere;
   white-space: normal;
 }
+/* A nested array: one row per inner array, all of them visible. Rows that are too wide can be dragged, so there is no bar. */
+.one-line-text.rows {
+  max-height: none;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  font-family: var(--mono);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  text-align: left;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  text-overflow: clip;
+  white-space: pre;
+}
 .one-line-toggle {
   display: flex;
   flex: none;

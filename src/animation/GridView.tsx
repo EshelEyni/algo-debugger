@@ -8,10 +8,12 @@ import { useLanguage } from '../shared/LanguageContext';
  * A grid with `box` is drawn as a Sudoku board instead (SudokuBoard).
  */
 
-const SIZES = { normal: { cell: 40, gap: 4 }, compact: { cell: 26, gap: 3 } };
+const SIZES = { normal: { cell: 40, gap: 4 }, compact: { cell: 28, gap: 4 } };
 /** Width of the row numbers, and of `rowLabels`. */
 const ROW_NUMBER = 22;
-const ROW_LABEL = 76;
+const ROW_LABEL = 104;
+/** Width of the row numbers of a Sudoku board. They are big. */
+const BOARD_ROW_NUMBER = 24;
 const POINTER_COLORS: PointerColor[] = ['blue', 'purple', 'orange', 'green', 'pink'];
 const spring = { type: 'spring', stiffness: 300, damping: 26 } as const;
 
@@ -39,7 +41,7 @@ function SudokuBoard({ g, box }: { g: GridVisual; box: number }) {
   return (
     <div className="sudoku">
       <div className="arr-label">{g.label}</div>
-      <div className="sudoku-body" style={{ gridTemplateColumns: `${ROW_NUMBER}px repeat(${cols}, var(--cell))` }}>
+      <div className="sudoku-body" style={{ gridTemplateColumns: `${BOARD_ROW_NUMBER}px repeat(${cols}, var(--cell))` }}>
         <span />
         {Array.from({ length: cols }, (_, c) => (
           <span key={`h${c}`} className="grid-idx">

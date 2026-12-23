@@ -2,7 +2,7 @@ import { solutionFile, type ProblemView } from '../types/trace';
 import type { Issue } from '../engine/validate';
 import { cls, nestedLines } from '../engine/format';
 import { useLanguage } from '../shared/LanguageContext';
-import { dragScroll } from './dragScroll';
+import { dragScroll } from '../shared/dragScroll';
 import { IconChevronLeft } from './icons';
 
 /** The input or the expected value of a test case. Nested arrays get one row per inner array, below the label. */

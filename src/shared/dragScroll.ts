@@ -10,7 +10,10 @@ const canScroll = (el: HTMLElement) => el.scrollWidth > el.clientWidth;
 /** Props for an element that scrolls sideways: dragging inside it with the mouse scrolls it. */
 export const dragScroll = {
   onPointerEnter: (e: PointerEvent<HTMLElement>) => {
-    e.currentTarget.style.cursor = canScroll(e.currentTarget) ? 'grab' : '';
+    const el = e.currentTarget;
+    el.style.cursor = canScroll(el) ? 'grab' : '';
+    // Dragging scrolls, so it must not select the text too.
+    el.style.userSelect = canScroll(el) ? 'none' : '';
   },
   onPointerDown: (e: PointerEvent<HTMLElement>) => {
     const el = e.currentTarget;

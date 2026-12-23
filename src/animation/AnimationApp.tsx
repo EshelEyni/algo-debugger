@@ -3,7 +3,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { openChannel, type Channel, type Command, type StateMessage } from '../engine/sync';
 import { LANGUAGES } from '../engine/language';
 import { LanguageContext } from '../shared/LanguageContext';
-import { OneLine } from '../shared/OneLine';
+import { NestedRowsContext, hasNestedRows } from '../shared/NestedRows';
+import { NestedText, OneLine } from '../shared/OneLine';
 import { ValueView } from '../shared/ValueView';
 import { ArrayList } from './ArrayView';
 import { GraphView } from './GraphView';
@@ -194,14 +195,16 @@ export function AnimationApp() {
 
   return (
     <LanguageContext value={language}>
+    <NestedRowsContext value={hasNestedRows(frame.title)}>
     <div className="anim">
       <header className="anim-head">
         <div className="anim-about">
           <div className="anim-title">{frame.title}</div>
-          <OneLine className="anim-sub">
-            {frame.file && <>{frame.file} · </>}
-            {frame.caseName} · <code>{frame.input}</code>
-          </OneLine>
+          <OneLine
+            className="anim-sub"
+            before={<span className="anim-case">{frame.file && `${frame.file} · `}{frame.caseName} · </span>}
+            text={frame.input}
+          />
         </div>
         <div className="anim-right">
           {status === 'closed' && <span className="anim-closed">Debugger closed</span>}
@@ -253,9 +256,9 @@ export function AnimationApp() {
         <main className="stage">{content}</main>
       )}
 
-      <motion.p key={state.stepIndex} className="caption" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
-        {step.note}
-      </motion.p>
+      <motion.div key={state.stepIndex} className="caption" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
+        <NestedText text={step.note} />
+      </motion.div>
 
       <footer className="anim-controls">
         <button onClick={() => send('restart')} title="Restart (Home)">
@@ -290,6 +293,7 @@ export function AnimationApp() {
         />
       </footer>
     </div>
+    </NestedRowsContext>
     </LanguageContext>
   );
 }

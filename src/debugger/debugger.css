@@ -990,7 +990,7 @@ body.resizing-y * {
 .case-io code {
   font-size: var(--fs-base);
 }
-/* A nested array: each row stays on one line. In a narrow panel it scrolls sideways, with the bar or by dragging. */
+/* A nested array: each row stays on one line. In a narrow panel it scrolls sideways by dragging. */
 .case-io.nested {
   flex-direction: column;
   gap: 2px;
@@ -998,6 +998,7 @@ body.resizing-y * {
 .case-io.nested code {
   max-width: 100%;
   overflow-x: auto;
+  scrollbar-width: none;
   font-size: var(--fs-sm);
   line-height: 1.5;
   white-space: pre;

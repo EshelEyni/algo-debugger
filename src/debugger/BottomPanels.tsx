@@ -3,6 +3,7 @@ import type { ProblemView, Step, TestCase } from '../types/trace';
 import { iterationRows } from '../engine/player';
 import { cls, sameValue } from '../engine/format';
 import { useLanguage } from '../shared/LanguageContext';
+import { NestedText } from '../shared/OneLine';
 import { ResultView, ValueView } from '../shared/ValueView';
 
 export function IterationsPanel({
@@ -96,12 +97,12 @@ export function ConsolePanel({
       <div className="panel-head">Console</div>
       <div className="panel-body console">
         <div className="log-call">
-          ▶ {problem.functionName}({testCase.input})
+          <NestedText text={`▶ ${problem.functionName}(${testCase.input})`} />
         </div>
         {steps.slice(0, stepIndex + 1).map((s, i) => (
           <div key={i} className={cls('log-line', i === stepIndex && 'current')} onClick={() => onJump(i)}>
             <span className="log-ln">line {s.line}</span>
-            <span className="log-note">{s.note}</span>
+            <NestedText className="log-note" text={s.note} />
           </div>
         ))}
         {finished && (

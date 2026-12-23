@@ -68,6 +68,17 @@ body {
   color: var(--muted);
   font-size: var(--fs-base);
 }
+/* The input is code. The words before it are not. */
+.anim-sub .one-line-text {
+  font-family: var(--mono);
+}
+.anim .one-line-text.rows {
+  font-size: var(--fs-base);
+  line-height: 1.35;
+}
+.anim-case {
+  font-family: var(--sans);
+}
 .anim-right {
   display: flex;
   flex: none;
@@ -589,13 +600,15 @@ body {
 /* The board is on the left, and the rest of the step is on the right. In a narrow window, the rest goes below. */
 .stage.split {
   container-type: size;
+  /* The board shrinks to fit. In a very short window the mouse wheel still scrolls, without a bar. */
+  scrollbar-width: none;
   flex-flow: row wrap;
   align-content: safe center;
   gap: 14px 48px;
   padding: 10px 20px;
 }
 /* The first note holds the whole board as text. Two lines are enough, so the real board keeps its room. */
-.stage.split + .caption {
+.stage.split + .caption:not(:has(.one-line)) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -604,31 +617,60 @@ body {
   padding-bottom: 0;
   border-bottom: 16px solid transparent;
 }
+.caption .one-line {
+  justify-content: center;
+}
 .stage-side {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 18px;
   /* A fixed width, so the board does not move when the text changes. */
-  width: 350px;
+  width: 400px;
   flex-shrink: 0;
 }
+/* Text around the board, between the header's small text and the digits on the board. */
+.stage.split .arr-label {
+  font-size: var(--fs-2xl);
+}
+.stage.split .pill,
+.stage.split .chip,
+.stage.split .gcell {
+  font-size: var(--fs-xl);
+}
+.stage.split .grid-idx {
+  height: 24px;
+  font-size: var(--fs-xl);
+  line-height: 24px;
+  color: var(--muted);
+}
+.stage.split .pill-slot {
+  height: auto;
+  min-height: 40px;
+}
+.stage.split .pill {
+  border-radius: 24px;
+  text-align: center;
+}
+.stage.split .chip {
+  padding: 2px 10px;
+}
 .sudoku {
-  /* As big as the stage allows. 44px is the label and the numbers. 442px is also the side part and the gap. */
-  --cell: clamp(26px, min((100cqh - 44px) / 9, (100cqw - 442px) / 9), 60px);
+  /* As big as the stage allows. 62px is the label and the numbers. 496px is the side part, the gap and the numbers. */
+  --cell: clamp(26px, min((100cqh - 62px) / 9, (100cqw - 496px) / 9), 60px);
   --thin: #4a4e59;
   --thick: #aab0bd;
   flex-shrink: 0;
 }
-@container (max-width: 700px) {
+@container (max-width: 730px) {
   .sudoku {
     /* Leaves room for the message below the board. */
-    --cell: clamp(26px, min((100cqh - 120px) / 9, (100cqw - 44px) / 9), 40px);
+    --cell: clamp(26px, min((100cqh - 142px) / 9, (100cqw - 50px) / 9), 40px);
   }
 }
 .sudoku .arr-label {
-  line-height: 20px;
-  padding-left: 22px;
+  line-height: 32px;
+  padding-left: 24px;
   /* A long label does not make the board wider. */
   width: 0;
   white-space: nowrap;
@@ -637,17 +679,14 @@ body {
   display: grid;
   align-items: center;
   /* Balances the row numbers, so the board is in the middle. */
-  padding-right: 22px;
-}
-.sudoku .grid-idx {
-  height: 18px;
+  padding-right: 24px;
 }
 .scell {
   width: var(--cell);
   height: var(--cell);
   display: grid;
   place-items: center;
-  font: 600 calc(var(--cell) * 0.58) / 1 var(--sans);
+  font: 600 min(var(--cell) * 0.58, var(--fs-3xl)) / 1 var(--sans);
   color: #f1f3f4;
   background: #24262d;
   border: 0 solid var(--thin);
@@ -884,11 +923,10 @@ body {
   margin-bottom: 0;
 }
 .grid-vis.compact .gcell {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-width: 1px;
   border-radius: 5px;
-  font-size: var(--fs-base);
 }
 .grid-vis.compact .gcell.cell-dim {
   opacity: 0.5;
