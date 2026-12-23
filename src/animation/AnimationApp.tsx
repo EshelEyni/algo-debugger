@@ -90,7 +90,12 @@ export function AnimationApp() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       let command: Command | null = null;
-      if (e.key === 'ArrowRight' || (e.key === 'F10' && !e.shiftKey)) command = 'step';
+      const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+      // F11 must not reach the browser, because there it means full screen.
+      if (e.key === 'F11') command = e.shiftKey ? 'stepOut' : 'stepInto';
+      else if (ctrl && e.key === 'ArrowDown') command = 'stepInto';
+      else if (ctrl && e.key === 'ArrowUp') command = 'stepOut';
+      else if (e.key === 'ArrowRight' || (e.key === 'F10' && !e.shiftKey)) command = 'step';
       else if (e.key === 'ArrowLeft' || (e.key === 'F10' && e.shiftKey)) command = 'back';
       else if (e.key === 'Home' || e.key === 'r' || e.key === 'R') command = 'restart';
       else if (e.key === ' ') command = stateRef.current?.playing ? 'pause' : 'play';

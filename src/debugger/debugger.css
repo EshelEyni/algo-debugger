@@ -675,7 +675,7 @@ body.resizing-y * {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: var(--fs-lg);
+  font-size: var(--fs-2xl);
   line-height: 1;
   cursor: pointer;
   padding: 0 4px;
@@ -737,10 +737,12 @@ body.resizing-y * {
 .row-x {
   position: absolute;
   right: 6px;
-  top: 2px;
+  top: 4px;
   border: 0;
   background: transparent;
   color: var(--faint);
+  font-size: var(--fs-lg);
+  line-height: 1;
   cursor: pointer;
   visibility: hidden;
 }

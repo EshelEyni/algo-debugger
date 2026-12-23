@@ -1,5 +1,5 @@
 import type { Value } from '../types/trace';
-import { snapshot } from './tracer';
+import { snapshot, solutionFunctions, StepLimit } from './tracer';
 
 /**
  * Evaluates a JavaScript expression, such as "nums[i - 1]" or "seen.has(num)", against
@@ -8,8 +8,8 @@ import { snapshot } from './tracer';
  *
  * It is real JavaScript. Each evaluation gets a fresh copy of the variables, so an
  * expression like "nums.sort()" can't change the recorded steps.
- * Names that are not variables of the step resolve to the usual globals (Math, Set, JSON…),
- * or else count as "not in scope".
+ * Names that are not variables of the step resolve to the solution's own functions (isAlnum…) or the usual
+ * globals (Math, Set, JSON…), or else count as "not in scope".
  */
 
 export type EvalErrorKind = 'syntax' | 'not-in-scope' | 'error';
@@ -43,10 +43,11 @@ function compile(src: string): Compiled {
   return fn;
 }
 
-/** A scope object for `with`: step variables first, then the allowed globals, else "not in scope". */
+/** A scope object for `with`: step variables first, then the solution's functions and the allowed globals, else "not in scope". */
 function scopeFor(vars: Record<string, Value>): object {
   const own = new Map<string, Value>();
   for (const [k, v] of Object.entries(vars)) own.set(k, snapshot(v));
+  let functions: Record<string, () => unknown> | undefined;
   return new Proxy(
     {},
     {
@@ -54,6 +55,8 @@ function scopeFor(vars: Record<string, Value>): object {
       get: (_, key) => {
         if (typeof key !== 'string') return undefined;
         if (own.has(key)) return own.get(key);
+        functions ??= solutionFunctions(vars);
+        if (Object.hasOwn(functions, key)) return functions[key]();
         throw new NotInScope(`${key} is not in scope`);
       },
       set: (_, key) => {
@@ -71,6 +74,7 @@ export function evalExpr(src: string, vars: Record<string, Value>): EvalResult {
   } catch (e) {
     if (e instanceof NotInScope) return { ok: false, kind: 'not-in-scope', message: e.message };
     if (e instanceof SyntaxError) return { ok: false, kind: 'syntax', message: e.message };
+    if (e instanceof StepLimit) return { ok: false, kind: 'error', message: e.message };
     return { ok: false, kind: 'error', message: `${(e as Error)?.name ?? 'Error'}: ${(e as Error)?.message ?? String(e)}` };
   }
 }

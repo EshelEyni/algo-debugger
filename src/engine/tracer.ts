@@ -69,6 +69,10 @@ export interface Instrumented {
   /** The instrumented source. Running it defines the functions. */
   code: string;
   functionName: string;
+  /** The code as it was written. */
+  source: string;
+  /** The names it declares at the top level: the functions, classes and constants. */
+  topNames: string[];
   /** Line of `function name(...)`. */
   startLine: number;
   /** Line of the function's closing brace. */
@@ -329,6 +333,8 @@ export function instrument(code: string, functionName: string, withHelpers = fal
   return {
     code: out,
     functionName,
+    source: code,
+    topNames: program.body.flatMap(declaredNames),
     startLine: fn.loc.start.line,
     endLine: fn.loc.end.line,
     params,
@@ -342,7 +348,7 @@ export function instrument(code: string, functionName: string, withHelpers = fal
 
 type Getters = Record<string, () => unknown>;
 
-class StepLimit extends Error {}
+export class StepLimit extends Error {}
 
 /** One running function: the main one, or a helper. Each keeps its own steps and loops. */
 interface Frame {
@@ -615,6 +621,71 @@ class Recorder {
   }
 }
 
+// ─────────────────────────────── The solution's functions, for Watch ───────────────────────────────
+
+/** How many lines of the solution's functions one Watch expression may run. */
+export const MAX_EVAL_LINES = 20000;
+
+/** The code that each step's variables came from. */
+const programs = new WeakMap<object, Instrumented>();
+
+function remember(steps: RawStep[], inst: Instrumented) {
+  for (const s of steps) {
+    programs.set(s.vars, inst);
+    s.calls?.forEach((c) => remember(c.steps, inst));
+  }
+}
+
+/** Takes the recorder's place in a Watch expression. It records nothing, and stops a call that never ends. */
+function silentRecorder() {
+  let left = MAX_EVAL_LINES;
+  const count = () => {
+    if (--left < 0) throw new StepLimit(`Stopped after ${MAX_EVAL_LINES} lines. Is there an endless loop?`);
+  };
+  const same = (value: unknown) => value;
+  const nothing = () => {};
+  return {
+    step: count,
+    head: count,
+    open: count,
+    test: (_site: number, value: unknown) => value,
+    loop: (_site: number, _line: number, _depth: number, _g: Getters, check: () => unknown) => {
+      count();
+      return check();
+    },
+    iter: (_site: number, _line: number, _depth: number, _g: Getters, items: Iterable<unknown>) => items,
+    expression: (_helper: number, _line: number, _g: Getters, value: () => unknown) => {
+      count();
+      return value();
+    },
+    ret: same,
+    fin: nothing,
+    exit: nothing,
+    shut: nothing,
+    ahead: nothing,
+  };
+}
+
+type MakeFunctions = (rt: ReturnType<typeof silentRecorder>) => Getters;
+const functionMakers = new Map<string, MakeFunctions>();
+
+/**
+ * The functions and classes of the solution that these variables came from, so a Watch expression can call them.
+ * They are made fresh each time, so one expression can't affect the next.
+ */
+export function solutionFunctions(vars: object): Getters {
+  const inst = programs.get(vars);
+  if (!inst) return {};
+  let make = functionMakers.get(inst.source);
+  if (!make) {
+    // Recorded helpers count their lines, and that is what stops an endless call.
+    const { code } = instrument(inst.source, inst.functionName, true);
+    make = new Function('__rt', `${code}\nreturn ${getters(inst.topNames)};`) as MakeFunctions;
+    functionMakers.set(inst.source, make);
+  }
+  return make(silentRecorder());
+}
+
 /** Runs the instrumented function on `args` and records every step. Never throws. */
 export function trace(inst: Instrumented, args: Value[]): TraceResult {
   const rec = new Recorder(inst.helpers);
@@ -634,5 +705,6 @@ export function trace(inst: Instrumented, args: Value[]): TraceResult {
     error = e instanceof StepLimit ? e.message : `${(e as Error)?.name ?? 'Error'}: ${(e as Error)?.message ?? String(e)}`;
   }
   rec.end(inst.endLine, returned);
+  remember(rec.steps, inst);
   return { steps: rec.steps, returned, error };
 }

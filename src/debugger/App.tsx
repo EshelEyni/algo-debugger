@@ -14,6 +14,7 @@ import {
   stepOver,
   stepsAt,
   withCalls,
+  type Place,
 } from '../engine/calls';
 import { frameOf, openChannel, type Channel, type StateMessage } from '../engine/sync';
 import { validateProblem, validatePythonSolution } from '../engine/validate';
@@ -136,7 +137,10 @@ export function App() {
   );
   const last = steps.length - 1;
   // The Python run can arrive after a step was chosen, and it can be shorter.
-  const place = savedPlace[0].step > last ? placeAt(last) : savedPlace;
+  const inRun = (p: Place) => (p[0].step > last ? placeAt(last) : p);
+  const place = inRun(savedPlace);
+  /** Moves from the newest place, so two quick key presses (e.g. from the animation window) make two moves. */
+  const move = (to: (from: Place) => Place) => setPlace((p) => to(inRun(p)));
   /** The step of the main function. The animation, the timeline, Iterations and Console follow it. */
   const stepIndex = place[0].step;
   const inside = place.length > 1;
@@ -250,23 +254,23 @@ export function App() {
     toggleInfo: () => setInfoOpen((open) => !open),
     step: () => {
       setPlaying(false);
-      setPlace(stepOver(steps, place));
+      move((p) => stepOver(steps, p));
     },
     stepInto: () => {
       setPlaying(false);
-      setPlace(stepInto(steps, place));
+      move((p) => stepInto(steps, p));
     },
     stepOut: () => {
       setPlaying(false);
-      setPlace(stepOut(place));
+      move(stepOut);
     },
     back: () => {
       setPlaying(false);
-      setPlace(stepBack(place));
+      move(stepBack);
     },
     resume: () => {
       setPlaying(false);
-      setPlace(nextBreakpoint(steps, place, breakpoints));
+      move((p) => nextBreakpoint(steps, p, breakpoints));
     },
     restart: () => {
       setPlaying(false);

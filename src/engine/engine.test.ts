@@ -651,6 +651,22 @@ class Pair {
   });
 });
 
+describe('Watch with the functions of the solution', () => {
+  it('calls the helpers of the open solution', () => {
+    const s = validPalindrome.solutions[1].cases[0].steps.find((x) => x.line === 5)!;
+    expect(evalExpr('isAlnum(s[l])', s.vars)).toEqual({ ok: true, value: true });
+    expect(evalExpr('isAlnum(s[r])', s.vars)).toEqual({ ok: true, value: false });
+    expect(evalExpr('isPalindrome("aba")', s.vars)).toEqual({ ok: true, value: true });
+    expect(evalExpr('nope(s)', s.vars)).toMatchObject({ ok: false, kind: 'not-in-scope' });
+  });
+
+  it('stops a call that never ends', () => {
+    const run = trace(instrument('function f(n) {\n    return n;\n}\nfunction g() {\n    while (true) {}\n}\nfunction h() {\n    return h();\n}', 'f'), [1]);
+    expect(evalExpr('g()', run.steps[0].vars)).toMatchObject({ ok: false, kind: 'error', message: expect.stringMatching(/endless loop/) });
+    expect(evalExpr('h()', run.steps[0].vars)).toMatchObject({ ok: false, kind: 'error' });
+  });
+});
+
 describe('Step Into', () => {
   const sol = validPalindrome.solutions[1];
   const steps = withCalls(sol.code, sol.functionName, sol.cases[0].steps, sol.cases[0].args);

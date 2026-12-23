@@ -6,7 +6,7 @@ import { solutionFile, type Language, type ProblemView, type Step, type Visual }
  * The animation window only draws that state, and can send commands back.
  */
 
-export type Command = 'step' | 'back' | 'play' | 'pause' | 'restart';
+export type Command = 'step' | 'back' | 'stepInto' | 'stepOut' | 'play' | 'pause' | 'restart';
 
 export interface StateMessage {
   type: 'state';
