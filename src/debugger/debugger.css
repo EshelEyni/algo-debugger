@@ -814,6 +814,8 @@ body.resizing-y * {
 
 /* ───────────────────────── Problem panel ───────────────────────── */
 .pp {
+  /* This tab is for reading, so its text is one font size larger than the rest of the app. */
+  font-size: var(--fs-md);
   padding: 14px 16px 24px;
 }
 .pp-head {
@@ -823,7 +825,7 @@ body.resizing-y * {
   margin: 0 0 8px -6px;
 }
 .pp-title {
-  font-size: var(--fs-xl);
+  font-size: var(--fs-2xl);
   margin: 0;
 }
 /* Back to the problem list. */
@@ -863,6 +865,10 @@ body.resizing-y * {
   color: var(--muted);
   text-decoration: none;
 }
+.pp .diff,
+.pp .tag {
+  font-size: var(--fs-base);
+}
 .tag.link:hover {
   color: var(--accent);
   border-color: var(--accent);
@@ -894,6 +900,9 @@ body.resizing-y * {
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--muted);
+}
+.pp h3 {
+  font-size: var(--fs-sm);
 }
 .cases {
   display: flex;
@@ -950,13 +959,13 @@ body.resizing-y * {
 }
 .solution-file {
   font-family: var(--mono);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   color: var(--faint);
   align-self: center;
 }
 .solution-cx {
   grid-column: 1 / -1;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
   color: var(--muted);
 }
 .solution-cx code {
@@ -970,26 +979,26 @@ body.resizing-y * {
 .case-io {
   display: flex;
   gap: 8px;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
 }
 .case-io span {
-  width: 58px;
+  width: 4.15em;
   color: var(--faint);
   flex: none;
 }
 .case-io code {
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
 }
 .case-steps {
   margin-top: 4px;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   color: var(--faint);
 }
 .cx {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 4px 12px;
-  font-size: var(--fs-base);
+  font-size: var(--fs-md);
 }
 .cx span {
   color: var(--faint);
@@ -1021,7 +1030,7 @@ kbd {
   border-radius: 8px;
   background: rgba(242, 139, 130, 0.08);
   padding: 8px 10px;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
 }
 .issues-head {
   font-weight: 600;
@@ -1050,7 +1059,7 @@ kbd {
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-base);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -1065,7 +1074,7 @@ kbd {
   place-items: center;
   border: 1.5px solid currentColor;
   border-radius: 3px;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   line-height: 1;
 }
 .study-toggle.on {
