@@ -116,6 +116,14 @@ function createMainWindow() {
   // No menu bar: on Windows, F10 would otherwise jump to the menu instead of stepping.
   win.removeMenu();
   win.once('ready-to-show', () => win.show());
+  // Coming back to the debugger also brings the animation window to the front. The debugger keeps the focus.
+  win.on('focus', () => {
+    if (animationWindow && !animationWindow.isMinimized()) animationWindow.moveTop();
+  });
+  // A minimized animation window stays minimized, until the debugger itself is restored.
+  win.on('restore', () => {
+    if (animationWindow?.isMinimized()) animationWindow.showInactive();
+  });
   addShortcuts(win);
   guardNavigation(win);
 

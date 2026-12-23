@@ -23,6 +23,7 @@ import { buildCatalog, neighbor } from './catalog';
 import { solutionKey, useProgress } from './progress';
 import { Explorer, type Reveal } from './Explorer';
 import { LeftPanel, useLeftTab } from './LeftPanel';
+import { openAnimation, useRaiseAnimation } from './animationWindow';
 import { CommandPalette } from './CommandPalette';
 import { QuizModal } from './QuizModal';
 import { InfoModal } from './InfoModal';
@@ -101,6 +102,7 @@ export function App() {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [animConnected, setAnimConnected] = useState(false);
+  useRaiseAnimation(animConnected, isTyping);
 
   // The problem with the chosen solution joined in. Panels read code, watch and cases from it.
   // With Python picked, the code and steps come from the solution's Python version, when it has one.
@@ -444,11 +446,6 @@ export function App() {
     setLeftTab('problems');
     if (layout.left.collapsed) toggle('left');
     setReveal((r) => ({ category, n: (r?.n ?? 0) + 1 }));
-  };
-
-  const openAnimation = () => {
-    const w = window.open(`${import.meta.env.BASE_URL}animation.html`, 'algo-animation', 'popup,width=1100,height=700');
-    w?.focus();
   };
 
   return (
