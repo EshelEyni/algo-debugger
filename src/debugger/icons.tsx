@@ -164,3 +164,7 @@ export const IconGlobe = () =>
   );
 
 export const IconCode = () => svg(stroke('M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5', 1.6));
+
+export const IconPlus = () => svg(stroke('M8 3v10M3 8h10', 1.8));
+/** A pencil. */
+export const IconEdit = () => svg(stroke('M3 13l.7-2.9 7-7 2.2 2.2-7 7L3 13zM9.4 4.4l2.2 2.2', 1.4));

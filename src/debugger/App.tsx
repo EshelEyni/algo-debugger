@@ -26,6 +26,8 @@ import { cls } from '../engine/format';
 import { solutionFile, viewOf, type Language } from '../types/trace';
 import { useStoredList } from './storage';
 import { useLanguageChoice, usePythonSolution } from './usePython';
+import { canAddCase, checkInput, fieldsOf, loadCustomCases, useCustomCases, withCustomCases } from './customCases';
+import { CaseModal } from './CaseModal';
 import { getUserData, setUserData } from './userData';
 import { SPEEDS, Toolbar, type ToolbarActions } from './Toolbar';
 import { CodeView } from './CodeView';
@@ -95,8 +97,8 @@ function readHash() {
     : location.hash.split('/');
   const p = getProblem(id) ?? problems[0];
   const solutionIndex = clamp(Number(s) || 0, 0, p.solutions.length - 1);
-  const cases = p.solutions[solutionIndex].cases;
-  return { problemId: p.id, solutionIndex, caseIndex: clamp(Number(c) || 0, 0, cases.length - 1) };
+  const count = p.solutions[solutionIndex].cases.length + loadCustomCases(p, solutionIndex).length;
+  return { problemId: p.id, solutionIndex, caseIndex: clamp(Number(c) || 0, 0, count - 1) };
 }
 
 function writeHash(problemId: string, caseIndex: number, solutionIndex: number) {
@@ -123,10 +125,16 @@ export function App() {
 
   // The problem with the chosen solution joined in. Panels read code, watch and cases from it.
   // With Python picked, the code and steps come from the solution's Python version, when it has one.
-  const base = getProblem(problemId) ?? problems[0];
+  // Your own examples come after the built-in test cases.
+  const builtInProblem = getProblem(problemId) ?? problems[0];
+  const builtInSolution = builtInProblem.solutions[solutionIndex] ?? builtInProblem.solutions[0];
+  const builtIn = builtInSolution.cases.length;
+  const { custom, save: saveCase, remove: removeCase } = useCustomCases(builtInProblem, solutionIndex);
+  const base = useMemo(() => withCustomCases(builtInProblem, solutionIndex, custom), [builtInProblem, solutionIndex, custom]);
+  const customRuns = useMemo(() => (base.solutions[solutionIndex] ?? base.solutions[0]).cases.slice(builtIn), [base, solutionIndex, builtIn]);
   const [languageChoice, setLanguageChoice] = useLanguageChoice();
-  const pythonSource = (base.solutions[solutionIndex] ?? base.solutions[0]).python;
-  const python = usePythonSolution(languageChoice === 'python' ? pythonSource : undefined);
+  const pythonSource = builtInSolution.python;
+  const python = usePythonSolution(languageChoice === 'python' ? pythonSource : undefined, customRuns);
   const problem = useMemo(() => viewOf(base, solutionIndex, python), [base, solutionIndex, python]);
   const language = LANGUAGES[problem.language];
   const testCase = problem.cases[caseIndex] ?? problem.cases[0];
@@ -169,10 +177,11 @@ export function App() {
     if (inside) executedLines(shownSteps, shownIndex).forEach((n) => lines.add(n));
     return lines;
   }, [steps, stepIndex, inside, shownSteps, shownIndex]);
-  const issues = useMemo(
-    () => (problem.language === 'python' ? (getPython() ? validatePythonSolution(problem) : []) : validateProblem(problem)),
-    [problem],
-  );
+  // Only the problem file is checked, not your own examples.
+  const issues = useMemo(() => {
+    if (problem.language !== 'python') return validateProblem(builtInProblem);
+    return getPython() ? validatePythonSolution({ ...problem, cases: problem.cases.slice(0, builtIn) }) : [];
+  }, [problem, builtInProblem, builtIn]);
 
   useEffect(() => {
     history.replaceState(null, '', writeHash(problem.id, caseIndex, problem.solutionIndex));
@@ -202,6 +211,15 @@ export function App() {
     setPlace(placeAt(0));
     setPlaying(false);
   };
+
+  // ── Your own examples ──
+  /** The input box: closed, open for a new example, or open for one of yours. */
+  const [caseBox, setCaseBox] = useState<'new' | 'edit' | null>(null);
+  const openCaseBox = (mode: 'new' | 'edit') => {
+    setPlaying(false);
+    setCaseBox(mode);
+  };
+  const addCase = canAddCase(builtInSolution) ? () => openCaseBox('new') : undefined;
 
   // ── Problem picker: explorer, command palette, previous / next ──
   const { studied, toggleStudied, resetStudied } = useProgress();
@@ -315,16 +333,18 @@ export function App() {
   const paletteOpenRef = useRef(paletteOpen);
   const quizOpenRef = useRef(quizOpen);
   const infoOpenRef = useRef(infoOpen);
+  const caseBoxRef = useRef(caseBox);
   useLayoutEffect(() => {
     paletteOpenRef.current = paletteOpen;
     quizOpenRef.current = quizOpen;
     infoOpenRef.current = infoOpen;
+    caseBoxRef.current = caseBox;
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const a = actionsRef.current;
       // The interview questions modal handles its own keys. No debugger shortcut fires while it is open.
-      if (quizOpenRef.current) return;
+      if (quizOpenRef.current || caseBoxRef.current) return;
       // Ctrl K or Ctrl P opens the palette, even while typing. `code` works with any keyboard layout.
       if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyK' || e.code === 'KeyP')) {
         e.preventDefault();
@@ -592,6 +612,9 @@ export function App() {
         cases={problem.cases}
         caseIndex={caseIndex}
         onSelectCase={(ci) => select(problem.id, ci, problem.solutionIndex)}
+        builtIn={builtIn}
+        onAddCase={addCase}
+        onEditCase={() => openCaseBox('edit')}
       />
 
       <div
@@ -636,6 +659,8 @@ export function App() {
                 quizOpen={quizOpen && quiz.length > 0}
                 onOpenQuiz={() => setQuizOpen(true)}
                 onBack={() => setLeftTab('problems')}
+                builtIn={builtIn}
+                onAddCase={addCase}
               />
             }
           />
@@ -761,6 +786,26 @@ export function App() {
           recent={recent}
           onOpen={openProblem}
           onClose={() => setPaletteOpen(false)}
+        />
+      )}
+
+      {caseBox && (
+        <CaseModal
+          title={problem.title}
+          fields={fieldsOf(builtInSolution, base.solutions[problem.solutionIndex].cases[caseIndex] ?? builtInSolution.cases[0])}
+          editing={caseBox === 'edit'}
+          onCheck={(texts) => checkInput(builtInProblem, problem.solutionIndex, texts)}
+          onSave={(texts) => {
+            const at = saveCase(texts, caseBox === 'edit' ? caseIndex - builtIn : undefined);
+            select(problem.id, builtIn + at, problem.solutionIndex);
+            setCaseBox(null);
+          }}
+          onDelete={() => {
+            removeCase(caseIndex - builtIn);
+            select(problem.id, caseIndex - 1, problem.solutionIndex);
+            setCaseBox(null);
+          }}
+          onClose={() => setCaseBox(null)}
         />
       )}
 

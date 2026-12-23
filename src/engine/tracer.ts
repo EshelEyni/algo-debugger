@@ -98,6 +98,9 @@ export interface TraceResult {
 /** Stops endless loops. Real solutions on small inputs stay far below this. */
 export const MAX_STEPS = 5000;
 
+/** The error of a run that passed its deadline (see trace). */
+export const TOO_SLOW = 'Stopped after too much time.';
+
 /** Steps recorded inside helpers, for one run. After this many, new calls are not recorded. */
 export const MAX_HELPER_STEPS = 20000;
 
@@ -453,7 +456,10 @@ class Recorder {
   private f = this.main;
   private helperSteps = 0;
 
-  constructor(private helpers: Helper[]) {}
+  constructor(
+    private helpers: Helper[],
+    private deadline = Infinity,
+  ) {}
 
   get steps() {
     return this.main.steps;
@@ -491,6 +497,7 @@ class Recorder {
     if (!f.recorded) return;
     if (f.call) this.helperSteps++;
     else if (f.steps.length >= MAX_STEPS) throw new StepLimit(`Stopped after ${MAX_STEPS} steps. Is there an endless loop?`);
+    if (performance.now() > this.deadline) throw new StepLimit(TOO_SLOW);
     const loop = this.loopInfo();
     const s: RawStep = { ...step };
     if (loop) s.loop = loop;
@@ -686,9 +693,9 @@ export function solutionFunctions(vars: object): Getters {
   return make(silentRecorder());
 }
 
-/** Runs the instrumented function on `args` and records every step. Never throws. */
-export function trace(inst: Instrumented, args: Value[]): TraceResult {
-  const rec = new Recorder(inst.helpers);
+/** Runs the instrumented function on `args` and records every step. Never throws. It stops at `deadline`, a performance.now() time. */
+export function trace(inst: Instrumented, args: Value[], deadline?: number): TraceResult {
+  const rec = new Recorder(inst.helpers, deadline);
   // Each run gets its own copy of the inputs, because solutions may change them (e.g. sort in place).
   const input = args.map((a) => snapshot(a));
   const callVars: Record<string, Value> = {};

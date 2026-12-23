@@ -56,6 +56,7 @@ How it works: [electron/main.ts](electron/main.ts) serves the built `dist/` fold
 - **Solutions**: a problem can have several solutions, e.g. Contains Duplicate has `sorting.js` and `hash_set.js`. Switch between them with the file tabs above the code, or in the Description tab. Breakpoints and Watch expressions are kept per solution.
 - **JavaScript / Python**: the switch above the code shows and runs the same solution in the other language. Python is dimmed when a solution has no Python version yet. The app remembers your choice. Python (about 13 MB) loads the first time you pick it.
 - **Description** (second tab on the left): the problem statement, the solutions with their complexity, test cases, and the approach of the open solution. Switch test cases in the toolbar too.
+- **Your own examples**: click **+** next to the test cases, type an input (e.g. `[7, 12]`) and press Enter. It runs in both solutions and both languages, and it stays after a refresh. The pencil changes or deletes it. Nobody wrote down the right answer for it, so the app shows what the code returned. It is not available in three problems, because their input can't be typed as a list: Linked List Cycle, Copy List With Random Pointer and Clone Graph.
 - Click a **line number** to add or remove a breakpoint. Play and Resume stop on breakpoints.
 - **Hover** a variable in the code to see its value. Hover `nums` in `nums[i]` to see the element, `length` in `nums.length`, or `has` in `seen.has(num)` to see what the call returns.
 - **Watch**: click `+` to add your own expression. It is real code in the open language, e.g. `Math.max(...nums)` in JavaScript or `max(nums)` in Python. It runs on a copy of the values, so it can't change the run.
@@ -80,7 +81,7 @@ The questions live in `src/quiz/`, one file per problem. See [src/quiz/README.md
 
 ## Your saved data
 
-The app remembers the last problem, solution and test case you had open, breakpoints, Watch expressions, progress, quiz scores, panel sizes and open topics. When you start the app with no `#/...` in the URL, it opens where you left off.
+The app remembers the last problem, solution and test case you had open, your own examples, breakpoints, Watch expressions, progress, quiz scores, panel sizes and open topics. When you start the app with no `#/...` in the URL, it opens where you left off.
 
 All of it lives in the browser's localStorage, under one key: `algo-debugger:user-data`. Nothing is sent to a server or written to a file. So on the web, each person keeps their own data in their own browser. The Electron app keeps it in its own browser storage too.
 

@@ -1,5 +1,5 @@
 import type { Problem, Solution, SolutionSource, Step, StepContext, TestCase, Value, Visual } from '../types/trace';
-import { instrument, objectId, trace, type Instrumented, type RawStep, type TraceResult } from './tracer';
+import { TOO_SLOW, instrument, objectId, trace, type Instrumented, type RawStep, type TraceResult } from './tracer';
 import { resolvePython } from './python/solution';
 import { formatValue, isGraphNode, isListNode, isTreeNode, sameValue } from './format';
 
@@ -30,7 +30,7 @@ export function runSolution(src: SolutionSource): Solution {
   } catch (e) {
     setupError = (e as Error).message;
   }
-  return {
+  const solution: Solution = {
     ...rest,
     ...(python && { python: resolvePython(src, python, inst) }),
     cases: cases.map((c): TestCase => {
@@ -39,6 +39,37 @@ export function runSolution(src: SolutionSource): Solution {
       return buildCase(src, inst, trace(inst, c.args), c);
     }),
   };
+  if (inst) ran.set(solution, { src, inst });
+  return solution;
+}
+
+/** How each solution was run, so it can run again on your own inputs. */
+const ran = new WeakMap<Solution, { src: SolutionSource; inst: Instrumented }>();
+
+/** The parameter names of a solution's function. */
+export const paramsOf = (solution: Solution): string[] => ran.get(solution)?.inst.params ?? [];
+
+/**
+ * Runs a solution on an input of your own. Nobody wrote down the right answer, so `expected` is what the code returned.
+ * With `maxMs`, a run that takes longer stops with an error.
+ */
+export function runCase(solution: Solution, name: string, args: Value[], maxMs = Infinity): TestCase {
+  const { src, inst } = ran.get(solution)!;
+  const deadline = performance.now() + maxMs;
+  const result = trace(inst, args, deadline);
+  const timed: SolutionSource = {
+    ...src,
+    visualize: (ctx) => {
+      if (performance.now() > deadline) {
+        result.error ??= TOO_SLOW;
+        return NO_VISUAL;
+      }
+      return src.visualize(ctx);
+    },
+  };
+  const tc = buildCase(maxMs === Infinity ? src : timed, inst, result, { name, args, expected: undefined });
+  if (result.error) tc.error ??= result.error;
+  return { ...tc, expected: result.returned };
 }
 
 /** Turns one recorded run into the test case the debugger shows. */

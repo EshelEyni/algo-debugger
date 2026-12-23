@@ -29,6 +29,8 @@ export function ProblemPanel({
   quizOpen,
   onOpenQuiz,
   onBack,
+  builtIn,
+  onAddCase,
 }: {
   problem: ProblemView;
   caseIndex: number;
@@ -47,6 +49,10 @@ export function ProblemPanel({
   onOpenQuiz: () => void;
   /** Goes back to the problem list. */
   onBack: () => void;
+  /** How many test cases the problem file has. Your own examples come after them. */
+  builtIn: number;
+  /** Opens the box for your own input. Undefined when this problem's input can't be typed. */
+  onAddCase?: () => void;
 }) {
   const { formatValue } = useLanguage();
   return (
@@ -110,10 +116,15 @@ export function ProblemPanel({
           <button key={i} className={cls('case', i === caseIndex && 'selected')} onClick={() => onSelectCase(i)}>
             <div className="case-name">{c.name}</div>
             <CaseValue label="Input" text={c.input} />
-            <CaseValue label="Expected" text={formatValue(c.expected)} />
+            <CaseValue label={i < builtIn ? 'Expected' : 'Returns'} text={formatValue(c.expected)} />
             <div className="case-steps">{c.steps.length} steps</div>
           </button>
         ))}
+        {onAddCase && (
+          <button className="case-add" onClick={onAddCase}>
+            + Add your own example
+          </button>
+        )}
       </div>
 
       {problem.approach && (

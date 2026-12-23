@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { Language, Solution, SolutionSource } from '../types/trace';
+import type { Language, Solution, SolutionSource, TestCase } from '../types/trace';
 import { startPythonInBrowser } from '../engine/python/browser';
 import { getPython, onPythonStatus, pythonStatus } from '../engine/python/runtime';
-import { pythonPlaceholder, runPythonSolution } from '../engine/python/solution';
+import { pythonPlaceholder, runPythonCase, runPythonSolution } from '../engine/python/solution';
 import { getUserData, setUserData } from './userData';
 
 const KEY = 'language';
@@ -22,8 +22,9 @@ export function useLanguageChoice(): [Language, (language: Language) => void] {
 /**
  * Runs a Python solution. Python itself is several megabytes, so it loads only when it is first needed.
  * Until then you get a placeholder with one step. `undefined` in gives `undefined` out.
+ * `custom` are your own examples, as the JavaScript ran them. They come after the built-in test cases.
  */
-export function usePythonSolution(src: SolutionSource | undefined): Solution | undefined {
+export function usePythonSolution(src: SolutionSource | undefined, custom: TestCase[]): Solution | undefined {
   const status = useSyncExternalStore(onPythonStatus, pythonStatus);
   const needed = src !== undefined && status.state === 'idle';
   useEffect(() => {
@@ -33,7 +34,11 @@ export function usePythonSolution(src: SolutionSource | undefined): Solution | u
   return useMemo(() => {
     if (!src) return undefined;
     const python = getPython();
-    if (python) return runPythonSolution(python, src);
-    return pythonPlaceholder(src, status.state === 'error' ? `Python could not start: ${status.message}` : 'Starting Python…');
-  }, [src, status]);
+    const extra = custom.map((c) => ({ name: c.name, args: c.args!, expected: c.expected }));
+    if (python) {
+      const solution = runPythonSolution(python, src);
+      return extra.length ? { ...solution, cases: [...solution.cases, ...extra.map((c) => runPythonCase(python, src, c))] } : solution;
+    }
+    return pythonPlaceholder(extra.length ? { ...src, cases: [...src.cases, ...extra] } : src, status.state === 'error' ? `Python could not start: ${status.message}` : 'Starting Python…');
+  }, [src, status, custom]);
 }

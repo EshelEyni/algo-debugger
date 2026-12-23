@@ -45,14 +45,14 @@ const areaOf = (h: number[], [a, b]: Pair) => Math.min(h[a], h[b]) * (b - a);
  * The container scene. `order` lists the pairs in the order the code tries them.
  * The code keeps only the best area, so the best pair is the first one with that area.
  */
-function containerScene(ctx: StepContext, order: Pair[], pair: Pair | undefined, extra: Partial<ContainerScene>): ContainerScene {
+function containerScene(ctx: StepContext, order: Iterable<Pair>, pair: Pair | undefined, extra: Partial<ContainerScene>): ContainerScene {
   const heights = ctx.vars.heights as number[];
   const total = (ctx.done ? ctx.returned : ctx.vars.best) as number | undefined;
   return {
     kind: 'container',
     heights,
     pair: ctx.done ? undefined : pair,
-    best: total ? order.find((p) => areaOf(heights, p) === total) : undefined,
+    best: total ? pairWith(heights, order, total) : undefined,
     total,
     finished: ctx.done,
     ...extra,
@@ -60,19 +60,25 @@ function containerScene(ctx: StepContext, order: Pair[], pair: Pair | undefined,
 }
 
 /** The pairs that brute force tries. */
-const allPairs = (h: number[]) => h.flatMap((_, i) => h.slice(i + 1).map((_, k): Pair => [i, i + 1 + k]));
+function* allPairs(h: number[]): Generator<Pair> {
+  for (let i = 0; i < h.length; i++) for (let j = i + 1; j < h.length; j++) yield [i, j];
+}
 
 /** The pairs that two pointers try: always move the shorter bar inward. */
-function pointerPairs(h: number[]): Pair[] {
-  const pairs: Pair[] = [];
+function* pointerPairs(h: number[]): Generator<Pair> {
   let l = 0;
   let r = h.length - 1;
   while (l < r) {
-    pairs.push([l, r]);
+    yield [l, r];
     if (h[l] <= h[r]) l++;
     else r--;
   }
-  return pairs;
+}
+
+/** The first pair with this area. */
+function pairWith(h: number[], order: Iterable<Pair>, area: number): Pair | undefined {
+  for (const p of order) if (areaOf(h, p) === area) return p;
+  return undefined;
 }
 
 // ════════════════════════════ Solution 1: Brute force ════════════════════════════

@@ -238,6 +238,77 @@ body.resizing-y * {
   border-color: #555a63;
 }
 
+/* The box for your own example */
+.pal.case-box {
+  width: min(560px, 100%);
+}
+.case-box-head,
+.case-box-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 18px;
+}
+.case-box-head {
+  border-bottom: 1px solid var(--border);
+}
+.case-box-head h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+.case-box-head span {
+  flex: 1;
+  color: var(--muted);
+}
+.case-box-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+  overflow: auto;
+}
+.case-box-body label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.case-box-body label span {
+  font: 600 var(--fs-base) var(--mono);
+  color: var(--v-name);
+}
+.case-box-body textarea {
+  resize: none;
+  padding: 8px 10px;
+  font: var(--fs-md)/1.5 var(--mono);
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.case-box-body textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.case-box-note {
+  margin: 0;
+  color: var(--muted);
+}
+.case-box-note.error {
+  color: #f28b82;
+}
+.case-box-note.warning {
+  color: #fdd663;
+}
+.case-box-foot {
+  justify-content: flex-end;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+}
+.case-box-delete {
+  margin-right: auto;
+  color: #f28b82;
+}
+
 /* ───────────────────────── Toolbar ───────────────────────── */
 .toolbar {
   display: flex;
@@ -928,6 +999,20 @@ body.resizing-y * {
   border: 1px solid var(--border);
   background: var(--panel-2);
   cursor: pointer;
+}
+/* The last row of the test cases: add your own. */
+.case-add {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px dashed var(--border);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+.case-add:hover {
+  color: var(--text);
+  border-color: #555a63;
 }
 .case:hover {
   border-color: #555a63;

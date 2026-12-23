@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { Step, TestCase } from '../types/trace';
 import { cls } from '../engine/format';
-import { IconEnd, IconPause, IconPlay, IconRestart, IconResume, IconStepBack, IconStepInto, IconStepOut, IconStepOver } from './icons';
+import { IconEdit, IconEnd, IconPause, IconPlay, IconPlus, IconRestart, IconResume, IconStepBack, IconStepInto, IconStepOut, IconStepOver } from './icons';
 
 export const SPEEDS = [
   { label: '0.5×', ms: 1600 },
@@ -35,6 +35,9 @@ export function Toolbar({
   cases,
   caseIndex,
   onSelectCase,
+  builtIn,
+  onAddCase,
+  onEditCase,
 }: {
   steps: Step[];
   stepIndex: number;
@@ -50,6 +53,12 @@ export function Toolbar({
   cases: TestCase[];
   caseIndex: number;
   onSelectCase: (i: number) => void;
+  /** How many test cases the problem file has. Your own examples come after them. */
+  builtIn: number;
+  /** Opens the box for your own input. Undefined when this problem's input can't be typed. */
+  onAddCase?: () => void;
+  /** Opens the box to change or delete the open example, which is one of yours. */
+  onEditCase: () => void;
 }) {
   const last = steps.length - 1;
   const atStart = stepIndex === 0;
@@ -111,6 +120,20 @@ export function Toolbar({
           </button>
         ))}
       </div>
+      {caseIndex >= builtIn && (
+        <button className="tb-btn" onClick={onEditCase} title="Change or delete your example" aria-label="Change or delete your example">
+          <IconEdit />
+        </button>
+      )}
+      <button
+        className="tb-btn"
+        onClick={onAddCase}
+        disabled={!onAddCase}
+        title={onAddCase ? 'Add your own example' : "You can't type an input for this problem"}
+        aria-label="Add your own example"
+      >
+        <IconPlus />
+      </button>
       <span className="tb-sep" />
       <span className="step-count">
         Step <b>{stepIndex + 1}</b> / {steps.length}

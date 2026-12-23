@@ -1,4 +1,4 @@
-import type { PythonSource, Solution, SolutionSource, StepContext, Value, Visual } from '../../types/trace';
+import type { PythonSource, Solution, SolutionSource, StepContext, TestCase, Value, Visual } from '../../types/trace';
 import { buildCase, describeInput, errorStep } from '../runner';
 import type { Instrumented } from '../tracer';
 import { formatPython } from './format';
@@ -121,18 +121,21 @@ export function runPythonSolution(python: PythonRuntime, src: SolutionSource): S
     const { visualize: _v, note: _n, python: _p, cases, ...rest } = src;
     solution = {
       ...rest,
-      cases: cases.map((c) => {
-        const t = python.trace(src.code, src.functionName, c.args);
-        if (t.setupError) {
-          const input = describeInput([], c.args, formatPython);
-          return { name: c.name, input, expected: c.expected, error: t.setupError, steps: [errorStep(t.setupError)] };
-        }
-        return buildCase(src, { functionName: src.functionName, params: t.params, sites: t.sites }, t, c, formatPython);
-      }),
+      cases: cases.map((c) => runPythonCase(python, src, c)),
     };
     done.set(src, solution);
   }
   return solution;
+}
+
+/** Runs a Python solution on one input. */
+export function runPythonCase(python: PythonRuntime, src: SolutionSource, c: SolutionSource['cases'][number]): TestCase {
+  const t = python.trace(src.code, src.functionName, c.args);
+  if (t.setupError) {
+    const input = describeInput([], c.args, formatPython);
+    return { name: c.name, input, expected: c.expected, error: t.setupError, steps: [errorStep(t.setupError)] };
+  }
+  return buildCase(src, { functionName: src.functionName, params: t.params, sites: t.sites }, t, c, formatPython);
 }
 
 /** What the debugger shows while Python is starting, or when it could not start: one step with a message. */
