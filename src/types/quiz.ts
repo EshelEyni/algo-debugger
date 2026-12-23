@@ -1,3 +1,5 @@
+import type { Difficulty } from './trace';
+
 /**
  * Interview questions: multiple-choice questions about one problem.
  * Each problem's questions live in src/quiz/<problem-id>.ts. See src/quiz/README.md.
@@ -5,6 +7,8 @@
 export interface QuizQuestion {
   /** The question, in plain text. May contain `code` in backticks. */
   question: string;
+  /** How hard the question itself is, not the problem. Shown as a badge. */
+  difficulty: Difficulty;
   /** Exactly four answers. */
   answers: [string, string, string, string];
   /** Index (0–3) of the correct answer in `answers`. */

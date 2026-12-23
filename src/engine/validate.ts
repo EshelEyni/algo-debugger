@@ -243,9 +243,15 @@ export function validateQuiz(id: string, questions: QuizQuestion[], problem: Pro
   }
 
   const solutionNames = problem?.solutions.map((s) => s.name) ?? [];
+  const levels = ['Easy', 'Medium', 'Hard'];
+  let hardest = 0;
   questions.forEach((q, i) => {
     const at = `question ${i + 1}`;
     if (typeof q.question !== 'string' || !q.question.trim()) err(at, 'question is empty.');
+    const level = levels.indexOf(q.difficulty);
+    if (level < 0) err(at, `difficulty is "${q.difficulty}". Allowed: ${levels.join(', ')}.`);
+    else if (level < hardest) warn(at, `${q.difficulty} comes after ${levels[hardest]}. Order the questions from easy to hard.`);
+    hardest = Math.max(hardest, level);
     if (typeof q.explanation !== 'string' || !q.explanation.trim()) err(at, 'explanation is empty.');
     if (!Array.isArray(q.answers) || q.answers.length !== 4) {
       err(at, `Needs exactly 4 answers, has ${Array.isArray(q.answers) ? q.answers.length : 0}.`);

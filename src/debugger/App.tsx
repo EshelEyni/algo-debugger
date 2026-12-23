@@ -566,6 +566,7 @@ export function App() {
                 onToggleStudied={() => toggleStudied(problem.id)}
                 quizCount={quiz.length}
                 quizBest={quizBest}
+                quizOpen={quizOpen && quiz.length > 0}
                 onOpenQuiz={() => setQuizOpen(true)}
                 onBack={() => setLeftTab('problems')}
               />

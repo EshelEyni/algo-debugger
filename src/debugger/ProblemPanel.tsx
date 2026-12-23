@@ -14,6 +14,7 @@ export function ProblemPanel({
   onToggleStudied,
   quizCount,
   quizBest,
+  quizOpen,
   onOpenQuiz,
   onBack,
 }: {
@@ -29,13 +30,15 @@ export function ProblemPanel({
   quizCount: number;
   /** Best saved quiz score, already capped at `quizCount`. */
   quizBest: number | undefined;
+  /** While the quiz is open, the approach and complexity are blurred: they give answers away. */
+  quizOpen: boolean;
   onOpenQuiz: () => void;
   /** Goes back to the problem list. */
   onBack: () => void;
 }) {
   const { formatValue } = useLanguage();
   return (
-    <div className="pp">
+    <div className={cls('pp', quizOpen && 'quiz-on')}>
       <div className="pp-head">
         <button className="pp-back" onClick={onBack} title="Back to the problem list" aria-label="Back to the problem list">
           <IconChevronLeft />
