@@ -123,8 +123,9 @@
   overflow: auto;
   padding: 16px;
 }
-.quiz-solution {
-  display: inline-block;
+.quiz-tags {
+  display: flex;
+  gap: 6px;
   margin-bottom: 8px;
 }
 .quiz-question {

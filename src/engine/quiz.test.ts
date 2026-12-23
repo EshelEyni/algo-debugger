@@ -7,6 +7,7 @@ import type { QuizQuestion } from '../types/quiz';
 
 const good: QuizQuestion = {
   question: 'Q?',
+  difficulty: 'Easy',
   answers: ['a', 'b', 'c', 'd'],
   correct: 0,
   explanation: 'Because.',
@@ -30,6 +31,7 @@ describe('validateQuiz', () => {
       { ...good, correct: 4 as unknown as QuizQuestion['correct'] },
       { ...good, question: '', explanation: ' ' },
       { ...good, solution: 'Bubble sort' },
+      { ...good, difficulty: 'Tricky' as unknown as QuizQuestion['difficulty'] },
     ];
     const msgs = validateQuiz('contains-duplicate', bad, containsDuplicate).map((i) => `${i.where}: ${i.message}`);
     expect(msgs.some((m) => m.startsWith('question 1') && m.includes('exactly 4'))).toBe(true);
@@ -38,6 +40,12 @@ describe('validateQuiz', () => {
     expect(msgs.some((m) => m.startsWith('question 4') && m.includes('correct'))).toBe(true);
     expect(msgs.filter((m) => m.startsWith('question 5')).length).toBe(2);
     expect(msgs.some((m) => m.startsWith('question 6') && m.includes('Bubble sort'))).toBe(true);
+    expect(msgs.some((m) => m.startsWith('question 7') && m.includes('difficulty'))).toBe(true);
+  });
+
+  it('warns when an easier question comes after a harder one', () => {
+    const issues = validateQuiz('contains-duplicate', [{ ...good, difficulty: 'Hard' }, good], containsDuplicate);
+    expect(issues.map((i) => [i.level, i.where])).toEqual([['warning', 'question 2']]);
   });
 
   it('errors on an unknown id and warns when the problem has no file', () => {

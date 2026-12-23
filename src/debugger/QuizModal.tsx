@@ -276,7 +276,10 @@ export function QuizModal({ title, questions, best, onFinish, onClose }: Props) 
             </>
           ) : (
             <>
-              {q.solution && <span className="pal-tag quiz-solution">{q.solution}</span>}
+              <div className="quiz-tags">
+                <span className={`diff diff-${q.difficulty.toLowerCase()}`}>{q.difficulty}</span>
+                {q.solution && <span className="tag">{q.solution}</span>}
+              </div>
               <p className="quiz-question">{richText(q.question)}</p>
               <div className="quiz-answers" ref={answersRef}>
                 {order.map((original, slot) => {

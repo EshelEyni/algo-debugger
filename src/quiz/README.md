@@ -14,6 +14,7 @@ The app shows them in a quiz. Open a problem, go to the Description tab, and cli
    export const twoSum: QuizQuestion[] = [
      {
        question: 'What does the hash map store in the one-pass solution?',
+       difficulty: 'Easy', // 'Easy', 'Medium' or 'Hard'
        answers: ['Each number → its index', 'Each index → its number', 'Only the target', 'Every pair sum'],
        correct: 0,
        explanation: 'For each `num`, we look up `target - num`. So we need to find a number fast and get its index back.',
@@ -33,7 +34,8 @@ To add a question to a problem that already has a file, just edit that file. Not
 - Exactly four answers. None empty. All different.
 - `correct` is the index (0–3) of the right answer. Write the answers in any order: the app shuffles them each time.
 - `question` and `explanation` are not empty. Text in backticks shows as code.
-- Questions show in the order they are written, so go from easy to hard.
+- `difficulty` is `'Easy'`, `'Medium'` or `'Hard'`. It is about the question, not the problem. The quiz shows it as a badge.
+- Questions show in the order they are written, so go from easy to hard. `npm run check` warns if they are out of order.
 - `solution` is optional. If set, it must match a solution's `name` in the problem file, e.g. `"Sorting"`.
 
 `npm run check` checks all of this. It also warns if the problem has no problem file yet. That is allowed, but the questions only show in the app once the problem exists.
