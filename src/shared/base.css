@@ -35,7 +35,6 @@
   --fs-3xl: 28px; /* animation hero value */
 
   /* ── Icon sizes (follow the font sizes) ── */
-  --icon-xs: var(--fs-2xs); /* breadcrumb chevron */
   --icon-sm: var(--fs-sm); /* problem status marks */
   --icon-md: var(--fs-md); /* small icon buttons */
   --icon-lg: var(--fs-lg); /* default icon */
@@ -191,4 +190,42 @@ code {
 .step-slider:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* ── Text on one line, with a button that shows the rest (OneLine.tsx) ── */
+.one-line {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.one-line-text {
+  /* Short text keeps its own width, so the button stays next to it. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.one-line-text.open {
+  max-height: 30vh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.one-line-toggle {
+  display: flex;
+  flex: none;
+  padding: 3px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.one-line-toggle:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.one-line-toggle.off {
+  visibility: hidden;
 }

@@ -123,6 +123,55 @@ export function formatValue(v: Value, seen: Set<object> = new Set()): string {
   return String(v);
 }
 
+/** The parts of a printed value: strings, brackets, commas, and the text between them. */
+const PRINTED = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|, |[[\](){}]|[^"',[\](){}]+|./gs;
+
+/**
+ * Spreads nested arrays over lines, the way Prettier does. Each inner array gets its own row:
+ *   board = [
+ *     ["1", "2"],
+ *     ["3", "4"]
+ *   ]
+ * Takes the printed text, so it works for every language. Text without nested arrays stays as it is.
+ */
+export function nestedLines(text: string): string {
+  const parts = text.match(PRINTED) ?? [];
+  /** Positions of the "[" that directly hold another array. Only these are spread. */
+  const spread = new Set<number>();
+  let open: number[] = [];
+  parts.forEach((p, i) => {
+    if ('[({'.includes(p)) {
+      const outer = open.at(-1);
+      if (p === '[' && outer !== undefined && parts[outer] === '[') spread.add(outer);
+      open.push(i);
+    } else if ('])}'.includes(p)) open.pop();
+  });
+  if (spread.size === 0) return text;
+
+  open = [];
+  let depth = 0;
+  const line = () => `\n${'  '.repeat(depth)}`;
+  return parts
+    .map((p, i) => {
+      if ('[({'.includes(p)) {
+        open.push(i);
+        if (!spread.has(i)) return p;
+        depth++;
+        return p + line();
+      }
+      if ('])}'.includes(p)) {
+        const start = open.pop();
+        if (start === undefined || !spread.has(start)) return p;
+        depth--;
+        return line() + p;
+      }
+      // A comma between the rows of a spread array, or between two parameters.
+      const outer = open.at(-1);
+      return p === ', ' && (outer === undefined || spread.has(outer)) ? `,${line()}` : p;
+    })
+    .join('');
+}
+
 /**
  * Deep equality for values: arrays, objects, Sets and Maps compare by content.
  * Safe for cycles (a linked list cycle, random pointers): a pair already being compared counts as equal.

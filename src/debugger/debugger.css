@@ -324,6 +324,7 @@ body.resizing-y * {
   background: #3b3420;
   border-bottom: 1px solid #5a4d22;
   color: #f4e3a1;
+  min-width: 0;
   min-height: 36px;
 }
 .paused-banner.finished {
@@ -340,6 +341,7 @@ body.resizing-y * {
 .pb-line {
   font-family: var(--mono);
   font-size: var(--fs-sm);
+  white-space: nowrap;
   opacity: 0.8;
 }
 .pb-note {
@@ -987,6 +989,18 @@ body.resizing-y * {
 }
 .case-io code {
   font-size: var(--fs-base);
+}
+/* A nested array: each row stays on one line. In a narrow panel it scrolls sideways, with the bar or by dragging. */
+.case-io.nested {
+  flex-direction: column;
+  gap: 2px;
+}
+.case-io.nested code {
+  max-width: 100%;
+  overflow-x: auto;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  white-space: pre;
 }
 .case-steps {
   margin-top: 4px;

@@ -15,14 +15,15 @@ import { getUserData, setUserData } from './userData';
 import { SPEEDS, Toolbar, type ToolbarActions } from './Toolbar';
 import { CodeView } from './CodeView';
 import { Sidebar } from './Sidebar';
+import { OneLine } from '../shared/OneLine';
 import { ProblemPanel } from './ProblemPanel';
 import { ConsolePanel, IterationsPanel } from './BottomPanels';
-import { IconChevronDown, IconChevronLeft, IconChevronRight, IconExternal, IconSearch } from './icons';
+import { IconChevronLeft, IconChevronRight, IconExternal, IconSearch } from './icons';
 import { Rail, Splitter } from './Splitter';
 import { buildCatalog, neighbor } from './catalog';
 import { solutionKey, useProgress } from './progress';
 import { Explorer, type Reveal } from './Explorer';
-import { LeftPanel, useLeftTab } from './LeftPanel';
+import { LeftPanel, useLeftTab, type LeftTab } from './LeftPanel';
 import { openAnimation, useRaiseAnimation } from './animationWindow';
 import { CommandPalette } from './CommandPalette';
 import { QuizModal } from './QuizModal';
@@ -39,10 +40,10 @@ import {
   fitColumns,
   resizePanel,
   shownSize,
-  useElementSize,
   useLayout,
   type Layout,
 } from './layout';
+import { useElementSize } from '../shared/useElementSize';
 
 /** Height of the paused banner plus the file tab above the code. */
 const CODE_HEADER_HEIGHT = 80;
@@ -441,10 +442,15 @@ export function App() {
   const toggle = (panel: 'left' | 'right' | 'bottom') =>
     setLayout((l) => ({ ...l, [panel]: { ...l[panel], collapsed: !l[panel].collapsed } }));
 
+  /** Shows a tab of the left panel, and opens the panel if it is closed. */
+  const showLeftTab = (tab: LeftTab) => {
+    setLeftTab(tab);
+    if (layout.left.collapsed) toggle('left');
+  };
+
   /** Breadcrumb click: open the Problems tab and jump to a topic (or the top). */
   const revealInExplorer = (category: string | null) => {
-    setLeftTab('problems');
-    if (layout.left.collapsed) toggle('left');
+    showLeftTab('problems');
     setReveal((r) => ({ category, n: (r?.n ?? 0) + 1 }));
   };
 
@@ -468,9 +474,9 @@ export function App() {
             {problem.category}
           </button>
           <span className="crumb-sep">›</span>
-          <button className="crumb current" onClick={() => setPaletteOpen(true)} title="Search problems (Ctrl K)">
+          <button className="crumb current" onClick={() => showLeftTab('description')} title="Show the description">
+            {entry?.num != null && <span className="crumb-num">({entry.num})</span>}
             <span className="crumb-text">{problem.title}</span>
-            <IconChevronDown />
           </button>
         </nav>
         <div className="pnav">
@@ -589,7 +595,7 @@ export function App() {
           <div className={cls('paused-banner', finished && 'finished')}>
             <span className="pb-state">{finished ? 'Finished' : playing ? 'Running' : 'Paused'}</span>
             <span className="pb-line">line {step.line}</span>
-            <span className="pb-note">{step.note}</span>
+            <OneLine className="pb-note">{step.note}</OneLine>
           </div>
           <div className="file-bar">
           <div className="file-tab" role="tablist" aria-label="Solutions">

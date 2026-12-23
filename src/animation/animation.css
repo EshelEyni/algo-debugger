@@ -6,6 +6,8 @@ body {
   /* In a wide window, the header, the code line and the footer keep their content in the middle, at most 1200px wide. */
   --bar-pad: max(22px, (100% - 1200px) / 2);
   display: grid;
+  /* Never wider than the window, also when the header holds a very long line. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto auto;
   height: 100%;
 }
@@ -49,9 +51,14 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 32px;
   padding: 12px var(--bar-pad);
   border-bottom: 1px solid var(--border);
   background: rgba(0, 0, 0, 0.15);
+}
+.anim-about {
+  flex: 1;
+  min-width: 0;
 }
 .anim-title {
   font-size: var(--fs-lg);
@@ -63,6 +70,8 @@ body {
 }
 .anim-right {
   display: flex;
+  flex: none;
+  white-space: nowrap;
   align-items: center;
   gap: 14px;
 }
@@ -576,6 +585,116 @@ body {
   }
 }
 
+/* ── Sudoku board (a grid with `box`) ── */
+/* The board is on the left, and the rest of the step is on the right. In a narrow window, the rest goes below. */
+.stage.split {
+  container-type: size;
+  flex-flow: row wrap;
+  align-content: safe center;
+  gap: 14px 48px;
+  padding: 10px 20px;
+}
+/* The first note holds the whole board as text. Two lines are enough, so the real board keeps its room. */
+.stage.split + .caption {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  /* A border, because the third line would show inside bottom padding. */
+  padding-bottom: 0;
+  border-bottom: 16px solid transparent;
+}
+.stage-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  /* A fixed width, so the board does not move when the text changes. */
+  width: 350px;
+  flex-shrink: 0;
+}
+.sudoku {
+  /* As big as the stage allows. 44px is the label and the numbers. 442px is also the side part and the gap. */
+  --cell: clamp(26px, min((100cqh - 44px) / 9, (100cqw - 442px) / 9), 60px);
+  --thin: #4a4e59;
+  --thick: #aab0bd;
+  flex-shrink: 0;
+}
+@container (max-width: 700px) {
+  .sudoku {
+    /* Leaves room for the message below the board. */
+    --cell: clamp(26px, min((100cqh - 120px) / 9, (100cqw - 44px) / 9), 40px);
+  }
+}
+.sudoku .arr-label {
+  line-height: 20px;
+  padding-left: 22px;
+  /* A long label does not make the board wider. */
+  width: 0;
+  white-space: nowrap;
+}
+.sudoku-body {
+  display: grid;
+  align-items: center;
+  /* Balances the row numbers, so the board is in the middle. */
+  padding-right: 22px;
+}
+.sudoku .grid-idx {
+  height: 18px;
+}
+.scell {
+  width: var(--cell);
+  height: var(--cell);
+  display: grid;
+  place-items: center;
+  font: 600 calc(var(--cell) * 0.58) / 1 var(--sans);
+  color: #f1f3f4;
+  background: #24262d;
+  border: 0 solid var(--thin);
+  border-width: 1px 0 0 1px;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.scell.box-top {
+  border-top: 3px solid var(--thick);
+}
+.scell.box-left {
+  border-left: 3px solid var(--thick);
+}
+.scell.box-bottom {
+  border-bottom: 3px solid var(--thick);
+}
+.scell.box-right {
+  border-right: 3px solid var(--thick);
+}
+.scell.shaded {
+  background: #2f3b54;
+}
+.scell.cell-dim,
+.scell.cell-done {
+  color: #858a96;
+  opacity: 1;
+}
+.scell.cell-compare {
+  color: #fdd663;
+  box-shadow: none;
+}
+.scell.cell-active {
+  color: #fff;
+  background: #3b78e7;
+  box-shadow: none;
+}
+.scell.cell-match {
+  color: #a8e6bc;
+  background: #1e3a29;
+  box-shadow: none;
+}
+.scell.cell-mismatch {
+  color: #fff;
+  background: #c5392f;
+}
+
 /* ── Graphs ── */
 .graph {
   display: flex;
@@ -759,6 +878,20 @@ body {
   color: #15161a;
   background: var(--pc);
   white-space: nowrap;
+}
+/* Small cells, for a grid that supports the main one. */
+.grid-vis.compact {
+  margin-bottom: 0;
+}
+.grid-vis.compact .gcell {
+  width: 26px;
+  height: 26px;
+  border-width: 1px;
+  border-radius: 5px;
+  font-size: var(--fs-base);
+}
+.grid-vis.compact .gcell.cell-dim {
+  opacity: 0.5;
 }
 /* The shared cell colors, again for grid cells (.gcell sets its own base colors above). */
 .gcell.cell-active {

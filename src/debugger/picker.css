@@ -61,11 +61,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.crumb.current svg {
+.crumb-num {
   flex: none;
-  width: var(--icon-xs);
-  height: var(--icon-xs);
-  color: var(--muted);
 }
 .crumb-sep {
   flex: none;

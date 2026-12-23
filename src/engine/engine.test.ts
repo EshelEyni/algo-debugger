@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { evalExpr, syntaxError } from './evaluate';
 import { executedLines, iterationRows, nextBreakpointStep } from './player';
 import { tokenizeJs } from './js-tokens';
-import { childEntries, className, EntriesList, formatValue, MapEntry, sameValue } from './format';
+import { childEntries, className, EntriesList, formatValue, MapEntry, nestedLines, sameValue } from './format';
 import { instrument, objectId, trace, MAX_STEPS } from './tracer';
 import { defineProblem, describeChanges, occurrenceIds } from './runner';
 import { validateAll, validateProblem } from './validate';
@@ -61,6 +61,30 @@ describe('evalExpr', () => {
     expect(evalExpr('nums.nope()', vars)).toMatchObject({ ok: false, kind: 'error' });
     expect(syntaxError('nums[i')).not.toBeNull();
     expect(syntaxError('nums[i] === nums[i - 1]')).toBeNull();
+  });
+});
+
+describe('nestedLines', () => {
+  it('gives each inner array its own row', () => {
+    expect(nestedLines('board = [["1", "."], ["[", ","]], k = 2')).toBe(
+      'board = [\n  ["1", "."],\n  ["[", ","]\n],\nk = 2',
+    );
+    expect(nestedLines("a = [[[1, 2], [3]], []]")).toBe('a = [\n  [\n    [1, 2],\n    [3]\n  ],\n  []\n]');
+  });
+
+  it('leaves text without nested arrays as it is', () => {
+    for (const text of ['nums = [1, 2, 3], target = 7', 's = "[[a], [b]]"', '[]', 'Map(1) {"a" => [1, 2]}', "it's [1]"]) {
+      expect(nestedLines(text)).toBe(text);
+    }
+  });
+
+  it('changes only the line breaks, for every test case', () => {
+    for (const p of problems) {
+      for (const c of p.solutions[0].cases) {
+        const joined = nestedLines(c.input).replace(/,\n */g, ', ').replace(/\n */g, '');
+        expect(joined).toBe(c.input);
+      }
+    }
   });
 });
 

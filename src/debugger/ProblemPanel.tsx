@@ -1,8 +1,20 @@
 import { solutionFile, type ProblemView } from '../types/trace';
 import type { Issue } from '../engine/validate';
-import { cls } from '../engine/format';
+import { cls, nestedLines } from '../engine/format';
 import { useLanguage } from '../shared/LanguageContext';
+import { dragScroll } from './dragScroll';
 import { IconChevronLeft } from './icons';
+
+/** The input or the expected value of a test case. Nested arrays get one row per inner array, below the label. */
+function CaseValue({ label, text }: { label: string; text: string }) {
+  const lines = nestedLines(text);
+  return (
+    <div className={cls('case-io', lines !== text && 'nested')}>
+      <span>{label}</span>
+      <code {...dragScroll}>{lines}</code>
+    </div>
+  );
+}
 
 export function ProblemPanel({
   problem,
@@ -97,14 +109,8 @@ export function ProblemPanel({
         {problem.cases.map((c, i) => (
           <button key={i} className={cls('case', i === caseIndex && 'selected')} onClick={() => onSelectCase(i)}>
             <div className="case-name">{c.name}</div>
-            <div className="case-io">
-              <span>Input</span>
-              <code>{c.input}</code>
-            </div>
-            <div className="case-io">
-              <span>Expected</span>
-              <code>{formatValue(c.expected)}</code>
-            </div>
+            <CaseValue label="Input" text={c.input} />
+            <CaseValue label="Expected" text={formatValue(c.expected)} />
             <div className="case-steps">{c.steps.length} steps</div>
           </button>
         ))}

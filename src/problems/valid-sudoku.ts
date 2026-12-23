@@ -1,4 +1,4 @@
-import type { ArrayVisual, CellState, SolutionSource, StepContext, Value, Visual } from '../types/trace';
+import type { CellState, GridVisual, SolutionSource, StepContext, Value, Visual } from '../types/trace';
 import { defineProblem } from '../engine/runner';
 
 /*
@@ -8,7 +8,8 @@ import { defineProblem } from '../engine/runner';
  * - Hash sets: one Set per row, column and box
  * - Bitmask:   one number per row, column and box, where bit d - 1 means "digit d is here"
  *
- * The board is drawn as 9 arrays, one per row. Box b covers rows 3·⌊b/3⌋.. and columns 3·(b % 3)..
+ * The board is drawn as one Sudoku board. Beside it, a small grid shows what the code remembers
+ * about the current row, column and box. Box b covers rows 3·⌊b/3⌋.. and columns 3·(b % 3)..
  *
  * The steps are not written here. The app runs each solution on each test case and
  * records every line (src/engine/tracer.ts). visualize() only draws the real values.
@@ -34,48 +35,159 @@ const CASES = [
 ];
 
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
-const cells = (list: [number, CellState][]) => [...new Map(list)].map(([index, state]) => ({ index, state }));
 const boxOf = (r: number, c: number) => Math.floor(r / 3) * 3 + Math.floor(c / 3);
 
-function returnedMessage(ctx: StepContext): Visual['message'] {
-  return { text: `Returned ${ctx.returned}`, tone: ctx.returned ? 'success' : 'danger' };
+/** The lines of the duplicate check and its answer. They are the same in both solutions. */
+const CHECK = 12;
+const RETURN_FALSE = 13;
+
+type Cell = { r: number; c: number };
+const boardOf = (ctx: StepContext) => ctx.vars.board as string[][];
+/** True when the last pass of a loop is over. The loop variable is then one past the end (or, in Python, still at it). */
+const loopEnds = (ctx: StepContext) => ctx.kind === 'loop' && !ctx.cond;
+
+/** What two cells share, e.g. ["row 2", "box 0"]. */
+function sharedUnits(a: Cell, b: Cell): string[] {
+  const units: string[] = [];
+  if (a.r === b.r) units.push(`row ${a.r}`);
+  if (a.c === b.c) units.push(`column ${a.c}`);
+  if (boxOf(a.r, a.c) === boxOf(b.r, b.c)) units.push(`box ${boxOf(a.r, a.c)}`);
+  return units;
+}
+
+/** The digits the code already read in the row, column and box of `at`. The code compares `at` with these. */
+function earlierPeers(board: string[][], at: Cell): Cell[] {
+  return board
+    .flatMap((row, r) => row.map((_, c) => ({ r, c })))
+    .filter((p) => board[p.r][p.c] !== '.' && (p.r < at.r || (p.r === at.r && p.c < at.c)) && sharedUnits(at, p).length > 0);
+}
+
+/** The earlier cells with the same digit as `at`. */
+const clashes = (board: string[][], at: Cell) => earlierPeers(board, at).filter((p) => board[p.r][p.c] === board[at.r][at.c]);
+
+/** Where the digit at `at` already is, e.g. "row 2 and box 0". */
+const clashUnits = (board: string[][], at: Cell) =>
+  [...new Set(clashes(board, at).flatMap((p) => sharedUnits(at, p)))].join(' and ');
+
+/** The cell the code is on. After "return false", r and c are gone, so it is found again: the first cell that clashes. */
+function currentCell(ctx: StepContext): Cell | undefined {
+  const board = boardOf(ctx);
+  if (ctx.done && ctx.returned === false) {
+    return board.flatMap((row, r) => row.map((_, c) => ({ r, c }))).find((at) => clashes(board, at).length > 0);
+  }
+  const r = ctx.vars.r as number | undefined;
+  const c = ctx.vars.c as number | undefined;
+  return r === undefined || c === undefined || loopEnds(ctx) ? undefined : { r, c };
 }
 
 /**
- * The board, one array per row, with the current cell (r, c) marked. The label of row r says r and c.
- * While the duplicate check runs (`checkLine`), the cells of the same row, column and box that hold a digit
- * turn yellow, and a cell with the same digit turns red.
+ * The board. The current cell is blue. Its row, column and box have a lighter background.
+ * Digits the code has not read yet are gray. During the check, the digits it is compared with are yellow.
+ * When one of them is the same digit, both cells are red.
  */
-function boardVisual(ctx: StepContext, checkLine: number): ArrayVisual[] {
-  const board = ctx.vars.board as string[][];
-  const r = ctx.vars.r as number | undefined;
-  const c = ctx.vars.c as number | undefined;
-  const here = r !== undefined && c !== undefined && r < 9 && c < 9;
-  const checking = here && ctx.line === checkLine;
-  const failed = here && ctx.line === checkLine + 1;
-  const val = here ? board[r][c] : undefined;
-  return board.map((row, rr) => {
-    const current = here && rr === r;
-    const arr: ArrayVisual = { id: `board-${rr}`, label: current ? `board[${rr}]  ← r = ${r}, c = ${c}` : `board[${rr}]`, values: row, compact: true };
-    const list: [number, CellState][] = [];
+function boardGrid(ctx: StepContext): GridVisual {
+  const board = boardOf(ctx);
+  const at = currentCell(ctx);
+  const checking = ctx.line === CHECK || ctx.line === RETURN_FALSE || ctx.done;
+  const r = at?.r ?? (ctx.vars.r as number | undefined);
+  // After the loops, r is gone and every digit was read. Lines 1 to 4 come before them.
+  const wasRead = (p: Cell) => {
+    if (r === undefined) return ctx.line > RETURN_FALSE;
+    return p.r < r || (p.r === r && (loopEnds(ctx) || p.c < (at?.c ?? 0)));
+  };
+
+  const states = new Map<string, CellState>();
+  const mark = (p: Cell, state: CellState) => states.set(`${p.r},${p.c}`, state);
+  const shaded: Cell[] = [];
+  board.forEach((row, rr) =>
     row.forEach((v, cc) => {
-      if (v === '.') list.push([cc, 'dim']);
-      else if (here && (rr < r! || (rr === r && cc < c!))) list.push([cc, 'done']);
+      const p = { r: rr, c: cc };
+      if (at && sharedUnits(at, p).length > 0) shaded.push(p);
+      if (v === '.') return;
+      if (ctx.done && ctx.returned === true) mark(p, 'match');
+      else if (!wasRead(p)) mark(p, 'dim');
+    }),
+  );
+  if (at) {
+    const filled = checking && board[at.r][at.c] !== '.';
+    const same = filled ? clashes(board, at) : [];
+    if (filled) earlierPeers(board, at).forEach((p) => mark(p, 'compare'));
+    same.forEach((p) => mark(p, 'mismatch'));
+    mark(at, same.length > 0 ? 'mismatch' : 'active');
+  }
+  let label = 'board';
+  if (ctx.done) label = at ? `board: two ${board[at.r][at.c]}s in ${clashUnits(board, at)}` : 'board: no digit repeats';
+  return {
+    id: 'board',
+    label,
+    box: 3,
+    rows: board.map((row) => row.map((v) => (v === '.' ? '' : v))),
+    cells: [...states].map(([key, state]) => {
+      const [cr, cc] = key.split(',').map(Number);
+      return { r: cr, c: cc, state };
+    }),
+    shaded,
+  };
+}
+
+/**
+ * What the code remembers about the current row, column and box: one line each, and one slot per digit.
+ * `has` reads the real Set or bitmask. `show` gives the text of a slot.
+ * The slot of the current digit is blue when it is free, red when the digit is already there, and green when it was just added.
+ */
+function memoryGrid<T>(
+  ctx: StepContext,
+  label: string,
+  has: (unit: T, digit: number) => boolean,
+  show: (on: boolean, digit: number) => Value,
+): GridVisual {
+  const at = currentCell(ctx);
+  const digit = at && ctx.line > 10 ? Number(boardOf(ctx)[at.r][at.c]) : undefined;
+  const units: [string, number | undefined][] = [
+    ['rows', at?.r],
+    ['cols', at?.c],
+    ['boxes', at && boxOf(at.r, at.c)],
+  ];
+  const cells: GridVisual['cells'] = [];
+  const rows = units.map(([name, index], line) => {
+    const unit = index === undefined ? undefined : (ctx.vars[name] as T[] | undefined)?.[index];
+    return DIGITS.map((_, c): Value => {
+      if (unit === undefined) return '';
+      const on = has(unit, c + 1);
+      if (c + 1 === digit) cells.push({ r: line, c, state: !on ? 'active' : ctx.line <= RETURN_FALSE ? 'mismatch' : 'match' });
+      else if (!on) cells.push({ r: line, c, state: 'dim' });
+      return show(on, c + 1);
     });
-    if (here && (checking || failed)) {
-      row.forEach((v, cc) => {
-        const peer = rr === r || cc === c || boxOf(rr, cc) === boxOf(r!, c!);
-        if (!peer || v === '.' || (rr === r && cc === c)) return;
-        list.push([cc, v === val ? 'mismatch' : 'compare']);
-      });
-    }
-    if (current) {
-      list.push([c!, failed ? 'mismatch' : 'active']);
-      if (val !== '.') arr.lifted = [c!];
-    }
-    arr.cells = cells(list);
-    return arr;
   });
+  return {
+    id: 'memory',
+    label,
+    compact: true,
+    rows,
+    rowLabels: units.map(([name, index]) => (index === undefined ? name : `${name}[${index}]`)),
+    colLabels: DIGITS,
+    cells,
+  };
+}
+
+/** The result of the check, and the answer at the end. The board's label then gives the reason. */
+function messageOf(ctx: StepContext): Visual['message'] {
+  if (ctx.done) return { text: `Returned ${ctx.returned}`, tone: ctx.returned ? 'success' : 'danger' };
+  const at = currentCell(ctx);
+  if (!at) return undefined;
+  const board = boardOf(ctx);
+  const val = board[at.r][at.c];
+  if (ctx.line === RETURN_FALSE || (ctx.line === CHECK && ctx.cond)) {
+    return { text: `${val} is already in ${clashUnits(board, at)}`, tone: 'danger' };
+  }
+  if (ctx.line === CHECK) return { text: `${val} is new in its row, column and box`, tone: 'info' };
+  return undefined;
+}
+
+/** The board, with the memory beside it. The last step has only the board and the answer. */
+function draw(ctx: StepContext, memory: GridVisual): Visual {
+  const message = messageOf(ctx);
+  return { arrays: [], grids: ctx.done ? [boardGrid(ctx)] : [boardGrid(ctx), memory], ...(message && { message }) };
 }
 
 // ════════════════════════════ Solution 1: Hash sets ════════════════════════════
@@ -138,37 +250,8 @@ const hashSets: SolutionSource = {
   iterationColumns: ['r', 'rows[r]'],
   cases: CASES,
   visualize(ctx) {
-    const arrays = boardVisual(ctx, 12);
-    const r = ctx.vars.r as number | undefined;
-    const c = ctx.vars.c as number | undefined;
-    const val = ctx.vars.val as string | undefined;
-    const box = ctx.vars.box as number | undefined;
-    const rows = ctx.vars.rows as Set<Value>[] | undefined;
-    const cols = ctx.vars.cols as Set<Value>[] | undefined;
-    const boxes = ctx.vars.boxes as Set<Value>[] | undefined;
-    // The three Sets of the current cell, each drawn as its digits.
-    const setRow = (id: string, set: Set<Value> | undefined) => {
-      if (!set) return;
-      const values = [...set];
-      const arr: ArrayVisual = { id, label: id, values, ids: values.map(String), compact: true };
-      const hit = val === undefined ? -1 : values.indexOf(val);
-      if (ctx.line >= 12 && ctx.line <= 13 && hit >= 0) {
-        arr.cells = cells([[hit, 'mismatch']]);
-        arr.lifted = [hit];
-      }
-      arrays.push(arr);
-    };
-    if (r !== undefined && c !== undefined && r < 9 && c < 9 && rows && cols && boxes) {
-      setRow(`rows[${r}]`, rows[r]);
-      setRow(`cols[${c}]`, cols[c]);
-      if (box !== undefined) setRow(`boxes[${box}]`, boxes[box]);
-    }
-    let message: Visual['message'];
-    if (ctx.kind === 'test' && ctx.line === 12) {
-      message = ctx.cond ? { text: `${val} is already there`, tone: 'danger' } : { text: `${val} is new here`, tone: 'info' };
-    }
-    if (ctx.done) message = returnedMessage(ctx);
-    return message ? { arrays, message } : { arrays };
+    const has = (set: Set<Value>, digit: number) => set.has(String(digit));
+    return draw(ctx, memoryGrid(ctx, 'Digits in the Sets', has, (on, digit) => (on ? digit : '')));
   },
 };
 
@@ -228,42 +311,18 @@ const bitmask: SolutionSource = {
   iterationColumns: ['r', 'rows[r].toString(2)'],
   cases: CASES,
   visualize(ctx) {
-    const arrays = boardVisual(ctx, 12);
-    const board = ctx.vars.board as string[][];
-    const r = ctx.vars.r as number | undefined;
-    const c = ctx.vars.c as number | undefined;
-    const box = ctx.vars.box as number | undefined;
+    const has = (mask: number, digit: number) => ((mask >> (digit - 1)) & 1) === 1;
+    const memory = memoryGrid(ctx, 'One bit per digit', has, (on) => (on ? 1 : 0));
+    // The bit of the current digit goes above the three masks it is compared with.
     const bit = ctx.vars.bit as number | undefined;
-    const rows = ctx.vars.rows as number[] | undefined;
-    const cols = ctx.vars.cols as number[] | undefined;
-    const boxes = ctx.vars.boxes as number[] | undefined;
-    const here = r !== undefined && c !== undefined && r < 9 && c < 9;
-    const digit = here && bit !== undefined && board[r][c] !== '.' ? Math.log2(bit) : undefined;
-    // A mask drawn as 9 bits, digit 1 on the left. The current digit's bit is yellow, or red if it is already set.
-    const bitsRow = (id: string, mask: number | undefined) => {
-      if (mask === undefined) return;
-      const values = DIGITS.map((_, d) => (mask >> d) & 1);
-      const arr: ArrayVisual = { id, label: `${id} = ${mask}`, values, indexLabels: DIGITS, compact: true };
-      const list: [number, CellState][] = values.flatMap((b, d): [number, CellState][] => (b ? [] : [[d, 'dim']]));
-      if (digit !== undefined && ctx.line >= 10 && ctx.line <= 13) {
-        list.push([digit, values[digit] ? 'mismatch' : 'compare']);
-        arr.lifted = [digit];
-      }
-      arr.cells = cells(list);
-      arrays.push(arr);
-    };
-    if (here && rows && cols && boxes) {
-      if (bit !== undefined) bitsRow('bit', bit);
-      bitsRow(`rows[${r}]`, rows[r]);
-      bitsRow(`cols[${c}]`, cols[c]);
-      if (box !== undefined) bitsRow(`boxes[${box}]`, boxes[box]);
-    }
-    let message: Visual['message'];
-    if (ctx.kind === 'test' && ctx.line === 12 && digit !== undefined) {
-      message = ctx.cond ? { text: `Bit for ${digit + 1} is already set`, tone: 'danger' } : { text: `${digit + 1} is new here`, tone: 'info' };
-    }
-    if (ctx.done) message = returnedMessage(ctx);
-    return message ? { arrays, message } : { arrays };
+    const bits = DIGITS.map((_, c): Value => (bit === undefined ? '' : has(bit, c + 1) ? 1 : 0));
+    const bitCells = bits.flatMap((b, c) => (b === '' ? [] : [{ r: 0, c, state: (b ? 'active' : 'dim') as CellState }]));
+    return draw(ctx, {
+      ...memory,
+      rows: [bits, ...memory.rows],
+      rowLabels: ['bit', ...memory.rowLabels!],
+      cells: [...bitCells, ...memory.cells!.map((x) => ({ ...x, r: x.r + 1 }))],
+    });
   },
 };
 

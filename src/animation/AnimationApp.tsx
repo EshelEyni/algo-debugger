@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { openChannel, type Channel, type Command, type StateMessage } from '../engine/sync';
 import { LANGUAGES } from '../engine/language';
 import { LanguageContext } from '../shared/LanguageContext';
+import { OneLine } from '../shared/OneLine';
 import { ValueView } from '../shared/ValueView';
 import { ArrayList } from './ArrayView';
 import { GraphView } from './GraphView';
@@ -131,16 +132,76 @@ export function AnimationApp() {
   // The tabs show when any step of this run has an extra animation, so they don't jump in and out.
   const showScene = sceneKind !== undefined && view === 'scene';
 
+  // A Sudoku board fills the height of the stage. Everything else then goes beside it.
+  const grids = step.visual.grids ?? [];
+  const boards = showScene ? [] : grids.filter((g) => g.box);
+
+  const content = (
+    <>
+      <div className="pill-slot">
+        <AnimatePresence mode="popLayout">
+          {step.visual.message && (
+            <motion.div
+              key={step.visual.message.text}
+              className={`pill tone-${step.visual.message.tone}`}
+              initial={{ opacity: 0, y: -8, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.25 }}
+            >
+              {step.visual.message.text}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {showScene ? (
+        step.visual.scene && <SceneView scene={step.visual.scene} />
+      ) : (
+        <>
+          {step.visual.graphs?.map((g) => <GraphView key={g.id} g={g} />)}
+
+          {grids.filter((g) => !boards.includes(g)).map((g) => <GridView key={g.id} g={g} />)}
+
+          <ArrayList arrays={step.visual.arrays} />
+        </>
+      )}
+
+      <div className="vars-strip">
+        {scalars.map(([k, v]) => (
+          <span className="chip" key={k}>
+            <span className="chip-k">{k}</span>
+            <span className="chip-eq">=</span>
+            <motion.span key={JSON.stringify(v)} initial={{ scale: 1.35 }} animate={{ scale: 1 }} className="chip-v">
+              <ValueView value={v} />
+            </motion.span>
+          </span>
+        ))}
+      </div>
+
+      {finished && (
+        <motion.div
+          className="returned"
+          initial={{ opacity: 0, scale: 0.85 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+        >
+          <span>{frame.output ?? 'return'}</span> <ValueView value={step.returned!} />
+        </motion.div>
+      )}
+    </>
+  );
+
   return (
     <LanguageContext value={language}>
     <div className="anim">
       <header className="anim-head">
-        <div>
+        <div className="anim-about">
           <div className="anim-title">{frame.title}</div>
-          <div className="anim-sub">
+          <OneLine className="anim-sub">
             {frame.file && <>{frame.file} · </>}
             {frame.caseName} · <code>{frame.input}</code>
-          </div>
+          </OneLine>
         </div>
         <div className="anim-right">
           {status === 'closed' && <span className="anim-closed">Debugger closed</span>}
@@ -181,59 +242,16 @@ export function AnimationApp() {
         </code>
       </div>
 
-      <main className="stage">
-        <div className="pill-slot">
-          <AnimatePresence mode="popLayout">
-            {step.visual.message && (
-              <motion.div
-                key={step.visual.message.text}
-                className={`pill tone-${step.visual.message.tone}`}
-                initial={{ opacity: 0, y: -8, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8 }}
-                transition={{ duration: 0.25 }}
-              >
-                {step.visual.message.text}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {showScene ? (
-          step.visual.scene && <SceneView scene={step.visual.scene} />
-        ) : (
-          <>
-            {step.visual.graphs?.map((g) => <GraphView key={g.id} g={g} />)}
-
-            {step.visual.grids?.map((g) => <GridView key={g.id} g={g} />)}
-
-            <ArrayList arrays={step.visual.arrays} />
-          </>
-        )}
-
-        <div className="vars-strip">
-          {scalars.map(([k, v]) => (
-            <span className="chip" key={k}>
-              <span className="chip-k">{k}</span>
-              <span className="chip-eq">=</span>
-              <motion.span key={JSON.stringify(v)} initial={{ scale: 1.35 }} animate={{ scale: 1 }} className="chip-v">
-                <ValueView value={v} />
-              </motion.span>
-            </span>
+      {boards.length > 0 ? (
+        <main className="stage split">
+          {boards.map((g) => (
+            <GridView key={g.id} g={g} />
           ))}
-        </div>
-
-        {finished && (
-          <motion.div
-            className="returned"
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-          >
-            <span>{frame.output ?? 'return'}</span> <ValueView value={step.returned!} />
-          </motion.div>
-        )}
-      </main>
+          <div className="stage-side">{content}</div>
+        </main>
+      ) : (
+        <main className="stage">{content}</main>
+      )}
 
       <motion.p key={state.stepIndex} className="caption" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
         {step.note}

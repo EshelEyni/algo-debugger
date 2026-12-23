@@ -239,6 +239,20 @@ export interface GridVisual {
   lifted?: { r: number; c: number }[];
   /** Named tags on cells, like an array's pointers. */
   pointers?: { name: string; r: number; c: number; color?: PointerColor }[];
+  /**
+   * Draw it as a Sudoku board: cells touch, and thick lines go around every box × box block. E.g. 3 for Sudoku.
+   * The board grows with the window, and everything else in the step goes beside it.
+   * Here, `dim` and `done` only fade the digit, not the cell. Pointers and `lifted` are not drawn.
+   */
+  box?: number;
+  /** For a grid with `box`: cells with a light background, e.g. the row, column and box of the current cell. */
+  shaded?: { r: number; c: number }[];
+  /** Text at the left of each row instead of its number, e.g. "rows[2]". */
+  rowLabels?: string[];
+  /** Text above each column instead of its number. */
+  colLabels?: string[];
+  /** Use small cells, e.g. for a grid that only supports the main one. */
+  compact?: boolean;
 }
 
 /**
@@ -325,7 +339,7 @@ export interface ArrayVisual {
   indexLabels?: string[];
   /**
    * Use small cells. Arrays with 13 or more cells are always small.
-   * Set it for short arrays that come in groups, like the 9 rows of a Sudoku board.
+   * Set it for short arrays that come in groups.
    */
   compact?: boolean;
   /**
