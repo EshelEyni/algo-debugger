@@ -20,10 +20,20 @@ const CASES = [
 function s2Array(s2: string, from: number | undefined, len: number, state: 'active' | 'match' | 'mismatch' = 'active') {
   const a = array('s2', s2.split(''));
   if (from !== undefined && from >= 0 && from + len <= s2.length) {
-    pointer(a, 'start', from, 'blue');
     mark(a, range(from, from + len, state));
   }
   return a;
+}
+
+/**
+ * The last window the run checked: the permutation it found, or the last window of s2.
+ * Once the function returns, i and r are gone, so the end of the run finds its window here.
+ */
+function lastWindow(s1: string, s2: string, found: boolean): number {
+  const sorted = (s: string) => s.split('').sort().join('');
+  const last = s2.length - s1.length;
+  if (found) for (let k = 0; k < last; k++) if (sorted(s2.slice(k, k + s1.length)) === sorted(s1)) return k;
+  return last;
 }
 
 // ════════════════════════════ Solution 1: Sort each window ════════════════════════════
@@ -73,7 +83,11 @@ const sortWindows: SolutionSource = {
     const i = ctx.vars.i as number | undefined;
     const sub = ctx.vars.sub as string | undefined;
     const test = ctx.line === 5 && ctx.kind === 'test';
-    const a = s2Array(s2, i, s1.length, test ? (ctx.cond ? 'match' : 'mismatch') : 'active');
+    // The window stays in place when the loop is over.
+    const over = ctx.done || ctx.line === 9 || (i !== undefined && i + s1.length > s2.length);
+    const from = over ? lastWindow(s1, s2, ctx.returned === true) : i;
+    const a = s2Array(s2, from, s1.length, test ? (ctx.cond ? 'match' : 'mismatch') : 'active');
+    if (i !== undefined && i + s1.length <= s2.length) pointer(a, 'i', i, 'blue');
     let message: Visual['message'];
     if (test && sub !== undefined) {
       const sorted = sub.split('').sort().join('');
@@ -152,13 +166,16 @@ const slidingCounts: SolutionSource = {
     const n = s1.length;
     // The window is s2[r - n + 1 .. r] once r exists. Before that it is the first n letters (being counted).
     let from: number | undefined;
-    if (r !== undefined) from = r < s2.length ? (ctx.line >= 16 ? r - n + 1 : r - n) : undefined;
+    // It stays in place when the loop is over.
+    if (ctx.done || ctx.line === 21) from = lastWindow(s1, s2, ctx.returned === true);
+    else if (r !== undefined) from = ctx.line >= 16 ? r - n + 1 : r - n;
     else if (i !== undefined || ctx.line >= 11) from = 0;
     const test = ctx.kind === 'test' && (ctx.line === 11 || ctx.line === 17);
     const a = s2Array(s2, from, n, test ? (ctx.cond ? 'match' : 'mismatch') : 'active');
     const s1a = array('s1', s1.split(''));
     if (i !== undefined && ctx.loop?.line === 7 && i < n) {
       pointer(s1a, 'i', i, 'blue');
+      pointer(a, 'i', i, 'blue');
       lift(s1a, i);
       lift(a, i);
     }
