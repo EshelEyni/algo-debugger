@@ -391,6 +391,65 @@ body {
   font: var(--fs-sm) var(--mono);
   color: var(--faint);
 }
+/* An array of indexes, with the values they point to in a row under it (ValuesRow.tsx).
+   The two outer columns are equally wide, so the cells stay in the middle with the label at their left. */
+.arr.with-values {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 4px 12px;
+  padding-bottom: 16px;
+}
+.arr.with-values > .arr-label,
+.arr.with-values > .arr-body,
+.values-row {
+  grid-column: 2;
+}
+.values-label {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: end;
+  justify-self: end;
+  padding-bottom: 7px;
+  font: 600 var(--fs-base) var(--mono);
+  color: var(--v-name);
+  white-space: nowrap;
+}
+.values-row {
+  grid-row: 3;
+  display: flex;
+  gap: 14px;
+  min-height: 52px;
+}
+.arr.compact .values-row {
+  gap: 3px;
+}
+.values-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.values-arrow {
+  font: var(--fs-sm)/1 var(--mono);
+  color: var(--muted);
+}
+.values-box {
+  min-width: 44px;
+  padding: 3px 8px;
+  text-align: center;
+  border-radius: 8px;
+  border-width: 1px;
+  border-style: solid;
+  font: 600 var(--fs-xl) var(--mono);
+}
+.values-box.cell-idle {
+  border-color: #41444d;
+}
+.arr.compact .values-box {
+  min-width: 0;
+  padding: 1px 3px;
+  font-size: var(--fs-2xs);
+}
 
 /* ── Pointers ── */
 .arr-pointers {

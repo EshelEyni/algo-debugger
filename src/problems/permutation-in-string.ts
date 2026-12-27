@@ -196,9 +196,12 @@ const slidingCounts: SolutionSource = {
       if (test && need && have) mark(c, values.flatMap((_, k) => (need[k] !== have[k] ? [[k, 'mismatch'] as const] : [])));
       return c;
     };
+    const h = counts('have', have);
+    // The letter that leaves the window is red in s2, and so is its count.
+    if (h && r !== undefined && ctx.line === 16) mark(h, [[LETTERS.indexOf(s2[r - n]), 'mismatch']]);
     let message: Visual['message'];
     if (test) message = ctx.cond ? { text: 'Counts match: found a permutation', tone: 'success' } : { text: 'Counts differ', tone: 'info' };
-    return visual(ctx, [s1a, a, counts('need', need), counts('have', have)], message);
+    return visual(ctx, [s1a, a, counts('need', need), h], message);
   },
 };
 

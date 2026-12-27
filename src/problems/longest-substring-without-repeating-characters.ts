@@ -144,6 +144,7 @@ const slidingWindow: SolutionSource = {
     const a = array('s', s.split(''));
     pointer(a, 'l', l, 'blue');
     pointer(a, 'r', r, 'orange');
+    const set = setArray('charSet', ctx.vars.charSet as Set<Value> | undefined);
     let message: Visual['message'];
     if (l !== undefined && r !== undefined && r < s.length) {
       mark(a, [...range(0, l, 'done'), ...range(l, r, 'match')]);
@@ -154,9 +155,10 @@ const slidingWindow: SolutionSource = {
       if (ctx.line === 7) {
         mark(a, [[l, 'mismatch']]);
         lift(a, l);
+        if (set) mark(set, [[set.values.indexOf(s[l]), 'mismatch']]);
       }
     }
-    return visual(ctx, [a, setArray('charSet', ctx.vars.charSet as Set<Value> | undefined)], message);
+    return visual(ctx, [a, set], message);
   },
 };
 

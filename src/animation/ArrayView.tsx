@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import type { ArrayVisual, PointerColor } from '../types/trace';
 import { useLanguage } from '../shared/LanguageContext';
 import { fitCells } from './cellWidth';
+import { ValuesRow } from './ValuesRow';
 
 const POINTER_ROW = 34;
 
@@ -68,7 +69,7 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
   const gapStyle = linked ? { gap: GAP } : undefined;
 
   return (
-    <div className={`arr${compact ? ' compact' : ''}${arr.set ? ' set' : ''}`}>
+    <div className={`arr${compact ? ' compact' : ''}${arr.set ? ' set' : ''}${arr.below ? ' with-values' : ''}`}>
       <div className="arr-label">
         {arr.label}
         {arr.set && <span className="arr-kind"> (set)</span>}
@@ -127,7 +128,7 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
           </div>
         )}
         {/* A small-cell array without pointers skips the pointer row, so a stack of them (a Sudoku board) stays short. */}
-        <div className="arr-pointers" style={{ height: compact && pointers.length === 0 ? 0 : rows * POINTER_ROW + 6 }}>
+        <div className="arr-pointers" style={{ height: pointers.length === 0 && (compact || arr.below) ? 0 : rows * POINTER_ROW + 6 }}>
           {pointers.map((p, k) => {
             const color = p.color ?? POINTER_COLORS[k % POINTER_COLORS.length];
             const outside = p.index < 0 || p.index >= n;
@@ -147,6 +148,13 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
           })}
         </div>
       </div>
+      {arr.below && (
+        <ValuesRow
+          label={arr.below.label}
+          values={arr.below.values}
+          cells={fits.map((f, i) => ({ id: String(ids[i]), width: f.width, state: states.get(i) ?? 'idle' }))}
+        />
+      )}
     </div>
   );
 }

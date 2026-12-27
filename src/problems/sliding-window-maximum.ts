@@ -91,13 +91,16 @@ const deque: SolutionSource = {
     const dq = [];
     const res = [];
     for (let r = 0; r < nums.length; r++) {
+        // Remove smaller numbers from the back: they can't be the max anymore.
         while (dq.length > 0 && nums[dq[dq.length - 1]] < nums[r]) {
             dq.pop();
         }
         dq.push(r);
+        // Remove the front index if it left the window.
         if (dq[0] <= r - k) {
             dq.shift();
         }
+        // Once the first window is full, save its max (the front of dq).
         if (r >= k - 1) {
             res.push(nums[dq[0]]);
         }
@@ -118,15 +121,18 @@ def max_sliding_window(nums: list[int], k: int) -> list[int]:
     dq = deque()
     res = []
     for r, num in enumerate(nums):
+        # Remove smaller numbers from the back: they can't be the max anymore.
         while dq and nums[dq[-1]] < num:
             dq.pop()
         dq.append(r)
+        # Remove the front index if it left the window.
         if dq[0] <= r - k:
             dq.popleft()
+        # Once the first window is full, save its max (the front of dq).
         if r >= k - 1:
             res.append(nums[dq[0]])
     return res`,
-    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 16],
+    lines: [0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 19],
     watch: ['num', 'dq', 'nums[dq[0]] if dq else None', 'res'],
     iterationColumns: ['r', 'num', 'dq'],
   },
@@ -146,17 +152,23 @@ def max_sliding_window(nums: list[int], k: int) -> list[int]:
       lift(a, r);
       if (dq && dq.length > 0) mark(a, [[dq[0], 'match']]);
     }
-    // The deque, drawn as the values it points to, with their indexes under the cells.
+    // The deque holds indexes of nums. The number each index points to is in a small box under it.
     let d;
     if (dq) {
-      d = { ...array('dq-values', dq.map((i) => nums[i]), 'dq (values, index below)'), ids: dq.map(String), indexLabels: dq.map((i) => `i=${i}`) };
+      d = { ...array('dq', dq, 'dq (indexes of nums)'), ids: dq.map(String), below: { label: 'in nums', values: dq.map((i) => nums[i]) } };
       if (dq.length > 0) mark(d, [[0, 'match']]);
-      if (ctx.line === 5 && ctx.kind === 'loop' && ctx.cond) {
+      if (ctx.line === 6 && ctx.kind === 'loop' && ctx.cond) {
         mark(d, [[dq.length - 1, 'mismatch']]);
         message = { text: `${nums[dq[dq.length - 1]]} < ${nums[r!]}: pop it`, tone: 'warning' };
       }
-      if (ctx.line === 9 && ctx.kind === 'test' && ctx.cond) message = { text: `Index ${dq[0]} left the window: drop it from the front`, tone: 'warning' };
-      if (ctx.line === 13) message = { text: `Window max: ${nums[dq[0]]}`, tone: 'success' };
+      // The index that leaves dq (pop from the back, shift from the front) is red in nums too.
+      const out = ctx.line === 7 ? dq.length - 1 : ctx.line === 12 ? 0 : undefined;
+      if (out !== undefined) {
+        mark(d, [[out, 'mismatch']]);
+        mark(a, [[dq[out], 'mismatch']]);
+      }
+      if (ctx.line === 11 && ctx.kind === 'test' && ctx.cond) message = { text: `Index ${dq[0]} left the window: drop it from the front`, tone: 'warning' };
+      if (ctx.line === 16) message = { text: `Window max: ${nums[dq[0]]}`, tone: 'success' };
     }
     const res = ctx.vars.res as number[] | undefined;
     return visual(ctx, [a, d, res ? array('res', res) : undefined], message);

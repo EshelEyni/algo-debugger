@@ -233,12 +233,14 @@ def min_window(s: str, t: str) -> str:
     let message: Visual['message'];
     if (ctx.line === 16 && ctx.kind === 'loop' && ctx.cond) message = coverMessage(ctx);
     if (ctx.line === 18 && l !== undefined && r !== undefined) message = { text: `Shortest so far: "${s.slice(l, r + 1)}"`, tone: 'success' };
+    const [n, h] = countArrays(ctx);
+    // The character that leaves the window is red in s, and so is its count in have.
     if (ctx.line === 21 && l !== undefined) {
       mark(a, [[l, 'mismatch']]);
       lift(a, l);
+      if (h) mark(h, [[(h.indexLabels ?? []).indexOf(s[l]), 'mismatch']]);
     }
     if (ctx.line === 23) message = { text: `Lost a needed "${ctx.vars.out}": grow again`, tone: 'warning' };
-    const [n, h] = countArrays(ctx);
     return visual(ctx, [a, tArray(ctx), n, h], message);
   },
 };

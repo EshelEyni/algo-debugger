@@ -386,6 +386,11 @@ export interface ArrayVisual {
    */
   indexLabels?: string[];
   /**
+   * For an array that holds indexes of another array: the value each index points to, in small boxes under the cells.
+   * `label` is at the left of the row, e.g. "in nums". `values` is parallel to the array's own values.
+   */
+  below?: { label: string; values: Value[] };
+  /**
    * Use small cells. Arrays with 13 or more cells are always small.
    * Set it for short arrays that come in groups.
    */

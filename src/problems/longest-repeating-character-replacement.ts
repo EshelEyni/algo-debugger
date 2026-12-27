@@ -184,7 +184,12 @@ def character_replacement(s: str, k: int) -> int:
     if (m && r !== undefined && r < s.length) {
       const k = m.indexLabels!.indexOf(s[r]);
       if (ctx.line === 7 || ctx.line === 8) mark(m, [[k, 'compare']]);
-      if (ctx.line === 10 && l !== undefined) mark(m, [[m.indexLabels!.indexOf(s[l]), 'mismatch']]);
+      // The letter that leaves the window is red in s, and so is its count.
+      if (ctx.line === 10 && l !== undefined) {
+        mark(a, [[l, 'mismatch']]);
+        lift(a, l);
+        mark(m, [[m.indexLabels!.indexOf(s[l]), 'mismatch']]);
+      }
       if (ctx.line === 9 && ctx.kind === 'loop' && l !== undefined) {
         const need = r - l + 1 - (ctx.vars.maxf as number);
         message = ctx.cond
