@@ -395,6 +395,8 @@ export interface ArrayVisual {
    * Use it for several short arrays of the same kind, like the groups in Group Anagrams.
    */
   inline?: boolean;
+  /** Draw it as a set: curly braces around the cells, "(set)" after the label, and no index numbers. */
+  set?: boolean;
   /**
    * Draw it as a linked list: an arrow from each cell to the next, and "null" after the last one.
    * Use `ids` from objectId(node), so a node keeps its id when the list is rewired.

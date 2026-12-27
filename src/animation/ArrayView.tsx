@@ -68,8 +68,11 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
   const gapStyle = linked ? { gap: GAP } : undefined;
 
   return (
-    <div className={compact ? 'arr compact' : 'arr'}>
-      <div className="arr-label">{arr.label}</div>
+    <div className={`arr${compact ? ' compact' : ''}${arr.set ? ' set' : ''}`}>
+      <div className="arr-label">
+        {arr.label}
+        {arr.set && <span className="arr-kind"> (set)</span>}
+      </div>
       <div className="arr-body" style={{ width }}>
         {n === 0 ? (
           <div className="arr-empty" style={{ marginLeft: offset }}>
@@ -113,13 +116,16 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
             })}
           </div>
         )}
-        <div className="arr-indexes" style={{ marginLeft: offset, ...gapStyle }}>
-          {arr.values.map((_, i) => (
-            <div key={i} className="idx" style={{ width: fits[i].width }}>
-              {arr.indexLabels?.[i] ?? i}
-            </div>
-          ))}
-        </div>
+        {/* A set has no indexes. */}
+        {!arr.set && (
+          <div className="arr-indexes" style={{ marginLeft: offset, ...gapStyle }}>
+            {arr.values.map((_, i) => (
+              <div key={i} className="idx" style={{ width: fits[i].width }}>
+                {arr.indexLabels?.[i] ?? i}
+              </div>
+            ))}
+          </div>
+        )}
         {/* A small-cell array without pointers skips the pointer row, so a stack of them (a Sudoku board) stays short. */}
         <div className="arr-pointers" style={{ height: compact && pointers.length === 0 ? 0 : rows * POINTER_ROW + 6 }}>
           {pointers.map((p, k) => {

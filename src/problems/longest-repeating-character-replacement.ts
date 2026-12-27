@@ -30,7 +30,7 @@ function windowArray(s: string, l: number | undefined, r: number | undefined) {
 function lettersArray(letters: Set<Value> | undefined, c: string | undefined, finished: boolean) {
   if (!letters) return undefined;
   const values = [...letters];
-  const a = { ...array('letters', values), ids: values.map(String) };
+  const a = { ...array('letters', values), ids: values.map(String), set: true };
   if (finished) return mark(a, range(0, values.length, 'done'));
   const at = c === undefined ? -1 : values.indexOf(c);
   if (at < 0) return a;

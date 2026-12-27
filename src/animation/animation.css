@@ -199,6 +199,36 @@ body {
   width: 68px;
   height: 68px;
 }
+/* Sets: { } around the cells */
+.arr.set .arr-cells {
+  position: relative;
+}
+.arr.set .arr-cells::before,
+.arr.set .arr-cells::after {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 300 94px/1 var(--mono); /* a little taller than the 68px cells */
+  color: var(--muted);
+}
+.arr.set .arr-cells::before {
+  content: '{';
+  right: 100%;
+}
+.arr.set .arr-cells::after {
+  content: '}';
+  left: 100%;
+}
+.arr.set.compact .arr-cells::before,
+.arr.set.compact .arr-cells::after {
+  font-size: 48px;
+}
+.arr.set .arr-pointers {
+  margin-top: 10px;
+}
+.arr-kind {
+  color: var(--muted);
+}
 /* Linked lists: the arrow to the next node, and "null" (or "↺ 2" for a cycle) after the last node. */
 .link-arrow,
 .link-tail {
