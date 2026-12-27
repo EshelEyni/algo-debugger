@@ -26,6 +26,19 @@ function windowArray(s: string, l: number | undefined, r: number | undefined) {
   return a;
 }
 
+/** The letters set. Letters already tried are done, and c points at the one being kept now. */
+function lettersArray(letters: Set<Value> | undefined, c: string | undefined, finished: boolean) {
+  if (!letters) return undefined;
+  const values = [...letters];
+  const a = { ...array('letters', values), ids: values.map(String) };
+  if (finished) return mark(a, range(0, values.length, 'done'));
+  const at = c === undefined ? -1 : values.indexOf(c);
+  if (at < 0) return a;
+  pointer(a, 'c', at, 'purple');
+  mark(a, [...range(0, at, 'done'), [at, 'active']]);
+  return lift(a, at);
+}
+
 // ════════════════════════════ Solution 1: One letter at a time ════════════════════════════
 const perLetter: SolutionSource = {
   name: 'One letter at a time',
@@ -97,7 +110,10 @@ const perLetter: SolutionSource = {
       }
       if (ctx.line === 17) message = { text: `Keep "${c}": window length ${r - l + 1}`, tone: 'info' };
     }
-    return visual(ctx, [a], message);
+    // letters is on top: the outer loop walks through it, and the inner loop walks through s.
+    // The last check of the outer loop finds no more letters, so every letter is done.
+    const finished = ctx.done || ctx.line === 20 || (ctx.line === 4 && c === undefined);
+    return visual(ctx, [lettersArray(ctx.vars.letters as Set<Value> | undefined, c, finished), a], message);
   },
 };
 
