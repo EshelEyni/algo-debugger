@@ -1,4 +1,4 @@
-import type { SolutionSource, Value, Visual } from '../types/trace';
+import type { SolutionSource, StepContext, Value, Visual } from '../types/trace';
 import { defineProblem } from '../engine/runner';
 import { array, lift, mapArray, mark, pointer, range, visual } from './draw';
 
@@ -34,17 +34,28 @@ function sArray(s: string, need: Map<Value, Value> | undefined, from: number | u
   return a;
 }
 
-/** need and have, side by side as Maps. have is drawn only for the keys of t, in the same order. */
-function countArrays(ctx: { vars: Record<string, Value> }) {
+/** t, with a pointer at the character being counted into need. */
+function tArray(ctx: StepContext) {
+  const t = ctx.vars.t as string;
+  const a = array('t', t.split(''));
+  if (ctx.line === 4 && ctx.loop?.line === 3) {
+    pointer(a, 'c', ctx.loop.index, 'blue');
+    lift(a, ctx.loop.index);
+  }
+  return a;
+}
+
+/** need and have as Maps. In have, only the characters of t get a color: green ones have reached their needed count. */
+function countArrays(ctx: StepContext) {
   const need = ctx.vars.need as Map<Value, Value> | undefined;
   const have = ctx.vars.have as Map<Value, Value> | undefined;
   const n = need ? mapArray('need', need, 'need (char → count)') : undefined;
-  let h;
-  if (need && have) {
-    const keys = [...need.keys()];
-    const values = keys.map((k) => (have.get(k) as number | undefined) ?? 0);
-    h = { ...array('have-of-t', values, 'have (for the chars of t)'), indexLabels: keys.map(String) };
-    mark(h, keys.map((k, i): [number, 'match' | 'compare'] => [i, values[i] >= (need.get(k) as number) ? 'match' : 'compare']));
+  const h = have ? mapArray('have', have, 'have (char → count)') : undefined;
+  if (need && have && h) {
+    mark(h, [...have].flatMap(([c, count], k) => {
+      const wanted = need.get(c) as number | undefined;
+      return wanted === undefined ? [] : [[k, (count as number) >= wanted ? 'match' : 'compare'] as const];
+    }));
   }
   return [n, h];
 }
@@ -131,7 +142,7 @@ def min_window(s: str, t: str) -> str:
     if (ctx.line === 16 && ctx.kind === 'test' && ctx.cond) message = coverMessage(ctx);
     if (ctx.line === 18) message = { text: `Shortest so far: "${s.slice(i!, (ctx.vars.j as number) + 1)}"`, tone: 'success' };
     const [n, h] = countArrays(ctx);
-    return visual(ctx, [a, n, h], message);
+    return visual(ctx, [a, tArray(ctx), n, h], message);
   },
 };
 
@@ -228,7 +239,7 @@ def min_window(s: str, t: str) -> str:
     }
     if (ctx.line === 23) message = { text: `Lost a needed "${ctx.vars.out}": grow again`, tone: 'warning' };
     const [n, h] = countArrays(ctx);
-    return visual(ctx, [a, n, h], message);
+    return visual(ctx, [a, tArray(ctx), n, h], message);
   },
 };
 
