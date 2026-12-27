@@ -128,6 +128,69 @@ body {
   overflow: auto;
   min-height: 0;
 }
+/* The variables stand in a column at the left of the drawing. Their place is fixed, so they don't jump between steps. */
+.stage-box {
+  container-type: inline-size;
+  min-height: 0;
+}
+.stage-cols {
+  --vars-col: calc(var(--bar-pad) + 210px);
+  display: flex;
+  align-items: flex-start;
+  height: 100%;
+  /* Scrolls here, not in the stage, so the scroll bar is at the window's edge. */
+  overflow: auto;
+}
+.stage-cols > .stage {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 100%;
+  overflow: visible;
+}
+/* The same room at the right keeps the drawing in the middle. A wide drawing takes it. */
+.stage-cols::after {
+  content: '';
+  flex: 0 1000 var(--vars-col);
+}
+.stage-cols > .vars-strip {
+  flex: 0 0 var(--vars-col);
+  flex-flow: column nowrap;
+  justify-content: flex-start;
+  align-items: flex-start;
+  padding: 64px 0 20px var(--bar-pad);
+  /* Stays in view when the drawing scrolls. */
+  position: sticky;
+  top: 0;
+  max-height: 100%;
+  overflow-y: auto;
+}
+.stage-cols .chip {
+  flex: none;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* A narrow window has no room for the column: the variables go in a row below the drawing. */
+@container (max-width: 760px) {
+  .stage-cols {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    overflow: hidden;
+  }
+  .stage-cols::after {
+    display: none;
+  }
+  .stage-cols > .stage {
+    min-height: 0;
+    overflow: auto;
+  }
+  .stage-cols > .vars-strip {
+    flex: none;
+    flex-flow: row wrap;
+    justify-content: center;
+    max-height: 40%;
+    padding: 8px 20px;
+  }
+}
 .pill-slot {
   height: 34px;
   display: flex;

@@ -142,6 +142,20 @@ export function AnimationApp() {
   const grids = step.visual.grids ?? [];
   const boards = showScene ? [] : grids.filter((g) => g.box);
 
+  const vars = (
+    <div className="vars-strip">
+      {scalars.map(([k, v]) => (
+        <span className="chip" key={k}>
+          <span className="chip-k">{k}</span>
+          <span className="chip-eq">=</span>
+          <motion.span key={JSON.stringify(v)} initial={{ scale: 1.35 }} animate={{ scale: 1 }} className="chip-v">
+            <ValueView value={v} />
+          </motion.span>
+        </span>
+      ))}
+    </div>
+  );
+
   const content = (
     <>
       <div className="pill-slot">
@@ -173,17 +187,7 @@ export function AnimationApp() {
         </>
       )}
 
-      <div className="vars-strip">
-        {scalars.map(([k, v]) => (
-          <span className="chip" key={k}>
-            <span className="chip-k">{k}</span>
-            <span className="chip-eq">=</span>
-            <motion.span key={JSON.stringify(v)} initial={{ scale: 1.35 }} animate={{ scale: 1 }} className="chip-v">
-              <ValueView value={v} />
-            </motion.span>
-          </span>
-        ))}
-      </div>
+      {boards.length > 0 && vars}
 
       {finished && (
         <motion.div
@@ -258,7 +262,12 @@ export function AnimationApp() {
           <div className="stage-side">{content}</div>
         </main>
       ) : (
-        <main className="stage">{content}</main>
+        <main className="stage-box">
+          <div className="stage-cols">
+            {vars}
+            <div className="stage">{content}</div>
+          </div>
+        </main>
       )}
 
       <motion.div key={state.stepIndex} className="caption" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }}>
