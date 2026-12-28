@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { Value } from '../types/trace';
 import type { CodeToken } from '../engine/js-tokens';
 import type { EvalResult } from '../engine/evaluate';
 import type { LanguageTools } from '../engine/language';
+import { branchAt } from '../engine/branch';
 import { useLanguage } from '../shared/LanguageContext';
 import { cls } from '../engine/format';
 import { Preview, ResultView } from '../shared/ValueView';
@@ -46,6 +47,10 @@ function inlineValues(toks: CodeToken[], vars: Record<string, Value>): [string, 
 export function CodeView({ lines, currentLine, finished, breakpoints, onToggleBreakpoint, executed, vars }: Props) {
   const language = useLanguage();
   const [tip, setTip] = useState<Tip | null>(null);
+  /** The line the user clicked, to highlight the whole branch that starts there. */
+  const [picked, setPicked] = useState<number | null>(null);
+  const branches = useMemo(() => lines.map((_, i) => branchAt(lines, i + 1, language.id)), [lines, language.id]);
+  const branch = picked === null ? null : branches[picked - 1];
   const currentRef = useRef<HTMLDivElement>(null);
   // The tip stays open a moment after the mouse leaves a token, so the mouse can move into it
   // and open its rows, as in Chrome.
@@ -64,6 +69,15 @@ export function CodeView({ lines, currentLine, finished, breakpoints, onToggleBr
   // Values change on every step, so an open tooltip must not show stale data.
   useEffect(() => setTip(null), [vars]);
 
+  // Another solution or language has other lines.
+  useEffect(() => setPicked(null), [lines]);
+
+  const pick = (line: number) => {
+    // Selecting text to copy it is not a click on the branch.
+    if (window.getSelection()?.toString()) return;
+    setPicked((p) => (p === line || !branches[line - 1] ? null : line));
+  };
+
   const showTip = (e: MouseEvent<HTMLSpanElement>, t: CodeToken) => {
     keepTip();
     const r = e.currentTarget.getBoundingClientRect();
@@ -81,11 +95,16 @@ export function CodeView({ lines, currentLine, finished, breakpoints, onToggleBr
           <div
             key={n}
             ref={isCurrent ? currentRef : undefined}
-            className={cls('code-line', isCurrent && 'current', isCurrent && finished && 'finished', wasRun && 'executed')}
+            className={cls('code-line', isCurrent && 'current', isCurrent && finished && 'finished', wasRun && 'executed',
+              branches[idx] && 'opens-branch', branch && n >= branch.from && n <= branch.to && 'in-branch')}
+            onClick={() => pick(n)}
           >
             <span
               className={cls('gutter', breakpoints.has(n) && 'bp')}
-              onClick={() => onToggleBreakpoint(n)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleBreakpoint(n);
+              }}
               title={breakpoints.has(n) ? 'Remove breakpoint' : 'Add breakpoint'}
             >
               <span className="gutter-num">{n}</span>

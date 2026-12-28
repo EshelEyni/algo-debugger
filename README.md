@@ -58,6 +58,7 @@ How it works: [electron/main.ts](electron/main.ts) serves the built `dist/` fold
 - **Description** (second tab on the left): the problem statement, the solutions with their complexity, test cases, and the approach of the open solution. Switch test cases in the toolbar too.
 - **Your own examples**: click **+** next to the test cases, type an input (e.g. `[7, 12]`) and press Enter. It runs in both solutions and both languages, and it stays after a refresh. The pencil changes or deletes it. Nobody wrote down the right answer for it, so the app shows what the code returned. It is not available in three problems, because their input can't be typed as a list: Linked List Cycle, Copy List With Random Pointer and Clone Graph.
 - Click a **line number** to add or remove a breakpoint. Play and Resume stop on breakpoints.
+- Click the **code** of a line that starts a branch (an `if`, `else`, loop or function) to highlight the whole branch. Click it again to clear it.
 - **Hover** a variable in the code to see its value. Hover `nums` in `nums[i]` to see the element, `length` in `nums.length`, or `has` in `seen.has(num)` to see what the call returns.
 - **Watch**: click `+` to add your own expression. It is real code in the open language, e.g. `Math.max(...nums)` in JavaScript or `max(nums)` in Python. It runs on a copy of the values, so it can't change the run.
 - **Iterations**: one row per loop iteration. Click a row to jump to it.

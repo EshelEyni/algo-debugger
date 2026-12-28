@@ -117,6 +117,7 @@ export function InfoModal({ onClose }: { onClose: () => void }) {
                 Step through the code with the keys on the right. You can step <b>back</b> too.
               </li>
               <li>Click a line number to add a breakpoint.</li>
+              <li>Click the code of an if, a loop or a function to highlight all of it.</li>
               <li>
                 Click <b>+</b> next to the examples to run the code on your own input.
               </li>

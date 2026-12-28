@@ -507,6 +507,14 @@ body.resizing-y * {
 .code-line.executed {
   background: rgba(255, 255, 255, 0.018);
 }
+/* Click a line that starts a branch: the whole branch is highlighted. */
+.code-line.opens-branch {
+  cursor: pointer;
+}
+.code-line.in-branch {
+  background: rgba(197, 138, 249, 0.16);
+  box-shadow: inset 3px 0 0 #c58af9;
+}
 .code-line.current {
   background: rgba(76, 141, 246, 0.2);
   box-shadow: inset 3px 0 0 var(--accent-strong);
