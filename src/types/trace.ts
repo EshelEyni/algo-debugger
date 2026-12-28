@@ -57,6 +57,9 @@ export interface SolutionSource {
   complexity?: { time: string; space: string };
   /**
    * The JavaScript source shown in the debugger. It must declare `function <functionName>(...)`.
+   * For a design problem it can declare `class <functionName>` instead. Then each case has two arguments: the names of
+   * the calls, like ["MinStack", "push", "getMin"], and a list of arguments for each call. The app makes the calls one
+   * by one and steps through every method. The run returns a list with what each call returned.
    * Step.line refers to its lines (1-based). Helper functions may sit next to it. They run,
    * but only the main function is stepped through.
    */
@@ -126,6 +129,18 @@ export interface Solution extends Omit<SolutionSource, 'cases' | 'visualize' | '
   python?: SolutionSource;
 }
 
+/** For a solution that is a class: the call from the test case that is running. */
+export interface MethodCall {
+  /** The name in the list of calls. The class name stands for the constructor. */
+  name: string;
+  /** Its place in the list of calls. */
+  index: number;
+  /** What the calls returned so far. A call that returns nothing gives null. */
+  results: Value[];
+  /** Set on the call's last step: what it returned. */
+  returned?: Value;
+}
+
 /** What visualize() and note() get for one step. */
 export interface StepContext {
   /** Variables in scope before this line runs. */
@@ -140,7 +155,9 @@ export interface StepContext {
   iteration?: number;
   /** The innermost running loop: its line and the 0-based index of its current pass. */
   loop?: { line: number; index: number };
-  /** The test case's arguments, by parameter name, as they were before the call. */
+  /** For a solution that is a class: the running call. Missing on the first and last step. */
+  method?: MethodCall;
+  /** The test case's arguments, by parameter name, as they were before the call. For a class: `ops` and `args`. */
   input: Record<string, Value>;
   /** Set on the last step: the function's return value. */
   returned?: Value;
@@ -149,11 +166,11 @@ export interface StepContext {
 }
 
 /**
- * - call:  the function was just called (first step)
+ * - call:  the function was just called (first step). In a class, also the first step of each method
  * - line:  a normal line is about to run
  * - test:  an if condition is about to be checked
  * - loop:  a loop condition is about to be checked (or a for...of takes its next value)
- * - end:   the function returned (last step)
+ * - end:   the function returned (last step). In a class, also the last step of each method
  */
 export type StepKind = 'call' | 'line' | 'test' | 'loop' | 'end';
 

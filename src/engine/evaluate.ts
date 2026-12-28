@@ -24,7 +24,7 @@ const GLOBALS = new Set([
 
 class NotInScope extends Error {}
 
-type Compiled = (scope: object) => unknown;
+type Compiled = (this: Value, scope: object) => unknown;
 const cache = new Map<string, Compiled | SyntaxError>();
 
 function compile(src: string): Compiled {
@@ -67,10 +67,17 @@ function scopeFor(vars: Record<string, Value>): object {
   );
 }
 
+/** In a method, `this` is a variable of the step. It is copied, like every other variable. */
+function thisOf(src: string, vars: Record<string, Value>): Value {
+  if (Object.hasOwn(vars, 'this')) return snapshot(vars.this);
+  if (/\bthis\b/.test(src)) throw new NotInScope('this is not in scope');
+  return undefined;
+}
+
 /** Evaluate an expression against the variables of one step. Never throws. */
 export function evalExpr(src: string, vars: Record<string, Value>): EvalResult {
   try {
-    return { ok: true, value: snapshot(compile(src)(scopeFor(vars))) };
+    return { ok: true, value: snapshot(compile(src).call(thisOf(src, vars), scopeFor(vars))) };
   } catch (e) {
     if (e instanceof NotInScope) return { ok: false, kind: 'not-in-scope', message: e.message };
     if (e instanceof SyntaxError) return { ok: false, kind: 'syntax', message: e.message };

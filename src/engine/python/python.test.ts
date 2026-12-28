@@ -207,6 +207,42 @@ describe('Python solutions', () => {
     expect(found.visual.arrays.map((a) => a.id)).toEqual(['nums', 'indexOf']);
   });
 
+  it('steps through the methods of a class, and makes its calls', () => {
+    const code = [
+      'class Counter:',
+      '    def __init__(self, start):',
+      '        self.n = start',
+      '    def add(self, by):',
+      '        for _ in range(by):',
+      '            self.n += 1',
+      '        return self.get()',
+      '    def get(self):',
+      '        return self.n',
+    ].join('\n');
+    const t = run(code, [['Counter', 'add', 'get'], [[5], [1], []]], 'Counter');
+    expect(t.error).toBeUndefined();
+    expect(t.returned).toEqual([null, 6, 6]);
+    // add() calls get(). That call is part of line 7, so its lines are not steps.
+    expect(t.steps.map((s) => [s.line, s.kind, s.method?.index, s.iteration])).toEqual([
+      [1, 'call', undefined, undefined],
+      [2, 'call', 0, 1], [3, 'line', 0, 1], [3, 'end', 0, 1],
+      [4, 'call', 1, 2], [5, 'loop', 1, 2], [6, 'line', 1, 2], [5, 'loop', 1, 2], [7, 'line', 1, 2], [7, 'end', 1, 2],
+      [8, 'call', 2, 3], [9, 'line', 2, 3], [9, 'end', 2, 3],
+      [9, 'end', undefined, undefined],
+    ]);
+    expect(t.steps[4].method).toEqual({ name: 'add', index: 1, results: [null] });
+    expect(t.steps[9].method).toEqual({ name: 'add', index: 1, results: [null, 6], returned: 6 });
+    expect(py.evalExpr('self.n + by', t.steps[4].vars)).toEqual({ ok: true, value: 6 });
+    // Step Into goes inside get().
+    const into = py.trace(code, 'Counter', [['Counter', 'add', 'get'], [[5], [1], []]], true);
+    expect(into.steps.map((s) => s.line)).toEqual(t.steps.map((s) => s.line));
+    const call = into.steps[8].calls![0];
+    expect(call.returned).toBe(6);
+    expect(call.steps.map((s) => [s.line, s.kind])).toEqual([[8, 'call'], [9, 'line'], [9, 'end']]);
+    expect(run(code, [['Counter', 'nope'], [[5], []]], 'Counter').error).toContain('Counter has no method "nope"');
+    expect(run(code, [['add'], [[5]]], 'Counter').error).toContain('The first call must be "Counter"');
+  });
+
   it('shows the Python names in the drawing', () => {
     const stacks = runPythonSolution(py, problems.find((p) => p.id === 'min-stack')!.solutions[1].python!);
     const labels = stacks.cases[0].steps.at(-1)!.visual.arrays.map((a) => a.label).join(' ');

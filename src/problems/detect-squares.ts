@@ -2,13 +2,14 @@ import type { SolutionSource, StepContext, Value, Visual } from '../types/trace'
 import { defineProblem } from '../engine/runner';
 import { lineOf } from './dp';
 import { graph, visual } from './draw';
-import { callsArray, outArray } from './design';
+import { classCalls, classResults, field } from './design';
 
 /*
  * Detect Squares (NeetCode 150 · Math & Geometry)
- * The problem is a class: add(point) stores a point (duplicates count), and count(q) returns how many ways
- * to pick 3 stored points that make an axis-aligned square with q.
- * The app steps one function, so each solution runs a list of calls, like the problem's examples (see LRU Cache).
+ * Each solution is a class: add(point) stores a point (duplicates count), and count(point) returns how many ways
+ * to pick 3 stored points that make an axis-aligned square with the query point q.
+ * A test case is a list of calls, like the problem's examples (see Min Stack).
+ * The app creates the object and makes the calls one by one. It steps through every line of every method.
  *
  * Both solutions pick the corner diagonal to q: it fixes the square, and the other two corners must be stored too.
  * - Point list: scan the list for diagonal points, and scan it again for the other two corners (O(n²) per count)
@@ -68,40 +69,40 @@ function plane(ctx: StepContext, stored: [number, number][], diag: [number, numb
   return g.g;
 }
 
+/** The diagonal corner being tried. Python keeps x and y after the loop, so this looks at the loop too. */
+const diagonal = (ctx: StepContext) => (ctx.loop && ctx.vars.x !== undefined ? ([ctx.vars.x, ctx.vars.y] as [number, number]) : undefined);
+
 // ════════════════════════════ Solution 1: Point list ════════════════════════════
-const LIST_CODE = `function runDetectSquares(ops, args) {
-    let points = [];
-    const out = [];
-    for (let i = 0; i < ops.length; i++) {
-        if (ops[i] === 'DetectSquares') {
-            points = [];
-            out.push(null);
-        } else if (ops[i] === 'add') {
-            points.push(args[i][0]);
-            out.push(null);
-        } else {
-            const [qx, qy] = args[i][0];
-            let total = 0;
-            for (const [x, y] of points) {
-                if (Math.abs(x - qx) !== Math.abs(y - qy) || x === qx) {
-                    continue;
-                }
-                let a = 0;
-                let b = 0;
-                for (const [px, py] of points) {
-                    if (px === x && py === qy) {
-                        a++;
-                    }
-                    if (px === qx && py === y) {
-                        b++;
-                    }
-                }
-                total += a * b;
-            }
-            out.push(total);
-        }
+const LIST_CODE = `class DetectSquares {
+    constructor() {
+        this.points = [];
     }
-    return out;
+
+    add(point) {
+        this.points.push(point);
+    }
+
+    count(point) {
+        const [qx, qy] = point;
+        let total = 0;
+        for (const [x, y] of this.points) {
+            if (Math.abs(x - qx) !== Math.abs(y - qy) || x === qx) {
+                continue;
+            }
+            let a = 0;
+            let b = 0;
+            for (const [px, py] of this.points) {
+                if (px === x && py === qy) {
+                    a++;
+                }
+                if (px === qx && py === y) {
+                    b++;
+                }
+            }
+            total += a * b;
+        }
+        return total;
+    }
 }`;
 
 const pointList: SolutionSource = {
@@ -111,82 +112,74 @@ const pointList: SolutionSource = {
     'It must be as far from q in x as in y, and not on the same column. The square\'s other corners are (x, qy) and (qx, y): ' +
     'scan the list to count each. Every pick of the three corners is a different square, so add a · b.',
   complexity: { time: 'O(n²) per count', space: 'O(n)' },
-  functionName: 'runDetectSquares',
+  functionName: 'DetectSquares',
   code: LIST_CODE,
   python: {
-    functionName: 'run_detect_squares',
+    functionName: 'DetectSquares',
     approach:
       'Store the points in a list, duplicates included. For count(q), try each stored point as the corner diagonal to q. ' +
       'It must be as far from q in x as in y, and not on the same column. The other corners of the square are (x, qy) and (qx, y). ' +
       'points.count(...) scans the list and counts each. Every pick of the three corners is a different square, so add a · b.',
-    code: `def run_detect_squares(
-    ops: list[str], args: list[list[list[int]]]
-) -> list[int | None]:
-    points = []
-    out = []
-    for i, op in enumerate(ops):
-        if op == "DetectSquares":
-            points = []
-            out.append(None)
-        elif op == "add":
-            points.append(tuple(args[i][0]))
-            out.append(None)
-        else:
-            qx, qy = args[i][0]
-            total = 0
-            for x, y in points:
-                if abs(x - qx) != abs(y - qy) or x == qx:
-                    continue
-                a = points.count((x, qy))
-                b = points.count((qx, y))
-                total += a * b
-            out.append(total)
-    return out`,
-    lines: [1, 0, 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 28, 30, 33],
+    code: `class DetectSquares:
+    def __init__(self):
+        self.points = []
+
+    def add(self, point: list[int]) -> None:
+        self.points.append(tuple(point))
+
+    def count(self, point: list[int]) -> int:
+        qx, qy = point
+        total = 0
+        for x, y in self.points:
+            if abs(x - qx) != abs(y - qy) or x == qx:
+                continue
+            a = self.points.count((x, qy))
+            b = self.points.count((qx, y))
+            total += a * b
+        return total`,
+    lines: [1, 2, 3, 0, 6, 7, 0, 10, 11, 12, 13, 14, 15, 17, 18, 27, 29],
+    vars: { self: 'this' },
     watch: ['x', 'y', 'a', 'b', 'total'],
-    iterationColumns: ['op', 'points', 'out'],
+    iterationColumns: ['self.points'],
   },
   watch: ['x', 'y', 'a', 'b', 'total'],
-  iterationColumns: ['ops[i]', 'points', 'out'],
+  iterationColumns: ['this.points'],
   cases: CASES,
   visualize(ctx) {
     const v = ctx.vars;
-    const points = (v.points as [number, number][] | undefined) ?? [];
-    const diag = v.x !== undefined ? ([v.x, v.y] as [number, number]) : undefined;
+    const points = field<[number, number][]>(ctx, 'points') ?? [];
+    const diag = diagonal(ctx);
     const testing = ctx.line === lineOf(LIST_CODE, 'if (Math.abs(x - qx)') && ctx.kind === 'test';
     let message: Visual['message'];
     if (testing) message = ctx.cond ? { text: `(${v.x}, ${v.y}) cannot be the diagonal corner`, tone: 'info' } : { text: `(${v.x}, ${v.y}) is diagonal to q: count the other two corners`, tone: 'info' };
     if (ctx.line === lineOf(LIST_CODE, 'total += a * b')) message = { text: `${v.a} · ${v.b} = ${(v.a as number) * (v.b as number)} square(s) with this diagonal`, tone: 'success' };
-    return visual(ctx, [callsArray(v), plane(ctx, points, testing && ctx.cond ? undefined : diag), outArray(v)], message);
+    return visual(ctx, [classCalls(ctx), plane(ctx, points, testing && ctx.cond ? undefined : diag), classResults(ctx)], message);
   },
 };
 
 // ════════════════════════════ Solution 2: Count map ════════════════════════════
-const MAP_CODE = `function runDetectSquares(ops, args) {
-    let count = new Map();
-    const out = [];
-    for (let i = 0; i < ops.length; i++) {
-        if (ops[i] === 'DetectSquares') {
-            count = new Map();
-            out.push(null);
-        } else if (ops[i] === 'add') {
-            const key = args[i][0].join(',');
-            count.set(key, (count.get(key) ?? 0) + 1);
-            out.push(null);
-        } else {
-            const [qx, qy] = args[i][0];
-            let total = 0;
-            for (const [key, c] of count) {
-                const [x, y] = key.split(',').map(Number);
-                if (Math.abs(x - qx) !== Math.abs(y - qy) || x === qx) {
-                    continue;
-                }
-                total += c * (count.get(x + ',' + qy) ?? 0) * (count.get(qx + ',' + y) ?? 0);
-            }
-            out.push(total);
-        }
+const MAP_CODE = `class DetectSquares {
+    constructor() {
+        this.counts = new Map();
     }
-    return out;
+
+    add(point) {
+        const key = point.join(',');
+        this.counts.set(key, (this.counts.get(key) ?? 0) + 1);
+    }
+
+    count(point) {
+        const [qx, qy] = point;
+        let total = 0;
+        for (const [key, c] of this.counts) {
+            const [x, y] = key.split(',').map(Number);
+            if (Math.abs(x - qx) !== Math.abs(y - qy) || x === qx) {
+                continue;
+            }
+            total += c * (this.counts.get(x + ',' + qy) ?? 0) * (this.counts.get(qx + ',' + y) ?? 0);
+        }
+        return total;
+    }
 }`;
 
 const countMap: SolutionSource = {
@@ -195,10 +188,10 @@ const countMap: SolutionSource = {
     'Count each point: "x,y" → how many times it was added. For count(q), go through the distinct points as the diagonal corner. ' +
     'If it fits, the other corners are (x, qy) and (qx, y): look up their counts. The number of squares is the product of the three counts.',
   complexity: { time: 'O(n) per count', space: 'O(n)' },
-  functionName: 'runDetectSquares',
+  functionName: 'DetectSquares',
   code: MAP_CODE,
   python: {
-    functionName: 'run_detect_squares',
+    functionName: 'DetectSquares',
     approach:
       'Count each point: (x, y) → how many times it was added. A tuple can be a dict key. For count(q), go through the distinct points as the ' +
       'diagonal corner. If it fits, the other corners are (x, qy) and (qx, y): look up their counts. The number of squares is the product of the ' +
@@ -206,54 +199,53 @@ const countMap: SolutionSource = {
     code: `from collections import Counter
 
 
-def run_detect_squares(
-    ops: list[str], args: list[list[list[int]]]
-) -> list[int | None]:
-    count = Counter()
-    out = []
-    for i, op in enumerate(ops):
-        if op == "DetectSquares":
-            count = Counter()
-            out.append(None)
-        elif op == "add":
-            count[tuple(args[i][0])] += 1
-            out.append(None)
-        else:
-            qx, qy = args[i][0]
-            total = 0
-            for (x, y), c in count.items():
-                if abs(x - qx) != abs(y - qy) or x == qx:
-                    continue
-                total += c * count[(x, qy)] * count[(qx, y)]
-            out.append(total)
-    return out`,
-    lines: [0, 0, 0, 1, 0, 0, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15, 17, 18, 20, 22, 25],
+class DetectSquares:
+    def __init__(self):
+        self.counts = Counter()
+
+    def add(self, point: list[int]) -> None:
+        self.counts[tuple(point)] += 1
+
+    def count(self, point: list[int]) -> int:
+        qx, qy = point
+        total = 0
+        for (x, y), c in self.counts.items():
+            if abs(x - qx) != abs(y - qy) or x == qx:
+                continue
+            total += c * self.counts[(x, qy)] * self.counts[(qx, y)]
+        return total`,
+    lines: [0, 0, 0, 1, 2, 3, 0, 6, 8, 0, 11, 12, 13, 14, 16, 17, 19, 21],
+    vars: { self: 'this' },
     // Python's keys are (x, y) tuples. The drawing reads "x,y".
-    convert: (v) => (v.count instanceof Map ? { ...v, count: new Map([...v.count].map(([p, n]) => [(p as number[]).join(','), n])) } : v),
+    convert: (v) => {
+      const self = v.this as Record<string, Value> | undefined;
+      if (!(self?.counts instanceof Map)) return v;
+      return { ...v, this: { ...self, counts: new Map([...self.counts].map(([p, n]) => [(p as number[]).join(','), n])) } };
+    },
     watch: ['(x, y)', 'c', 'total'],
-    iterationColumns: ['op', 'count', 'out'],
+    iterationColumns: ['self.counts'],
   },
   watch: ['key', 'c', 'total'],
-  iterationColumns: ['ops[i]', 'count', 'out'],
+  iterationColumns: ['this.counts'],
   cases: CASES,
   visualize(ctx) {
     const v = ctx.vars;
-    const count = (v.count as Map<string, number> | undefined) ?? new Map<string, number>();
+    const counts = field<Map<Value, Value>>(ctx, 'counts') ?? new Map<Value, Value>();
     const stored: [number, number][] = [];
-    count.forEach((n, k) => {
-      const [x, y] = k.split(',').map(Number);
-      for (let t = 0; t < n; t++) stored.push([x, y]);
+    counts.forEach((n, k) => {
+      const [x, y] = (k as string).split(',').map(Number);
+      for (let t = 0; t < (n as number); t++) stored.push([x, y]);
     });
-    const diag = v.x !== undefined ? ([v.x, v.y] as [number, number]) : undefined;
+    const diag = diagonal(ctx);
     const testing = ctx.line === lineOf(MAP_CODE, 'if (Math.abs(x - qx)') && ctx.kind === 'test';
     let message: Visual['message'];
     if (testing) message = ctx.cond ? { text: `(${v.x}, ${v.y}) cannot be the diagonal corner`, tone: 'info' } : { text: `(${v.x}, ${v.y}) is diagonal to q: look up the other two corners`, tone: 'info' };
     if (ctx.line === lineOf(MAP_CODE, 'total += c *')) {
-      const a = count.get(`${v.x},${v.qy}`) ?? 0;
-      const b = count.get(`${v.qx},${v.y}`) ?? 0;
+      const a = (counts.get(`${v.x},${v.qy}`) as number | undefined) ?? 0;
+      const b = (counts.get(`${v.qx},${v.y}`) as number | undefined) ?? 0;
       message = { text: `${v.c} · ${a} · ${b} = ${(v.c as number) * a * b} square(s) with this diagonal`, tone: 'success' };
     }
-    return visual(ctx, [callsArray(v), plane(ctx, stored, testing && ctx.cond ? undefined : diag), outArray(v)], message);
+    return visual(ctx, [classCalls(ctx), plane(ctx, stored, testing && ctx.cond ? undefined : diag), classResults(ctx)], message);
   },
 };
 
@@ -267,6 +259,7 @@ export const detectSquares = defineProblem({
   description:
     'Design a structure for points on a plane. add(point) stores a point; the same point may be added more than once. ' +
     'count(point) returns how many ways to choose three stored points that, with the query point, form a square with positive area ' +
-    'and sides parallel to the axes.',
+    'and sides parallel to the axes. ' +
+    'Each test case is a list of calls (ops) with their arguments (args). The result shows what each call returned, or null.',
   solutions: [pointList, countMap],
 });

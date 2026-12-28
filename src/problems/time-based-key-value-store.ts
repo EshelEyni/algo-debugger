@@ -1,14 +1,14 @@
 import type { ArrayVisual, SolutionSource, StepContext, Value, Visual } from '../types/trace';
 import { defineProblem } from '../engine/runner';
-import { array, lift, mark, pointer, range, searchRange, visual } from './draw';
+import { array, lift, mark, pointer, searchRange, visual } from './draw';
+import { classCalls, classResults, field } from './design';
 
 /*
  * Time Based Key-Value Store (NeetCode 150 · Binary Search)
- * The problem is a class with set and get. The app steps one function, so each solution is written as a function
- * that runs a list of calls, like the problem's example:
+ * Each solution is a class with set and get. A test case is a list of calls, like the problem's example:
  *   ops  = ["TimeMap", "set", "get", ...]
  *   args = [[], ["alice", "happy", 1], ["alice", 1], ...]
- * Each branch of the if chain is the body of one method, so every line of every method is stepped.
+ * The app creates the object and makes the calls one by one. It steps through every line of every method.
  *
  * Each key keeps a list of [timestamp, value] pairs. set timestamps always increase, so each list is sorted. Two solutions:
  * - Linear scan:   get walks the whole list for the last timestamp <= time (O(n) per get)
@@ -37,23 +37,9 @@ const CASES = [
   },
 ];
 
-/** The list of calls: the method name in the cell, the arguments under it. */
-function callsArray(ctx: StepContext): ArrayVisual {
-  const ops = ctx.vars.ops as string[];
-  const args = ctx.vars.args as Value[][];
-  const i = ctx.vars.i as number | undefined;
-  const a = { ...array('calls', ops, 'calls (arguments below)'), indexLabels: args.map((x) => x.join(', ')) };
-  pointer(a, 'i', i, 'blue');
-  if (i !== undefined && i < ops.length) {
-    mark(a, [...range(0, i, 'done'), [i, 'active']]);
-    lift(a, i);
-  }
-  return a;
-}
-
 /** The list for the current key: values in the cells, timestamps under them. */
 function listArray(ctx: StepContext): ArrayVisual | undefined {
-  const store = ctx.vars.store as Map<Value, Value> | undefined;
+  const store = field<Map<Value, Value>>(ctx, 'store');
   const key = ctx.vars.key as string | undefined;
   if (!store || key === undefined || !store.has(key)) return undefined;
   const list = store.get(key) as [number, string][];
@@ -72,37 +58,32 @@ const linear: SolutionSource = {
     'store maps each key to a list of [timestamp, value] pairs, in the order they were set. ' +
     'get walks the whole list and keeps the value of the last pair with timestamp <= time. set is O(1), but get is O(n).',
   complexity: { time: 'O(1) set · O(n) get', space: 'O(m · n)' },
-  functionName: 'runTimeMap',
-  code: `function runTimeMap(ops, args) {
-    const store = new Map();
-    const out = [];
-    for (let i = 0; i < ops.length; i++) {
-        const op = ops[i];
-        if (op === 'TimeMap') {
-            out.push(null);
-        } else if (op === 'set') {
-            const [key, value, time] = args[i];
-            if (!store.has(key)) {
-                store.set(key, []);
-            }
-            store.get(key).push([time, value]);
-            out.push(null);
-        } else if (op === 'get') {
-            const [key, time] = args[i];
-            const list = store.get(key) || [];
-            let res = '';
-            for (let j = 0; j < list.length; j++) {
-                if (list[j][0] <= time) {
-                    res = list[j][1];
-                }
-            }
-            out.push(res);
-        }
+  functionName: 'TimeMap',
+  code: `class TimeMap {
+    constructor() {
+        this.store = new Map();
     }
-    return out;
+
+    set(key, value, time) {
+        if (!this.store.has(key)) {
+            this.store.set(key, []);
+        }
+        this.store.get(key).push([time, value]);
+    }
+
+    get(key, time) {
+        const list = this.store.get(key) || [];
+        let res = '';
+        for (let j = 0; j < list.length; j++) {
+            if (list[j][0] <= time) {
+                res = list[j][1];
+            }
+        }
+        return res;
+    }
 }`,
   python: {
-    functionName: 'run_time_map',
+    functionName: 'TimeMap',
     approach:
       'store maps each key to a list of (timestamp, value) tuples, in the order they were set. ' +
       'It is a defaultdict(list), so a new key starts with an empty list by itself. ' +
@@ -111,36 +92,31 @@ const linear: SolutionSource = {
     code: `from collections import defaultdict
 
 
-def run_time_map(ops: list[str], args: list[list]) -> list[str | None]:
-    store = defaultdict(list)
-    out = []
-    for i, op in enumerate(ops):
-        if op == "TimeMap":
-            out.append(None)
-        elif op == "set":
-            key, value, time = args[i]
-            store[key].append((time, value))
-            out.append(None)
-        elif op == "get":
-            key, time = args[i]
-            pairs = store.get(key, [])
-            res = ""
-            for timestamp, value in pairs:
-                if timestamp <= time:
-                    res = value
-            out.append(res)
-    return out`,
-    lines: [0, 0, 0, 1, 2, 3, 4, 6, 7, 8, 9, 13, 14, 15, 16, 17, 18, 19, 20, 21, 24, 27],
-    vars: { pairs: 'list' },
-    watch: ['op', 'key', 'time', 'res'],
-    iterationColumns: ['op', 'out'],
+class TimeMap:
+    def __init__(self):
+        self.store = defaultdict(list)
+
+    def set(self, key: str, value: str, time: int) -> None:
+        self.store[key].append((time, value))
+
+    def get(self, key: str, time: int) -> str:
+        pairs = self.store.get(key, [])
+        res = ""
+        for timestamp, value in pairs:
+            if timestamp <= time:
+                res = value
+        return res`,
+    lines: [0, 0, 0, 1, 2, 3, 0, 6, 10, 0, 13, 14, 15, 16, 17, 18, 21],
+    vars: { self: 'this', pairs: 'list' },
+    watch: ['self.store', 'key', 'time', 'res'],
+    iterationColumns: ['self.store'],
   },
-  watch: ['op', 'key', 'time', 'res'],
-  iterationColumns: ['op', 'out'],
+  watch: ['this.store', 'key', 'time', 'res'],
+  iterationColumns: ['this.store'],
   cases: CASES,
   visualize(ctx) {
     const list = listArray(ctx);
-    if (list && ctx.loop?.line === 19) {
+    if (list && ctx.loop?.line === 16) {
       const j = ctx.loop.index;
       pointer(list, 'j', j, 'orange');
       if (j < list.values.length) {
@@ -150,9 +126,8 @@ def run_time_map(ops: list[str], args: list[list]) -> list[str | None]:
         lift(list, j);
       }
     }
-    const message = ctx.line === 24 ? getMessage(ctx) : undefined;
-    const out = ctx.vars.out as Value[] | undefined;
-    return visual(ctx, [callsArray(ctx), list, out ? array('out', out) : undefined], message);
+    const message = ctx.kind === 'line' && ctx.line === 21 ? getMessage(ctx) : undefined;
+    return visual(ctx, [classCalls(ctx), list, classResults(ctx)], message);
   },
 };
 
@@ -164,43 +139,38 @@ const binary: SolutionSource = {
     'get binary-searches it: if list[m] is at or before time, it is a candidate; save it and look right for a later one. ' +
     'Otherwise look left. set is O(1), and get is O(log n).',
   complexity: { time: 'O(1) set · O(log n) get', space: 'O(m · n)' },
-  functionName: 'runTimeMap',
-  code: `function runTimeMap(ops, args) {
-    const store = new Map();
-    const out = [];
-    for (let i = 0; i < ops.length; i++) {
-        const op = ops[i];
-        if (op === 'TimeMap') {
-            out.push(null);
-        } else if (op === 'set') {
-            const [key, value, time] = args[i];
-            if (!store.has(key)) {
-                store.set(key, []);
-            }
-            store.get(key).push([time, value]);
-            out.push(null);
-        } else if (op === 'get') {
-            const [key, time] = args[i];
-            const list = store.get(key) || [];
-            let res = '';
-            let l = 0;
-            let r = list.length - 1;
-            while (l <= r) {
-                const m = Math.floor((l + r) / 2);
-                if (list[m][0] <= time) {
-                    res = list[m][1];
-                    l = m + 1;
-                } else {
-                    r = m - 1;
-                }
-            }
-            out.push(res);
-        }
+  functionName: 'TimeMap',
+  code: `class TimeMap {
+    constructor() {
+        this.store = new Map();
     }
-    return out;
+
+    set(key, value, time) {
+        if (!this.store.has(key)) {
+            this.store.set(key, []);
+        }
+        this.store.get(key).push([time, value]);
+    }
+
+    get(key, time) {
+        const list = this.store.get(key) || [];
+        let res = '';
+        let l = 0;
+        let r = list.length - 1;
+        while (l <= r) {
+            const m = Math.floor((l + r) / 2);
+            if (list[m][0] <= time) {
+                res = list[m][1];
+                l = m + 1;
+            } else {
+                r = m - 1;
+            }
+        }
+        return res;
+    }
 }`,
   python: {
-    functionName: 'run_time_map',
+    functionName: 'TimeMap',
     approach:
       'Timestamps are set in increasing order, so each list of (timestamp, value) tuples is sorted. ' +
       'store is a defaultdict(list), so a new key starts with an empty list by itself. ' +
@@ -210,52 +180,46 @@ const binary: SolutionSource = {
     code: `from collections import defaultdict
 
 
-def run_time_map(ops: list[str], args: list[list]) -> list[str | None]:
-    store = defaultdict(list)
-    out = []
-    for i, op in enumerate(ops):
-        if op == "TimeMap":
-            out.append(None)
-        elif op == "set":
-            key, value, time = args[i]
-            store[key].append((time, value))
-            out.append(None)
-        elif op == "get":
-            key, time = args[i]
-            pairs = store.get(key, [])
-            res = ""
-            l = 0
-            r = len(pairs) - 1
-            while l <= r:
-                m = (l + r) // 2
-                if pairs[m][0] <= time:
-                    res = pairs[m][1]
-                    l = m + 1
-                else:
-                    r = m - 1
-            out.append(res)
-    return out`,
-    lines: [0, 0, 0, 1, 2, 3, 4, 6, 7, 8, 9, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 30, 33],
-    vars: { pairs: 'list' },
-    watch: ['op', 'key', 'time', 'res'],
-    iterationColumns: ['op', 'out'],
+class TimeMap:
+    def __init__(self):
+        self.store = defaultdict(list)
+
+    def set(self, key: str, value: str, time: int) -> None:
+        self.store[key].append((time, value))
+
+    def get(self, key: str, time: int) -> str:
+        pairs = self.store.get(key, [])
+        res = ""
+        l = 0
+        r = len(pairs) - 1
+        while l <= r:
+            m = (l + r) // 2
+            if pairs[m][0] <= time:
+                res = pairs[m][1]
+                l = m + 1
+            else:
+                r = m - 1
+        return res`,
+    lines: [0, 0, 0, 1, 2, 3, 0, 6, 10, 0, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27],
+    vars: { self: 'this', pairs: 'list' },
+    watch: ['self.store', 'key', 'time', 'res'],
+    iterationColumns: ['self.store'],
   },
-  watch: ['op', 'key', 'time', 'res'],
-  iterationColumns: ['op', 'out'],
+  watch: ['this.store', 'key', 'time', 'res'],
+  iterationColumns: ['this.store'],
   cases: CASES,
   visualize(ctx) {
     let list = listArray(ctx);
-    if (list && ctx.line >= 21 && ctx.line <= 28) {
-      const m = ctx.line >= 23 ? (ctx.vars.m as number | undefined) : undefined;
+    if (list && ctx.line >= 18 && ctx.line <= 25) {
+      const m = ctx.line >= 20 ? (ctx.vars.m as number | undefined) : undefined;
       list = searchRange(list, ctx.vars.l as number | undefined, ctx.vars.r as number | undefined, m);
     }
     let message: Visual['message'];
-    if (ctx.line === 23 && ctx.kind === 'test') {
+    if (ctx.line === 20 && ctx.kind === 'test') {
       message = { text: ctx.cond ? 'At or before time: a candidate, look right' : 'After time: look left', tone: 'info' };
     }
-    if (ctx.line === 30) message = getMessage(ctx);
-    const out = ctx.vars.out as Value[] | undefined;
-    return visual(ctx, [callsArray(ctx), list, out ? array('out', out) : undefined], message);
+    if (ctx.kind === 'line' && ctx.line === 27) message = getMessage(ctx);
+    return visual(ctx, [classCalls(ctx), list, classResults(ctx)], message);
   },
 };
 
@@ -271,6 +235,6 @@ export const timeBasedKeyValueStore = defineProblem({
     'and retrieving the key\'s value at a specified timestamp. TimeMap() initializes the object. set(key, value, timestamp) stores the key ' +
     'with the value at the given time. get(key, timestamp) returns the most recent value of key whose timestamp is at or before timestamp, ' +
     'or "" if there is none. All set timestamps are strictly increasing. ' +
-    'Here each solution runs a list of calls (ops) with their arguments (args) and returns what each call returned.',
+    'Each test case is a list of calls (ops) with their arguments (args). The result shows what each call returned, or null.',
   solutions: [linear, binary],
 });

@@ -718,6 +718,56 @@ describe('Step Into', () => {
     ]);
   });
 
+  it('steps through the methods of a class, and makes its calls', () => {
+    const code = [
+      'class Counter {',
+      '  constructor(start) {',
+      '    this.n = start;',
+      '  }',
+      '  add(by) {',
+      '    for (let i = 0; i < by; i++) this.n += 1;',
+      '    return this.get();',
+      '  }',
+      '  get() {',
+      '    return this.n;',
+      '  }',
+      '}',
+    ].join('\n');
+    const inst = instrument(code, 'Counter');
+    const t = trace(inst, [['Counter', 'add', 'get'], [[5], [1], []]]);
+    expect(t.error).toBeUndefined();
+    expect(t.returned).toEqual([null, 6, 6]);
+    // add() calls get(). That call is part of line 7, so its lines are not steps.
+    expect(t.steps.map((s) => [s.line, s.kind, s.method?.index, s.iteration])).toEqual([
+      [1, 'call', undefined, undefined],
+      [2, 'call', 0, 1], [3, 'line', 0, 1], [4, 'end', 0, 1],
+      [5, 'call', 1, 2], [6, 'loop', 1, 2], [6, 'line', 1, 2], [6, 'loop', 1, 2], [7, 'line', 1, 2], [8, 'end', 1, 2],
+      [9, 'call', 2, 3], [10, 'line', 2, 3], [11, 'end', 2, 3],
+      [12, 'end', undefined, undefined],
+    ]);
+    expect(t.steps[4].method).toEqual({ name: 'add', index: 1, results: [null] });
+    expect(t.steps[9].method).toEqual({ name: 'add', index: 1, results: [null, 6], returned: 6 });
+    expect(evalExpr('this.n + by', t.steps[4].vars)).toEqual({ ok: true, value: 6 });
+    expect(evalExpr('this.n', t.steps[0].vars)).toMatchObject({ ok: false, kind: 'not-in-scope' });
+    // Step Into goes inside get().
+    const into = trace(instrument(code, 'Counter', true), [['Counter', 'add', 'get'], [[5], [1], []]]);
+    expect(into.steps.map((s) => s.line)).toEqual(t.steps.map((s) => s.line));
+    const call = into.steps[8].calls![0];
+    expect(call.returned).toBe(6);
+    expect(call.steps.map((s) => [s.line, s.kind])).toEqual([[9, 'call'], [10, 'line'], [11, 'end']]);
+    expect(trace(inst, [['Counter', 'nope'], [[5], []]]).error).toContain('Counter has no method "nope"');
+    expect(trace(inst, [['add'], [[5]]]).error).toContain('The first call must be "Counter"');
+  });
+
+  it('goes inside the methods that LRU Cache calls itself', () => {
+    const { code, functionName, cases } = problems.find((p) => p.id === 'lru-cache')!.solutions[1];
+    const inst = instrument(code, functionName, true);
+    const t = trace(inst, cases[0].args!);
+    const names = t.steps.filter((s) => s.method?.name === 'get').flatMap((s) => (s.calls ?? []).map((c) => inst.helpers[c.helper].name));
+    expect(names).toContain('LRUCache.remove');
+    expect(names).toContain('LRUCache.insert');
+  });
+
   it('keeps the main steps of every solution, and finds the helpers', () => {
     const wrong: string[] = [];
     let entered = 0;

@@ -140,7 +140,7 @@ export function addHover(toks: CodeToken[], freeCalls: ReadonlySet<string> = new
   toks.forEach((t, k) => {
     let expr: string | undefined;
     let end = k;
-    if (t.type === 'ident') {
+    if (t.type === 'ident' || t.text === 'this') {
       expr = t.text;
     } else if (t.type === 'prop' || t.type === 'func') {
       // Find "<chain>." right before this name.

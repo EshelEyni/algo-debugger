@@ -97,6 +97,7 @@ export function buildCase(
       cond: r.cond,
       iteration: r.iteration,
       loop: r.loop,
+      method: r.method,
       input,
       returned: last ? result.returned : undefined,
       done: last,
@@ -111,6 +112,7 @@ export function buildCase(
     if (r.iteration !== undefined) step.iteration = r.iteration;
     if (r.cond !== undefined) step.cond = r.cond;
     if (last) step.returned = result.returned;
+    if (r.method) step.callStack = [r.method.name === inst.functionName ? `new ${r.method.name}` : `${inst.functionName}.${r.method.name}`];
 
     let custom: string | undefined;
     try {
@@ -147,6 +149,9 @@ function shorten(v: Value, format: Format): string {
   return s.length > 48 ? s.slice(0, 45) + '…' : s;
 }
 
+const isFields = (v: Value): v is Record<string, Value> =>
+  v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Set) && !(v instanceof Map);
+
 /**
  * What changed from one step's variables to the next, e.g. "i: 1 → 2", "seen: added 3",
  * "count[17]: 0 → 1". Variables that left scope are not mentioned.
@@ -168,6 +173,11 @@ export function describeChanges(
     }
     const a = before[name];
     if (sameValue(a, b)) continue;
+    // In a method: say which field of the object changed.
+    if ((name === 'this' || name === 'self') && isFields(a) && isFields(b)) {
+      out.push(...describeChanges(a, b, undefined, format).map((change) => `${name}.${change}`));
+      continue;
+    }
     if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
       const idx = a.map((_, i) => i).filter((i) => !sameValue(a[i], b[i]));
       if (idx.length <= 3) {
@@ -266,9 +276,21 @@ export function autoNote(
 
   switch (s.kind) {
     case 'call':
+      if (s.method) {
+        const given = Object.entries(s.vars).filter(([name]) => name !== 'this' && name !== 'self');
+        const args = given.map(([name, v]) => `${name} = ${format(v)}`).join(', ');
+        return s.method.name === inst.functionName ? `Create the object: ${inst.functionName}(${args}).` : `Call ${s.method.name}(${args}).`;
+      }
+      if (next?.method) return `The test makes ${raw.reduce((n, r) => Math.max(n, (r.method?.index ?? 0) + 1), 0)} calls, one by one.`;
       return `Call ${inst.functionName}(${describeInput(inst.params, inst.params.map((p) => s.vars[p]), format)}).`;
     case 'end':
       if (error) return `The run stopped with an error. ${error}`;
+      if (s.method) {
+        const value = s.method.returned;
+        if (s.method.name === inst.functionName) return 'The object is ready.';
+        return value === null || value === undefined ? `${s.method.name} is done. It returns nothing.` : `${s.method.name} returns ${short(value)}.`;
+      }
+      if (prev?.method) return `All calls are done. They returned ${short(returned)}.`;
       if (src.output) return `${inst.functionName} is done. ${src.output} is now ${short(returned)}.`;
       return `${inst.functionName} returns ${short(returned)}.`;
     case 'test':
@@ -285,7 +307,7 @@ export function autoNote(
       return `${changes.length ? changes.join(', ') + '. ' : ''}Check ${site?.text}: ${bool(s.cond)}, ${verdict}.`;
     }
     case 'line': {
-      if (/^return\b/.test(lineText)) return next?.kind === 'end' ? `Return ${short(returned)}.` : `Run ${lineText}`;
+      if (/^return\b/.test(lineText)) return next?.kind === 'end' ? `Return ${short(next.method ? next.method.returned : returned)}.` : `Run ${lineText}`;
       if (/^break\b/.test(lineText)) return 'Break out of the loop.';
       if (/^continue\b/.test(lineText)) return 'Skip to the next pass of the loop.';
       const changes = next ? describeChanges(s.vars, next.vars, (n) => !nextHeader.has(n), format) : [];

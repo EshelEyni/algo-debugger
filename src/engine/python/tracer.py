@@ -14,6 +14,8 @@ How it works:
 Only the main function is stepped. Helper functions, nested functions and lambdas run normally,
 as part of the line that calls them.
 
+A solution can also be a class (Min Stack). Then every method is stepped, and run() makes the calls of the test case.
+
 Step Into needs the lines inside helpers too. With helper_steps, run() also records every named helper: functions,
 methods, and lambdas in a variable. Each call is kept apart, on the step that made it, so the main steps stay the
 same (see src/engine/calls.ts).
@@ -97,10 +99,11 @@ class _Encoder:
             if name != "dict":
                 node["n"] = name
             node["v"] = [[self.value(k), self.value(x)] for k, x in v.items()]
-        elif getattr(v, "__dict__", None) and not callable(v) and name != "module":
+        # An object of the solution's own class can have no fields yet, at the start of __init__.
+        elif type(v).__module__ == "solution" or (getattr(v, "__dict__", None) and not callable(v) and name != "module"):
             node["t"] = "obj"
             node["n"] = name
-            node["v"] = [[k, self.value(x)] for k, x in vars(v).items()]
+            node["v"] = [[k, self.value(x)] for k, x in getattr(v, "__dict__", {}).items()]
         else:
             node["t"] = "opaque"
             node["n"] = _label(v)
@@ -279,14 +282,14 @@ def _own(fn):
             todo.extend(ast.iter_child_nodes(n))
 
 
-def _find_helpers(node, main, inside=""):
-    """Every named function and lambda except the main one, as (name, node), outer ones first."""
+def _find_helpers(node, mains, inside=""):
+    """Every named function and lambda except the main ones, as (name, node), outer ones first."""
     for n in ast.iter_child_nodes(node):
-        if isinstance(n, ast.FunctionDef) and n is not main:
+        if isinstance(n, ast.FunctionDef) and n not in mains:
             yield inside + n.name, n
         elif isinstance(n, ast.Assign) and isinstance(n.value, ast.Lambda) and isinstance(n.targets[0], ast.Name):
             yield inside + n.targets[0].id, n.value
-        yield from _find_helpers(n, main, f"{n.name}." if isinstance(n, ast.ClassDef) else "")
+        yield from _find_helpers(n, mains, f"{n.name}." if isinstance(n, ast.ClassDef) else "")
 
 
 class _Program:
@@ -298,26 +301,43 @@ class _Program:
         except SyntaxError as e:
             raise ValueError(f"The code has a syntax error on line {e.lineno}: {e.msg}") from None
         fn = next((n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == function_name), None)
-        if fn is None:
+        cls = next((n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == function_name), None)
+        if fn is None and cls is None:
             raise ValueError(f'The code has no top-level "def {function_name}(...)".')
-        a = fn.args
-        self.params = [p.arg for p in [*a.posonlyargs, *a.args, *([a.vararg] if a.vararg else []), *a.kwonlyargs]]
-        self.start_line = fn.lineno
+        self.is_class = fn is None
+        if fn:
+            a = fn.args
+            self.params = [p.arg for p in [*a.posonlyargs, *a.args, *([a.vararg] if a.vararg else []), *a.kwonlyargs]]
+        else:
+            self.params = ["ops", "args"]
+        self.start_line = (fn or cls).lineno
         self.function_name = function_name
+        # The functions that are stepped: the main function, or the methods of the class.
+        mains = [fn] if fn else [
+            n for n in cls.body if isinstance(n, ast.FunctionDef) and not any(isinstance(x, (ast.Yield, ast.YieldFrom)) for x in _own(n))
+        ]
         ins = _Instrumenter(code)
         ins.with_helpers = with_helpers
         # Find them all first, because the instrumenter changes the tree.
         helpers = []
-        for name, node in _find_helpers(tree, fn) if with_helpers else []:
+        for name, node in _find_helpers(tree, mains) if with_helpers else []:
             own = [] if isinstance(node, ast.Lambda) else list(_own(node))
             # The body of a generator does not run in one go, so it is not recorded.
             if not any(isinstance(n, (ast.Yield, ast.YieldFrom)) for n in own):
                 helpers.append((name, node, [n for n in own if isinstance(n, ast.Return)]))
-        body = ins.body(fn.body, 0)
-        # finally runs on every way out, so the last step sees the final variables.
-        guard = ins.stmt("try:\n    pass\nfinally:\n    __rt__.fin(locals())", fn)
-        guard.body = body
-        fn.body = [guard]
+        for main in mains:
+            helper = -1
+            if with_helpers and not fn:
+                # Step Into also needs each method as a helper, for when another method calls it.
+                helper = ins.helper(f"{function_name}.{main.name}", main)
+                for r in [n for n in _own(main) if isinstance(n, ast.Return) and n.value is not None]:
+                    r.value = ins.wrap("__rt__.ret(_x)", r.value)
+            # In a class, one call is one iteration. So the loops of a method start at depth 1.
+            body = ins.body(main.body, 0 if fn else 1)
+            # finally runs on every way out, so the last step sees the final variables.
+            guard = ins.stmt(f"try:\n    pass\nfinally:\n    __rt__.{'fin' if fn else 'leave_method'}(locals())", main)
+            guard.body = body
+            main.body = [guard] if fn else [ins.stmt(f"__rt__.enter_method({helper}, {main.lineno}, locals())", main), guard]
         for name, node, returns in helpers:
             if isinstance(node, ast.Lambda):
                 ins.record_lambda(name, node)
@@ -387,6 +407,8 @@ class _Recorder:
         self.ids = {}
         self.keep = []
         self.copying = False
+        self.method = None  # for a class: the running call of the test case
+        self.open_methods = 0
 
     def stable_id(self, v):
         """The same live object gets the same number in every step."""
@@ -424,6 +446,8 @@ class _Recorder:
             step["loop"] = {"line": f.loops[-1]["line"], "index": f.loops[-1]["index"]}
         if f.in_top:
             step["iteration"] = f.passes
+        if self.method and not f.call:
+            step["method"] = dict(self.method)
         if f.waiting:
             step["calls"] = f.waiting
             f.waiting = []
@@ -474,6 +498,42 @@ class _Recorder:
 
     def fin(self, values):
         self.final = self.snap(values)
+
+    # ── Methods of a class ──
+
+    def begin(self, name, index):
+        """The test case makes its next call."""
+        self.method = {"name": name, "index": index, "done": False}
+        self.main.passes = index + 1
+        self.main.in_top = True
+        self.final = None
+
+    def enter_method(self, helper, line, values):
+        self.open_methods += 1
+        if self.open_methods > 1:
+            # Another method made this call, so it runs as part of that line.
+            if helper >= 0:
+                self.open(helper, line, values)
+            else:
+                self.f = _Frame(None, False)
+                self.frames.append(self.f)
+            return
+        self.push(line, "call", self.snap(values))
+
+    def leave_method(self, values):
+        self.open_methods -= 1
+        if self.open_methods:
+            self.shut(values)
+        else:
+            self.final = self.snap(values)
+
+    def finish(self):
+        """The call returned. A class without __init__ has no step for it."""
+        if self.final is not None:
+            self.main.loops = []
+            self.method["done"] = True
+            self.push(self.main.steps[-1]["line"], "end", self.final)
+        self.method = None
 
     def look(self, values):
         """The variables before a while test runs. Helper calls in the test belong to the loop's step."""
@@ -549,13 +609,35 @@ class _Silent:
     def nothing(self, *_):
         return None
 
-    step = head = done = exit = fin = look = look_ahead = open = shut = nothing
+    step = head = done = exit = fin = look = look_ahead = open = shut = enter_method = leave_method = nothing
 
 
 # ─────────────────────────────── Called from TypeScript ───────────────────────────────
 
 _programs = {}
 _runs = []
+
+
+def _make_calls(cls, rec, ops, args, results):
+    """Makes the calls of a test case on a class: `ops` are the names, `args` the arguments."""
+    name = cls.__name__
+    if not isinstance(ops, list) or not isinstance(args, list) or len(ops) != len(args):
+        raise ValueError("ops and args must be two lists of the same length.")
+    obj = None
+    for i, (op, given) in enumerate(zip(ops, args)):
+        given = given if isinstance(given, list) else [given]
+        if op != name and obj is None:
+            raise ValueError(f'The first call must be "{name}". It creates the object.')
+        if op != name and (str(op).startswith("__") or not callable(getattr(obj, str(op), None))):
+            raise ValueError(f'{name} has no method "{op}".')
+        rec.begin(op, i)
+        if op == name:
+            obj = cls(*given)
+            results.append(None)
+        else:
+            results.append(copy.deepcopy(getattr(obj, op)(*given)))
+        rec.finish()
+    rec.final = rec.snap({"self": obj})
 
 
 def run(code, function_name, args_json, max_steps, helper_steps=0):
@@ -578,18 +660,24 @@ def run(code, function_name, args_json, max_steps, helper_steps=0):
         namespace["__rt__"] = rec
         exec(program.compiled, namespace)
         args = _decode(json.loads(args_json), namespace)
-        rec.add(program.start_line, "call", rec.snap(dict(zip(program.params, args))))
-        returned = namespace[function_name](*args)
+        if program.is_class:
+            returned = []
+            rec.add(program.start_line, "call", rec.snap({}))
+            _make_calls(namespace[function_name], rec, *args, returned)
+        else:
+            rec.add(program.start_line, "call", rec.snap(dict(zip(program.params, args))))
+            returned = namespace[function_name](*args)
     except _StepLimit as e:
         error = str(e)
     except Exception as e:
         error = _error_text(e)
     # Python has no closing brace. Like pdb, the run ends on the last line that ran.
     main = rec.f = rec.main
+    rec.method = None
     last_line = main.steps[-1]["line"] if main.steps else program.start_line
     main.loops = []
     main.in_top = False
-    rec.add(last_line, "end", rec.final)
+    rec.add(last_line, "end", rec.final or _NOTHING)
 
     enc = _Encoder(rec.stable_id)
     value = enc.value(returned)

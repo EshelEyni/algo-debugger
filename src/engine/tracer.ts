@@ -1,5 +1,5 @@
 import { parse } from 'acorn';
-import type { StepKind, Value } from '../types/trace';
+import type { MethodCall, StepKind, Value } from '../types/trace';
 import { copyClassName } from './format';
 
 /**
@@ -20,6 +20,9 @@ import { copyClassName } from './format';
  * Only the main function is stepped. Helper functions and callbacks (like the compare
  * function of sort) run normally, as part of the line that calls them.
  *
+ * A solution can also be a class (Min Stack). Then every method is stepped, and trace() makes the calls of the
+ * test case one by one. A method that another method calls runs as part of the line that calls it, like a helper.
+ *
  * Step Into needs the lines inside helpers too. instrument(code, name, true) also adds calls to every
  * named helper: functions, methods, and arrow functions in a variable. Each call to one is recorded
  * apart, on the step that made it (RawStep.calls), so the main steps stay the same (see calls.ts).
@@ -37,6 +40,8 @@ export interface RawStep {
   site?: number;
   /** The helper calls this line made, in order. Recorded only for Step Into. */
   calls?: RawCall[];
+  /** For a class: the running call of the test case. */
+  method?: MethodCall;
 }
 
 /** One run of a helper function. */
@@ -86,7 +91,12 @@ export interface Instrumented {
   scopes: Map<number, { names: string[]; after?: string[] }>;
   /** Empty unless the code was instrumented for Step Into. */
   helpers: Helper[];
+  /** True when the solution is a class. */
+  isClass: boolean;
 }
+
+/** The arguments of a class solution: the names of the calls, and the arguments of each one. */
+export const CLASS_PARAMS = ['ops', 'args'];
 
 export interface TraceResult {
   steps: RawStep[];
@@ -159,7 +169,8 @@ export function instrument(code: string, functionName: string, withHelpers = fal
     throw new Error(`The code has a syntax error: ${(e as Error).message}`);
   }
   const fn: N = program.body.find((n: N) => n.type === 'FunctionDeclaration' && n.id?.name === functionName);
-  if (!fn) throw new Error(`The code has no top-level "function ${functionName}(...)".`);
+  const cls: N = program.body.find((n: N) => n.type === 'ClassDeclaration' && n.id?.name === functionName);
+  if (!fn && !cls) throw new Error(`The code has no top-level "function ${functionName}(...)".`);
 
   const edits: Edit[] = [];
   let seq = 0;
@@ -252,15 +263,34 @@ export function instrument(code: string, functionName: string, withHelpers = fal
     }
   }
 
-  const params: string[] = fn.params.flatMap(patternNames);
-  const top: string[] = params.concat(fn.body.body.flatMap(declaredNames));
-  // At the end, read whatever function-level variables exist. Getters for ones that were never
-  // declared (an early return) throw, and the recorder skips them.
-  open(fn.body.start + 1, `__rt.fin(${getters(top)});`);
-  scopes.set(fn.loc.end.line, { names: top });
-  list(fn.body.body, params, 0);
-
   const helpers: Helper[] = [];
+
+  /** The functions that are stepped: the main function, or the methods of the class. */
+  const mains: N[] = fn
+    ? [fn]
+    : cls.body.body.filter((m: N) => m.type === 'MethodDefinition' && !m.value.generator && !m.value.async).map((m: N) => m.value);
+  for (const f of mains) {
+    const own: string[] = [...(fn ? [] : ['this']), ...f.params.flatMap(patternNames)];
+    const top = own.concat(f.body.body.flatMap(declaredNames));
+    // At the end, read whatever function-level variables exist. Getters for ones that were never
+    // declared (an early return) throw, and the recorder skips them.
+    const fin = `__rt.fin(${getters(top)});`;
+    scopes.set(f.loc.end.line, { names: top });
+    if (fn) {
+      open(f.body.start + 1, fin);
+    } else {
+      // Step Into also needs each method as a helper, for when another method calls it.
+      const id = withHelpers ? helpers.length : -1;
+      if (withHelpers) {
+        const m: N = cls.body.body.find((x: N) => x.value === f);
+        helpers.push({ name: `${functionName}.${m.key.name ?? src(m.key)}`, params: own.slice(1), startLine: f.loc.start.line, endLine: f.loc.end.line });
+      }
+      open(f.body.start + 1, `__rt.enterMethod(${id}, ${f.loc.start.line}, ${f.loc.end.line}, ${getters(own)}); try { ${fin}`);
+      close(f.body.end - 1, '} finally { __rt.leaveMethod(); }');
+    }
+    // In a class, one call is one iteration. So the loops of a method start at depth 1.
+    list(f.body.body, own, fn ? 0 : 1);
+  }
 
   /** Records a helper: its call, its lines, and what it returns. `outer` is what it can see around it. */
   function helper(f: N, name: string, outer: string[], hasThis: boolean) {
@@ -292,11 +322,12 @@ export function instrument(code: string, functionName: string, withHelpers = fal
     let around = outer;
     let recorded = inHelper;
     if (/Function/.test(node.type)) {
-      const isMain = node === fn;
+      const isMain = mains.includes(node);
       const label: string | undefined = node.id?.name ?? name;
       // The body of a generator or an async function does not run in one go, so it is not recorded.
       recorded = !isMain && label !== undefined && !node.generator && !node.async;
       if (recorded) helper(node, label!, outer, name?.includes('.') ?? false);
+      else if (isMain && !fn) recorded = true; // the methods of the class are already in helpers
       around = [...node.params.flatMap(patternNames), ...outer];
     } else if (node.type === 'BlockStatement') {
       around = [...node.body.flatMap(declaredNames), ...outer];
@@ -338,12 +369,13 @@ export function instrument(code: string, functionName: string, withHelpers = fal
     functionName,
     source: code,
     topNames: program.body.flatMap(declaredNames),
-    startLine: fn.loc.start.line,
-    endLine: fn.loc.end.line,
-    params,
+    startLine: (fn ?? cls).loc.start.line,
+    endLine: (fn ?? cls).loc.end.line,
+    params: fn ? fn.params.flatMap(patternNames) : CLASS_PARAMS,
     sites,
     scopes,
     helpers,
+    isClass: !fn,
   };
 }
 
@@ -455,6 +487,10 @@ class Recorder {
   private frames = [this.main];
   private f = this.main;
   private helperSteps = 0;
+  /** For a class: the running call, how many methods are open, and the last line of the outer one. */
+  private method?: MethodCall;
+  private openMethods = 0;
+  private methodEnd?: number;
 
   constructor(
     private helpers: Helper[],
@@ -501,6 +537,7 @@ class Recorder {
     const loop = this.loopInfo();
     const s: RawStep = { ...step };
     if (loop) s.loop = loop;
+    if (this.method && !f.call) s.method = this.method;
     if (f.waiting.length) s.calls = f.waiting.splice(0);
     f.ahead = false;
     f.steps.push(s);
@@ -581,6 +618,42 @@ class Recorder {
     return returned;
   }
 
+  // ── Methods of a class ──
+
+  /** The test case makes its next call. */
+  begin(name: string, index: number, results: Value[]) {
+    this.method = { name, index, results };
+    this.methodEnd = undefined;
+    this.main.passes = index + 1;
+    this.main.inTop = true;
+  }
+
+  enterMethod(helper: number, startLine: number, endLine: number, g: Getters) {
+    if (this.openMethods++ > 0) {
+      // Another method made this call, so it runs as part of that line.
+      if (helper >= 0) return this.open(helper, g);
+      this.f = newFrame(undefined, false);
+      this.frames.push(this.f);
+      return;
+    }
+    this.methodEnd = endLine;
+    this.push({ line: startLine, kind: 'call', vars: this.read(g), iteration: this.currentIteration() });
+  }
+
+  leaveMethod() {
+    if (--this.openMethods > 0) this.shut();
+  }
+
+  /** The call returned. A class without a constructor has no step for it. */
+  finish(returned: Value, results: Value[]) {
+    if (this.methodEnd !== undefined) {
+      this.main.loops = [];
+      this.method = { ...this.method!, results, returned };
+      this.push({ line: this.methodEnd, kind: 'end', vars: this.read(this.main.final), iteration: this.currentIteration() });
+    }
+    this.method = undefined;
+  }
+
   // ── Helpers (Step Into) ──
 
   ahead() {
@@ -655,6 +728,8 @@ function silentRecorder() {
     step: count,
     head: count,
     open: count,
+    enterMethod: count,
+    leaveMethod: nothing,
     test: (_site: number, value: unknown) => value,
     loop: (_site: number, _line: number, _depth: number, _g: Getters, check: () => unknown) => {
       count();
@@ -693,13 +768,35 @@ export function solutionFunctions(vars: object): Getters {
   return make(silentRecorder());
 }
 
+/** Makes the calls of a test case on a class: `ops` are the names, `args` the arguments. Returns what each call returned. */
+function makeCalls(Class: new (...a: unknown[]) => object, rec: Recorder, [ops, args]: Value[], results: Value[]) {
+  const name = Class.name;
+  if (!Array.isArray(ops) || !Array.isArray(args) || ops.length !== args.length) {
+    throw new Error('ops and args must be two lists of the same length.');
+  }
+  let object: Record<string, unknown> | undefined;
+  ops.forEach((op, i) => {
+    const input = Array.isArray(args[i]) ? args[i] : [args[i]];
+    const isNew = op === name;
+    if (!isNew && !object) throw new Error(`The first call must be "${name}". It creates the object.`);
+    if (!isNew && (op === 'constructor' || typeof object![op as string] !== 'function')) throw new Error(`${name} has no method "${String(op)}".`);
+    rec.begin(op as string, i, [...results]);
+    let value: Value = null;
+    if (isNew) object = new Class(...input) as Record<string, unknown>;
+    else value = snapshot((object![op as string] as (...a: unknown[]) => unknown)(...input)) ?? null;
+    results.push(value);
+    rec.finish(value, [...results]);
+  });
+  rec.fin({ this: () => object });
+}
+
 /** Runs the instrumented function on `args` and records every step. Never throws. It stops at `deadline`, a performance.now() time. */
 export function trace(inst: Instrumented, args: Value[], deadline?: number): TraceResult {
   const rec = new Recorder(inst.helpers, deadline);
   // Each run gets its own copy of the inputs, because solutions may change them (e.g. sort in place).
   const input = args.map((a) => snapshot(a));
   const callVars: Record<string, Value> = {};
-  inst.params.forEach((name, i) => (callVars[name] = snapshot(input[i])));
+  if (!inst.isClass) inst.params.forEach((name, i) => (callVars[name] = snapshot(input[i])));
 
   let returned: Value = undefined;
   let error: string | undefined;
@@ -707,7 +804,13 @@ export function trace(inst: Instrumented, args: Value[], deadline?: number): Tra
     const make = new Function('__rt', `${inst.code}\nreturn ${inst.functionName};`) as (rt: Recorder) => (...a: Value[]) => unknown;
     const fn = make(rec);
     rec.call(inst.startLine, callVars);
-    returned = snapshot(fn(...input));
+    if (inst.isClass) {
+      const results: Value[] = [];
+      makeCalls(fn as unknown as new (...a: unknown[]) => object, rec, input, results);
+      returned = results;
+    } else {
+      returned = snapshot(fn(...input));
+    }
   } catch (e) {
     error = e instanceof StepLimit ? e.message : `${(e as Error)?.name ?? 'Error'}: ${(e as Error)?.message ?? String(e)}`;
   }

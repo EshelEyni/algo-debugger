@@ -20,7 +20,9 @@ export interface PythonTrace extends TraceResult {
   setupError?: string;
 }
 
-interface StepReply extends Omit<RawStep, 'vars' | 'calls'> {
+interface StepReply extends Omit<RawStep, 'vars' | 'calls' | 'method'> {
+  /** For a class: the running call. `done` on its last step. */
+  method?: { name: string; index: number; done: boolean };
   heap: HeapNode[];
   vars: Record<string, Encoded>;
   /** Where Python keeps the real values of this step. */
@@ -75,13 +77,23 @@ export function createPythonRuntime(api: PyodideInterface, tracerSource: string)
       if (reply.setupError) {
         return { setupError: reply.setupError, steps: [], params: [], startLine: 1, sites: [], helpers: [] };
       }
-      const readStep = ({ heap, vars, snapshot, calls, ...rest }: StepReply): RawStep => {
+      const returned = decoder(reply.returned.heap)(reply.returned.value);
+      const readStep = ({ heap, vars, snapshot, calls, method, ...rest }: StepReply): RawStep => {
         const read = decoder(heap);
         const values = Object.fromEntries(Object.entries(vars).map(([k, x]) => [k, read(x)]));
         origin.set(values, { run: reply.run, step: snapshot, cache: new Map() });
         return {
           ...rest,
           vars: values,
+          // For a class, the run returns what each call returned. So the results so far are its first items.
+          ...(method && {
+            method: {
+              name: method.name,
+              index: method.index,
+              results: (returned as Value[]).slice(0, method.index + (method.done ? 1 : 0)),
+              ...(method.done && { returned: (returned as Value[])[method.index] }),
+            },
+          }),
           ...(calls && {
             calls: calls.map((c) => ({
               helper: c.helper,
@@ -97,7 +109,7 @@ export function createPythonRuntime(api: PyodideInterface, tracerSource: string)
         startLine: reply.startLine,
         sites: reply.sites,
         helpers: reply.helpers,
-        returned: decoder(reply.returned.heap)(reply.returned.value),
+        returned,
         error: reply.error ?? undefined,
       };
     },

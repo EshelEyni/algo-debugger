@@ -67,7 +67,7 @@ export const implementTriePrefixTree: QuizQuestion[] = [
     solution: 'Trie',
   },
   {
-    question: 'Only `car` was inserted. You change `search` to return `node.end` and ignore `found`. Which call now gives a wrong answer?',
+    question: 'Only `car` was inserted. In the loop of `search`, you replace `return false` with `break`. Which call now gives a wrong answer?',
     difficulty: 'Hard',
     answers: ['`search("ca")`', '`search("dog")`', '`search("car")`', '`search("cart")`'],
     correct: 3,
