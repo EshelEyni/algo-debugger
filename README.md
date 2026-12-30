@@ -2,7 +2,7 @@
 
 A step-by-step debugger for NeetCode solutions written in JavaScript and Python, with a live animation in a second window.
 
-Each problem holds one or more solutions, and each solution is real JavaScript code plus test inputs. When a problem opens, the app runs each solution on each test case and records a step before every line runs: the line, every variable in scope, loop checks and the return value. Nothing is written by hand, so what you see is what the code really did. The debugger then moves through the recorded run like Chrome DevTools: step forward and **back**, breakpoints, hover values, Scope, Watch and Call Stack. The animation window draws the same step from the real values.
+Each problem holds one or more solutions, and each solution is real JavaScript code plus test inputs. When a problem opens, the app runs each solution on each test case and records a step before every line runs: the line, every variable in scope, loop checks and the return value. Nothing is written by hand, so what you see is what the code really did. The debugger then moves through the recorded run like Chrome DevTools: step forward and **back**, breakpoints, hover values, Scope, Watch and Call Stack. The animation window draws the same step from the real values, but it already shows what the highlighted line does: on `stack.pop()`, the item is gone.
 
 How it runs the code: [src/engine/tracer.ts](src/engine/tracer.ts) for JavaScript and [src/engine/python/tracer.py](src/engine/python/tracer.py) for Python.
 

@@ -116,7 +116,7 @@ const arrayOfNodes: SolutionSource = {
     }
     const i = ctx.vars.i as number | undefined;
     if (i !== undefined) pointer(arr, 'i', i, 'blue');
-    if (lst.a.cycleTo !== undefined) message = { text: 'For now the list loops back. Relinking fixes it.', tone: 'warning' };
+    if (lst.a.cycleTo !== undefined) message = { text: 'For now the list loops back. Relinking fixes it.', tone: 'warning', now: true };
     return visual(ctx, [lst.a, arr], message);
   },
 };
@@ -201,7 +201,7 @@ const inPlace: SolutionSource = {
     const v = ctx.vars;
     const main = linkedList('list-nodes', v.dummy, 'dummy → list');
     main.paint(v.dummy, 'dim');
-    const reversing = ctx.line >= 15 && ctx.line <= 21 && v.prev !== undefined;
+    const reversing = ctx.line >= 14 && ctx.line <= 21 && v.prev !== undefined;
     const group = reversing ? linkedList('reversed-group', v.prev, 'group reversed so far (from prev)') : undefined;
     for (const l of group ? [main, group] : [main]) {
       l.point('groupPrev', v.groupPrev, 'purple');

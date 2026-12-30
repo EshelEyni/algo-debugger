@@ -1,6 +1,6 @@
 import type { SolutionSource, Value, Visual } from '../types/trace';
 import { defineProblem } from '../engine/runner';
-import { afterPush, array, mark, value, visual } from './draw';
+import { array, mark, value, visual } from './draw';
 
 /*
  * Generate Parentheses (NeetCode 150 · Stack)
@@ -80,19 +80,18 @@ const dfs: SolutionSource = {
   iterationColumns: ['cur', 'open', 'close'],
   cases: CASES,
   visualize(ctx) {
-    // On a push line, the new item is already drawn at the end, in green.
-    const st = ctx.line === 12 || ctx.line === 16 ? afterPush(ctx, 'stack') : items('stack', ctx.vars.stack as Value[] | undefined);
+    const st = items('stack', ctx.vars.stack as Value[] | undefined);
     // The top item is the next one to pop.
-    if (st && st.values.length > 0 && (ctx.line === 4 || ctx.line === 5)) mark(st, [[st.values.length - 1, 'active']]);
+    if (st && st.values.length > 0 && ctx.line === 4) mark(st, [[st.values.length - 1, 'active']]);
     // The popped item, from the pop to the end of the round. A condition colors the values it checks: green for true, red for false.
-    const popped = ctx.line >= 6 && ctx.line <= 16;
+    const popped = ctx.line >= 5 && ctx.line <= 16;
     const [curBox, openBox, closeBox] = ['cur', 'open', 'close'].map((name) => value(name, popped ? ctx.vars[name] : undefined));
     if (ctx.kind === 'test') {
       const checked = ctx.line === 6 ? [curBox] : ctx.line === 11 ? [closeBox, openBox] : [openBox];
       for (const box of checked) mark(box, [[0, ctx.cond ? 'match' : 'mismatch']]);
     }
     const res = ctx.vars.res as string[] | undefined;
-    const resBox = ctx.line === 7 ? afterPush(ctx, 'res') : res && array('res', res);
+    const resBox = res && array('res', res);
     let message: Visual['message'];
     const cur = ctx.vars.cur as string | undefined;
     if (ctx.line === 6 && ctx.kind === 'test' && cur !== undefined) {

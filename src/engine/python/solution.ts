@@ -96,17 +96,21 @@ function asJavaScript(ctx: StepContext, py: PythonSource, js?: Pick<Instrumented
   const rename = (vars: Record<string, Value>) =>
     Object.fromEntries(Object.entries(vars).map(([k, v]) => [py.vars?.[k] ?? k, v]));
   const jsLine = ctx.done ? (js?.endLine ?? 1) : line(ctx.line);
-  const convert = (vars: Record<string, Value>) => (py.convert ? py.convert(rename(vars)) : rename(vars));
-  let vars = convert(ctx.vars);
+  const convert = (vars: Record<string, Value>, before = vars) => (py.convert ? py.convert(rename(vars), rename(before)) : rename(vars));
+  let vars = convert(ctx.vars, ctx.before);
+  let before = convert(ctx.before);
   const scope = ctx.kind === 'call' ? undefined : js?.scopes.get(jsLine);
   if (scope) {
-    const names = ctx.kind === 'loop' && !ctx.cond ? (scope.after ?? scope.names) : scope.names;
-    vars = Object.fromEntries(Object.entries(vars).filter(([k]) => names.includes(k)));
+    const only = (all: Record<string, Value>, names: string[]) => Object.fromEntries(Object.entries(all).filter(([k]) => names.includes(k)));
+    const after = scope.after ?? scope.names;
+    vars = only(vars, ctx.kind === 'line' || (ctx.kind === 'loop' && !ctx.cond) ? after : scope.names);
+    before = only(before, scope.names);
   }
   return {
     ...ctx,
     line: jsLine,
     vars,
+    before,
     next: ctx.next && convert(ctx.next),
     input: rename(ctx.input),
     loop: ctx.loop && { ...ctx.loop, line: line(ctx.loop.line) },

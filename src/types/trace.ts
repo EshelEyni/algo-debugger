@@ -110,8 +110,9 @@ export interface PythonSource {
    * For values that Python stores in another form than JavaScript. Gets the variables of a step, with their
    * JavaScript names, and returns them as visualize() expects them. E.g. a max-heap that holds negative numbers:
    * (v) => ({ ...v, heap: (v.heap as number[]).map((x) => -x) }). Keep a variable missing when it is missing.
+   * `before` holds the variables before the line ran. visualize() gets the ones after it.
    */
-  convert?: (vars: Record<string, Value>) => Record<string, Value>;
+  convert?: (vars: Record<string, Value>, before: Record<string, Value>) => Record<string, Value>;
   /** Draws the Python run itself, with Python lines and names. Then `lines`, `vars` and `convert` are not needed. */
   visualize?: (ctx: StepContext) => Visual;
   /** Like SolutionSource.note. The JavaScript note() is not used, because it may quote JavaScript code. */
@@ -143,8 +144,13 @@ export interface MethodCall {
 
 /** What visualize() and note() get for one step. */
 export interface StepContext {
-  /** Variables in scope before this line runs. */
+  /**
+   * The variables in scope. In note(), these are the values before the line runs.
+   * In visualize(), a line that does something (kind 'line') already shows its result, so these are the values after it ran.
+   */
   vars: Record<string, Value>;
+  /** The variables before this line runs, also in visualize(). E.g. the item that a pop takes out. */
+  before: Record<string, Value>;
   /** Variables at the next step, after this line ran. Undefined on the last step. */
   next?: Record<string, Value>;
   line: number;
@@ -215,6 +221,8 @@ export interface Step {
   kind: StepKind;
   /** Every variable in scope right now, with its current value. */
   vars: Record<string, Value>;
+  /** The variables this line gives a new value, with that value. The animation shows these. Missing when nothing changes. */
+  after?: Record<string, Value>;
   /** Iteration of the outer loop (1, 2, 3...). Missing for steps outside a loop iteration. */
   iteration?: number;
   /** For an if or loop check: whether the condition was true. */
@@ -240,10 +248,20 @@ export interface FunctionCall {
 
 export type Tone = 'info' | 'success' | 'warning' | 'danger';
 
+/**
+ * On a line that does something, a message explains the action ("3 + 4 = 7"), so it reads the values from before the line.
+ * With `now`, it is about the drawing, which already shows the result ("For now the list loops back").
+ */
+export interface Message {
+  text: string;
+  tone: Tone;
+  now?: boolean;
+}
+
 export interface Visual {
   arrays: ArrayVisual[];
   /** A short status pill above the arrays, e.g. "Duplicate found: 3". */
-  message?: { text: string; tone: Tone };
+  message?: Message;
   /**
    * Optional extra animation for this problem, e.g. rain filling an elevation map.
    * The animation window then shows header tabs to switch between the arrays and this view. Most problems leave it out.
@@ -424,8 +442,6 @@ export interface ArrayVisual {
   inline?: boolean;
   /** Draw it as a set: curly braces around the cells, "(set)" after the label, and no index numbers. */
   set?: boolean;
-  /** The last value is the one this line pushes. The variable itself gets it only after the line runs (afterPush() in draw.ts). */
-  pushed?: boolean;
   /** One plain value and not an array: a single box without an index. With no values, the box is empty (value() in draw.ts). */
   single?: boolean;
   /**

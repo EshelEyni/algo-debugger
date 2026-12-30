@@ -144,7 +144,7 @@ def distance(p: list[int], q: list[int]) -> int:
     }
     const edges = v.edges as number[][] | undefined;
     let e: ReturnType<typeof array> | undefined;
-    if (edges && ctx.line >= 11) {
+    if (edges && ctx.line >= 10) {
       e = { ...array('edge-list', edges.map((x) => `${x[1]}-${x[2]}`), 'edges sorted by cost (cost below)'), indexLabels: edges.map((x) => String(x[0])), compact: true };
       const k = ctx.loop?.line === 14 ? ctx.loop.index : undefined;
       if (k !== undefined) {

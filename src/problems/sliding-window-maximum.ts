@@ -161,12 +161,8 @@ def max_sliding_window(nums: list[int], k: int) -> list[int]:
         mark(d, [[dq.length - 1, 'mismatch']]);
         message = { text: `${nums[dq[dq.length - 1]]} < ${nums[r!]}: pop it`, tone: 'warning' };
       }
-      // The index that leaves dq (pop from the back, shift from the front) is red in nums too.
-      const out = ctx.line === 7 ? dq.length - 1 : ctx.line === 12 ? 0 : undefined;
-      if (out !== undefined) {
-        mark(d, [[out, 'mismatch']]);
-        mark(a, [[dq[out], 'mismatch']]);
-      }
+      // The number that just left the window is red in nums.
+      if (ctx.line === 12) mark(a, [[(ctx.before.dq as number[])[0], 'mismatch']]);
       if (ctx.line === 11 && ctx.kind === 'test' && ctx.cond) message = { text: `Index ${dq[0]} left the window: drop it from the front`, tone: 'warning' };
       if (ctx.line === 16) message = { text: `Window max: ${nums[dq[0]]}`, tone: 'success' };
     }

@@ -96,7 +96,7 @@ const pivotThenSearch: SolutionSource = {
   cases: CASES,
   visualize(ctx) {
     const nums = ctx.vars.nums as number[];
-    const inLoop = (ctx.line >= 6 && ctx.line <= 9) || (ctx.line >= 21 && ctx.line <= 28);
+    const inLoop = (ctx.line >= 5 && ctx.line <= 9) || (ctx.line >= 21 && ctx.line <= 28);
     const m = inLoop ? (ctx.vars.m as number | undefined) : undefined;
     const a = searchRange(array('nums', nums), ctx.vars.l as number | undefined, ctx.vars.r as number | undefined, m);
     const pivot = ctx.vars.pivot as number | undefined;
@@ -176,7 +176,7 @@ const oneSearch: SolutionSource = {
     const nums = ctx.vars.nums as number[];
     const l = ctx.vars.l as number | undefined;
     const r = ctx.vars.r as number | undefined;
-    const m = ctx.line >= 6 && ctx.line <= 20 ? (ctx.vars.m as number | undefined) : undefined;
+    const m = ctx.line >= 5 && ctx.line <= 20 ? (ctx.vars.m as number | undefined) : undefined;
     const a = searchRange(array('nums', nums), l, r, m);
     let message: Visual['message'];
     if (m !== undefined && l !== undefined && r !== undefined) {

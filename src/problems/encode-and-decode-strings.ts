@@ -164,7 +164,7 @@ const decode: SolutionSource = {
           arr.lifted = [j];
         } else if (ctx.line >= 12) {
           // The string being cut out: from i up to (not including) j.
-          marks.push(...range(i, j, 'match'));
+          marks.push(...range(ctx.before.i as number, j, 'match'));
           message = { text: `Take ${length} char${length === 1 ? '' : 's'}: ${JSON.stringify(str.slice(i, j))}`, tone: 'info' };
         }
       }

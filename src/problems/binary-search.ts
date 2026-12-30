@@ -108,7 +108,7 @@ const binary: SolutionSource = {
   cases: CASES,
   visualize(ctx) {
     const nums = ctx.vars.nums as number[];
-    const m = ctx.line >= 6 && ctx.line <= 12 ? (ctx.vars.m as number | undefined) : undefined;
+    const m = ctx.line >= 5 && ctx.line <= 12 ? (ctx.vars.m as number | undefined) : undefined;
     const a = searchRange(array('nums', nums), ctx.vars.l as number | undefined, ctx.vars.r as number | undefined, m);
     let message: Visual['message'];
     if (m !== undefined && ctx.kind === 'test') {

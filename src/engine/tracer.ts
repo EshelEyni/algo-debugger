@@ -251,7 +251,7 @@ export function instrument(code: string, functionName: string, withHelpers = fal
       return;
     }
 
-    scopes.set(line, { names: scope });
+    scopes.set(line, { names: scope, after: scope.concat(declaredNames(s)) });
     open(s.start, `__rt.step(${line}, ${getters(scope)});`);
     if (s.type === 'IfStatement') {
       const id = sites.length;

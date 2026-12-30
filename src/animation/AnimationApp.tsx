@@ -132,7 +132,7 @@ export function AnimationApp() {
   }
 
   const { step, total, sceneKind } = frame;
-  const scalars = Object.entries(step.vars).filter(([, v]) => v === null || typeof v !== 'object');
+  const scalars = Object.entries({ ...step.vars, ...step.after }).filter(([, v]) => v === null || typeof v !== 'object');
   const lineToks = codeLines[step.line - 1] ?? [];
   const last = total - 1;
   const shownStep = dragStep ?? state.stepIndex;

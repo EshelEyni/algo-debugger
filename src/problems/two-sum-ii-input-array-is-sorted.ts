@@ -86,7 +86,7 @@ const binarySearch: SolutionSource = {
         pointer(a, 'hi', hi, 'pink');
         // Outside lo..hi is ruled out. Inside is still possible.
         mark(a, [...range(0, i, 'done'), ...range(i + 1, lo, 'dim'), ...range(hi + 1, nums.length, 'dim')]);
-        if (mid !== undefined && mid >= lo && mid <= hi && ctx.line >= 8) {
+        if (mid !== undefined && mid >= lo && mid <= hi && ctx.line >= 7) {
           pointer(a, 'mid', mid, 'purple');
           const found = nums[mid] === need;
           mark(a, [[mid, found ? 'match' : 'compare']]);

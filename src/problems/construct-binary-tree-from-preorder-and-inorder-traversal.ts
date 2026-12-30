@@ -102,7 +102,7 @@ const split: SolutionSource = {
       pointer(ino, 'r', r, 'orange');
     }
     let message: Visual['message'];
-    if (v.mid !== undefined && ctx.line >= 14) {
+    if (v.mid !== undefined && ctx.line >= 13) {
       mark(ino, [[v.mid as number, 'match']]);
       lift(ino, v.mid as number);
       pointer(ino, 'mid', v.mid as number, 'purple');

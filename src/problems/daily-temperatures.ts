@@ -129,10 +129,10 @@ const monotonicStack: SolutionSource = {
       // Days on the stack are still waiting.
       if (stack) mark(a, stack.map((k): [number, 'compare'] => [k, 'compare']));
     }
-    // The stack, drawn as the temperatures it points to, with the day index under each cell.
+    // The stack holds indexes. Under each one: the temperature it points to.
     let st;
     if (stack) {
-      st = { ...array('stack-temps', stack.map((k) => temps[k]), 'stack (top →), day below'), ids: stack.map(String), indexLabels: stack.map((k) => `day ${k}`) };
+      st = { ...array('stack', stack), ids: stack.map(String), below: { label: 'in temperatures', values: stack.map((k) => temps[k]) } };
       if (ctx.line === 5 && ctx.kind === 'loop' && ctx.cond && i !== undefined) {
         mark(st, [[stack.length - 1, 'match']]);
         message = { text: `${temps[i]} > ${temps[stack[stack.length - 1]]}: day ${stack[stack.length - 1]} found a warmer day`, tone: 'success' };

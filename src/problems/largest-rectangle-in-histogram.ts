@@ -139,8 +139,9 @@ const monotonicStack: SolutionSource = {
       const area = heights[top] * (i - left - 1);
       message = { text: `${heights[top]} × ${i - left - 1} = ${area}`, tone: area > (ctx.vars.best as number) ? 'success' : 'info' };
     }
+    // The stack holds indexes. Under each one: the height it points to (the extra bar at i = n has height 0).
     let st;
-    if (stack) st = { ...array('stack-heights', stack.map((k) => heights[k]), 'stack (top →), index below'), ids: stack.map(String), indexLabels: stack.map((k) => `i=${k}`) };
+    if (stack) st = { ...array('stack', stack), ids: stack.map(String), below: { label: 'in heights', values: stack.map((k) => heights[k] ?? 0) } };
     return visual(ctx, [a, st], message);
   },
 };

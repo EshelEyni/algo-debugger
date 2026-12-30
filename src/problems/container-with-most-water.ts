@@ -121,7 +121,7 @@ const bruteForce: SolutionSource = {
     const j = ctx.vars.j as number | undefined;
     const area = ctx.vars.area as number | undefined;
     const inPair = i !== undefined && j !== undefined && j < heights.length;
-    const isBest = ctx.line === 6 && area !== undefined && area > (ctx.vars.best as number);
+    const isBest = ctx.line === 6 && area !== undefined && area > (ctx.before.best as number);
     const a = bars(heights, i, inPair ? j : undefined, ['i', 'j'], isBest);
     let message: Visual['message'];
     if (inPair && ctx.line === 5) message = areaMessage(heights, i!, j!);
@@ -184,7 +184,7 @@ const twoPointers: SolutionSource = {
     const l = ctx.vars.l as number | undefined;
     const r = ctx.vars.r as number | undefined;
     const area = ctx.vars.area as number | undefined;
-    const isBest = ctx.line === 7 && area !== undefined && area > (ctx.vars.best as number);
+    const isBest = ctx.line === 7 && area !== undefined && area > (ctx.before.best as number);
     const a = bars(heights, l, r, ['l', 'r'], isBest);
     if (l !== undefined && r !== undefined) mark(a, [...range(0, l, 'done'), ...range(r + 1, heights.length, 'done')]);
     let message: Visual['message'];

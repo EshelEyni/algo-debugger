@@ -163,7 +163,7 @@ const flat: SolutionSource = {
     const arrays = rows(ctx, (r, c) => String(r * cols + c));
     const l = ctx.vars.l as number | undefined;
     const r = ctx.vars.r as number | undefined;
-    const m = ctx.line >= 8 && ctx.line <= 15 ? (ctx.vars.m as number | undefined) : undefined;
+    const m = ctx.line >= 7 && ctx.line <= 15 ? (ctx.vars.m as number | undefined) : undefined;
     const t = ctx.vars.target as number;
     let message: Visual['message'];
     if (l !== undefined && r !== undefined) {

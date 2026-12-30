@@ -210,8 +210,8 @@ class TimeMap:
   cases: CASES,
   visualize(ctx) {
     let list = listArray(ctx);
-    if (list && ctx.line >= 18 && ctx.line <= 25) {
-      const m = ctx.line >= 20 ? (ctx.vars.m as number | undefined) : undefined;
+    if (list && ctx.line >= 17 && ctx.line <= 25) {
+      const m = ctx.line >= 19 ? (ctx.vars.m as number | undefined) : undefined;
       list = searchRange(list, ctx.vars.l as number | undefined, ctx.vars.r as number | undefined, m);
     }
     let message: Visual['message'];

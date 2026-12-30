@@ -44,7 +44,7 @@ function draw(ctx: StepContext, rebuilt: Value, waiting: string, waitLabel: stri
     }
     items.push(vals);
   }
-  if (v.data !== undefined && ctx.line > 1) message = { text: `data = "${v.data}"`, tone: 'info' };
+  if (v.data !== undefined && ctx.line > 1) message = { text: `data = "${v.data}"`, tone: 'info', now: true };
   const b = drawTree('copy', 'the new tree', rebuilt);
   if (decoding) b.paint(v.node, 'active').point('node', v.node, 'blue');
   return visual(ctx, [t.g, ...items, decoding ? b.g : undefined], message);

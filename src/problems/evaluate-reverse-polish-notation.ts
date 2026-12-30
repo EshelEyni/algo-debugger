@@ -105,6 +105,8 @@ const reduce: SolutionSource = {
       }
       if (ctx.line === 18) message = { text: `${tokens[i - 2]} ${tokens[i]} ${tokens[i - 1]} = ${ctx.vars.result}`, tone: 'success' };
     }
+    // The splice is done: the result is where the first number was.
+    if (i !== undefined && ctx.line === 18) a.cells = [{ index: i - 2, state: 'match' }];
     return visual(ctx, [a], message);
   },
 };

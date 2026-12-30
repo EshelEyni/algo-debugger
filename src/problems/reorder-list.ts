@@ -103,7 +103,7 @@ const arrayOfNodes: SolutionSource = {
     if (ctx.line === 11) message = { text: 'Link the front node to the back node', tone: 'info' };
     if (ctx.line === 16) message = { text: 'Link the back node to the next front node', tone: 'info' };
     if (ctx.line === 19) message = { text: 'i and j met: this node is the new end', tone: 'info' };
-    if (l.a.cycleTo !== undefined) message = { text: 'For now the list loops back. The last step cuts the loop.', tone: 'warning' };
+    if (l.a.cycleTo !== undefined) message = { text: 'For now the list loops back. The last step cuts the loop.', tone: 'warning', now: true };
     return visual(ctx, [l.a, arr], message);
   },
 };
@@ -192,6 +192,7 @@ const splitReverseMerge: SolutionSource = {
       const l = linkedList('list-nodes', v.head, 'head');
       l.point('slow', v.slow, 'blue');
       l.point('fast', v.fast, 'orange');
+      l.point('second', v.second, 'pink');
       if (line === 8) message = { text: 'slow is the middle. The second half starts after it.', tone: 'info' };
       return visual(ctx, [l.a], message);
     }
@@ -204,14 +205,14 @@ const splitReverseMerge: SolutionSource = {
         rest.point('second', v.second, 'orange');
         return visual(ctx, [first.a, rest.a], { text: 'Cut the list after slow', tone: 'info' });
       }
-      const flipped = line === 14;
-      const moving = line === 14 || line === 15;
+      const flipped = line === 13;
+      const moving = line === 13 || line === 14;
       const done = linkedList('reversed-half', flipped ? v.second : v.prev, 'second half, reversed (prev)');
-      const rest = linkedList('second-half', moving ? v.next : v.second, 'second half, not reversed yet');
+      const rest = linkedList('second-half', line === 18 ? null : moving ? v.next : v.second, 'second half, not reversed yet');
       for (const l of [done, rest]) {
         l.point('prev', v.prev, 'purple');
         l.point('second', v.second, 'orange');
-        if (line >= 13 && line <= 15) l.point('next', v.next, 'pink');
+        if (line >= 12 && line <= 15) l.point('next', v.next, 'pink');
       }
       if (line === 17) message = { text: 'Now weave: first half, then reversed second half, in turn', tone: 'info' };
       return visual(ctx, [first.a, done.a, rest.a], message);
@@ -222,8 +223,8 @@ const splitReverseMerge: SolutionSource = {
     for (const l of [merged, rest]) {
       l.point('first', v.first, 'blue');
       l.point('second', v.second, 'orange');
-      if (line >= 21 && line <= 25) l.point('tmp1', v.tmp1, 'green');
-      if (line >= 22 && line <= 25) l.point('tmp2', v.tmp2, 'pink');
+      if (line >= 20 && line <= 25) l.point('tmp1', v.tmp1, 'green');
+      if (line >= 21 && line <= 25) l.point('tmp2', v.tmp2, 'pink');
     }
     if (line === 22) message = { text: 'Put second right after first', tone: 'info' };
     return visual(ctx, [merged.a, rest.a], message);

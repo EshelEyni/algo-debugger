@@ -28,15 +28,6 @@ export function array(id: string, values: Value[], label = id): ArrayVisual {
   return { id, label, values };
 }
 
-/** For a line that pushes to an array: the array with its new last item, in green. */
-export function afterPush(ctx: StepContext, name: string): ArrayVisual | undefined {
-  const values = ctx.next?.[name];
-  if (!Array.isArray(values) || values.length === 0) return undefined;
-  const a = { ...array(name, values), pushed: true };
-  mark(a, [[values.length - 1, 'match']]);
-  return a;
-}
-
 /**
  * One variable as a box, e.g. a number or a string. While it is undefined, the empty box keeps its place.
  * Values that follow each other share a line.

@@ -107,7 +107,7 @@ const binary: SolutionSource = {
     const nums = ctx.vars.nums as number[];
     const l = ctx.vars.l as number | undefined;
     const r = ctx.vars.r as number | undefined;
-    const m = ctx.line >= 6 && ctx.line <= 9 ? (ctx.vars.m as number | undefined) : undefined;
+    const m = ctx.line >= 5 && ctx.line <= 9 ? (ctx.vars.m as number | undefined) : undefined;
     const a = searchRange(array('nums', nums), l, r, m);
     let message: Visual['message'];
     if (m !== undefined && r !== undefined && ctx.line === 6 && ctx.kind === 'test') {

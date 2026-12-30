@@ -259,6 +259,7 @@ const climbUp: SolutionSource = {
           return 'dim';
         },
       });
+      if (active && ctx.line === 22) pointCell(g, 'nr,nc', v.nr as number | undefined, v.nc as number | undefined, 'orange');
       if (active && ctx.line === 23 && ctx.kind === 'test') {
         markCell(g, v.nr as number, v.nc as number, ctx.cond ? 'compare' : 'mismatch');
         pointCell(g, 'nr,nc', v.nr as number, v.nc as number, 'orange');

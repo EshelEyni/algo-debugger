@@ -1,7 +1,7 @@
 import type { Problem, Solution, SolutionSource, Step, StepContext, TestCase, Value, Visual } from '../types/trace';
 import { TOO_SLOW, instrument, objectId, trace, type Instrumented, type RawStep, type TraceResult } from './tracer';
 import { resolvePython } from './python/solution';
-import { formatValue, isGraphNode, isListNode, isTreeNode, sameValue } from './format';
+import { copyClassName, formatValue, isGraphNode, isListNode, isTreeNode, sameValue } from './format';
 
 /**
  * Turns a problem file into the Problem the debugger shows.
@@ -91,6 +91,7 @@ export function buildCase(
     const last = i === raw.length - 1;
     const ctx: StepContext = {
       vars: r.vars,
+      before: r.vars,
       next: raw[i + 1]?.vars,
       line: r.line,
       kind: r.kind,
@@ -109,6 +110,10 @@ export function buildCase(
       note: '',
       visual: { arrays: [] },
     };
+    const ran = varsAfter(inst, raw, i);
+    const changed = Object.entries(ran ?? {}).filter(([k, v]) => !(k in r.vars) || !sameValue(r.vars[k], v));
+    const after = changed.length ? Object.fromEntries(changed) : undefined;
+    if (after) step.after = after;
     if (r.iteration !== undefined) step.iteration = r.iteration;
     if (r.cond !== undefined) step.cond = r.cond;
     if (last) step.returned = result.returned;
@@ -117,7 +122,12 @@ export function buildCase(
     let custom: string | undefined;
     try {
       custom = src.note?.(ctx);
-      step.visual = src.visualize(ctx);
+      step.visual = src.visualize(ran ? { ...ctx, vars: ran } : ctx);
+      if (after) {
+        markPushed(step.visual, r.vars, after);
+        const old = src.visualize(ctx).message;
+        if (!step.visual.message?.now && !old?.now) step.visual.message = old;
+      }
     } catch (e) {
       const msg = `visualize() or note() failed at step ${i + 1}: ${(e as Error).message}`;
       if (!errors.includes(msg)) errors.push(msg);
@@ -132,6 +142,66 @@ export function buildCase(
   const tc: TestCase = { name: c.name, input: describeInput(inst.params, c.args, format), args: c.args, expected: c.expected, steps };
   if (errors.length) tc.error = errors.join(' ');
   return tc;
+}
+
+/**
+ * All variables as they are after a line ran. Undefined for a check, a call or an end: they change nothing.
+ * The next loop check sets its own variables (i++). Those belong to that check, so here they keep their value.
+ * A variable of a block that just ended keeps its value too.
+ */
+export function varsAfter(inst: Pick<CodeInfo, 'sites'>, raw: RawStep[], i: number): Record<string, Value> | undefined {
+  const next = raw[i + 1];
+  if (raw[i].kind !== 'line' || !next || next.kind === 'call') return undefined;
+  const header = next.kind === 'loop' && next.site !== undefined ? inst.sites[next.site].names : [];
+  const after: Record<string, Value> = Object.fromEntries(Object.entries(next.vars).filter(([name]) => !header.includes(name)));
+  // Each step has its own copy of the nodes. So a kept variable must point into the copy of the next step.
+  const kept = Object.entries(raw[i].vars).filter(([name]) => !(name in after));
+  if (kept.some(([, v]) => v !== null && typeof v === 'object')) {
+    const copies = nodesById(Object.values(next.vars));
+    const move = (v: Value): Value => {
+      const id = v !== null && typeof v === 'object' ? objectId(v) : undefined;
+      if (id !== undefined && copies.has(id)) return copies.get(id)!;
+      return Array.isArray(v) && v.some((x) => x !== null && typeof x === 'object') ? copyOf(v, v.map(move)) : v;
+    };
+    for (const [name, v] of kept) after[name] = move(v);
+  } else Object.assign(after, Object.fromEntries(kept));
+  return after;
+}
+
+const copyOf = (v: Value[], copy: Value[]): Value[] => {
+  copyClassName(v, copy);
+  return copy;
+};
+
+/** Every list, tree or graph node that the values reach, by its id. */
+function nodesById(values: Value[]): Map<number, Value> {
+  const found = new Map<number, Value>();
+  const seen = new Set<object>();
+  const todo: Value[] = [...values];
+  while (todo.length) {
+    const v = todo.pop();
+    if (v === null || typeof v !== 'object' || seen.has(v)) continue;
+    seen.add(v);
+    const id = objectId(v);
+    if (id !== undefined) found.set(id, v);
+    if (Array.isArray(v) || v instanceof Set) todo.push(...v);
+    else if (v instanceof Map) for (const [k, x] of v) todo.push(k, x);
+    else todo.push(...Object.values(v));
+  }
+  return found;
+}
+
+/** A line that pushes to an array: its new last items are green. */
+function markPushed(visual: Visual, before: Record<string, Value>, after: Record<string, Value>) {
+  for (const a of visual.arrays) {
+    const old = before[a.id];
+    const now = after[a.id];
+    if (!Array.isArray(old) || !Array.isArray(now) || now.length <= old.length || a.values.length !== now.length) continue;
+    if (!old.every((v, i) => sameValue(v, now[i]))) continue;
+    const isNew = (i: number) => i >= old.length;
+    const cells = now.flatMap((_, i) => (isNew(i) ? [{ index: i, state: 'match' as const }] : []));
+    a.cells = [...(a.cells ?? []).filter((c) => !isNew(c.index)), ...cells];
+  }
 }
 
 /** Finds the arrays that never have a pointer in this run. See ArrayVisual.noPointers. */

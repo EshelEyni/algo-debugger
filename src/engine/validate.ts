@@ -172,10 +172,9 @@ function validateSolution(
           if (li < 0 || li >= n) err(w, `lifted has index ${li}, outside 0 to ${n - 1}.`);
         }
         // If the array has the same name as an array variable, their values should match.
-        const v = s.vars[a.id];
-        const values = a.pushed ? a.values.slice(0, -1) : a.values;
-        if (Array.isArray(v) && !sameValue(v, values)) {
-          warn(w, `visual values ${formatValue(values)} differ from vars.${a.id} = ${formatValue(v)}.`);
+        const v = s.after && a.id in s.after ? s.after[a.id] : s.vars[a.id];
+        if (Array.isArray(v) && !sameValue(v, a.values)) {
+          warn(w, `visual values ${formatValue(a.values)} differ from vars.${a.id} = ${formatValue(v)}.`);
         }
       }
 

@@ -124,6 +124,7 @@ const simulate: SolutionSource = {
       state: fruitState(keySet(v.toRot)),
     });
     let message: Visual['message'];
+    if (ctx.line === 15) pointCell(g, 'nr,nc', v.nr as number | undefined, v.nc as number | undefined, 'orange');
     if (ctx.line === 16 && ctx.kind === 'test') {
       pointCell(g, 'nr,nc', v.nr as number, v.nc as number, 'orange');
       if (ctx.cond) message = { text: `(${v.r}, ${v.c}) is next to rotten fruit: it rots this minute`, tone: 'warning' };
@@ -228,6 +229,7 @@ const bfs: SolutionSource = {
       state: fruitState(new Set()),
     });
     let message: Visual['message'];
+    if (ctx.line === 22) pointCell(g, 'nr,nc', v.nr as number | undefined, v.nc as number | undefined, 'orange');
     if (ctx.line === 23 && ctx.kind === 'test') {
       pointCell(g, 'nr,nc', v.nr as number, v.nc as number, 'orange');
       if (ctx.cond) markCell(g, v.nr as number, v.nc as number, 'compare');

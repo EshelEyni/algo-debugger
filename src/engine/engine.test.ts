@@ -784,3 +784,36 @@ describe('Step Into', () => {
     expect(entered).toBeGreaterThan(80);
   });
 });
+
+describe('the drawing of a line', () => {
+  const steps = problems.find((p) => p.id === 'daily-temperatures')!.solutions[1].cases[0].steps;
+  const drawn = (i: number, id: string) => steps[i].visual.arrays.find((a) => a.id === id)!;
+
+  it('already shows what the line does, and keeps the variables of the step', () => {
+    const pop = steps.findIndex((s) => s.line === 6);
+    expect(drawn(pop, 'stack').values).toEqual((steps[pop].vars.stack as number[]).slice(0, -1));
+    expect(steps[pop].after).toMatchObject({ j: (steps[pop].vars.stack as number[]).at(-1) });
+    expect(drawn(pop + 1, 'res').values).toEqual(steps[pop + 2].vars.res);
+  });
+
+  it('marks a pushed item, and leaves i++ to the next loop check', () => {
+    const push = steps.findIndex((s) => s.line === 9);
+    expect(drawn(push, 'stack')).toMatchObject({ values: [0], cells: [{ index: 0, state: 'match' }] });
+    expect(steps[push].after).toEqual({ stack: [0] });
+    expect(drawn(push, 'temperatures').pointers).toMatchObject([{ name: 'i', index: 0 }]);
+  });
+
+  it('explains the action with the values from before the line', () => {
+    const rpn = problems.find((p) => p.id === 'evaluate-reverse-polish-notation')!.solutions[0].cases[0].steps;
+    const splice = rpn.find((s) => s.line === 18)!;
+    const [a, b, op] = splice.vars.tokens as string[];
+    expect(splice.visual.message!.text).toBe(`${a} ${op} ${b} = ${splice.vars.result}`);
+    expect(splice.visual.arrays[0].values).toHaveLength((splice.vars.tokens as string[]).length - 2);
+  });
+
+  it('keeps a pointer of a block that ends on this line', () => {
+    const tree = problems.find((p) => p.id === 'invert-binary-tree')!.solutions[0].cases[0].steps;
+    const last = tree.findIndex((s, i) => s.kind === 'line' && 'node' in s.vars && tree[i + 1]?.kind === 'loop');
+    expect(tree[last].visual.graphs![0].pointers).toMatchObject([{ name: 'node' }]);
+  });
+});

@@ -178,7 +178,7 @@ def min_interval(intervals: list[list[int]], queries: list[int]) -> list[int]:
       pointer(qs, 'k', k, 'orange');
     }
     let message: Visual['message'];
-    if (ctx.line === lineOf(HEAP_SOLUTION_CODE, 'heapPop(heap, before);')) message = { text: `The smallest interval ends at ${heap[0][1]}, before ${v.q}: drop it`, tone: 'warning' };
+    if (ctx.line === lineOf(HEAP_SOLUTION_CODE, 'heapPop(heap, before);')) message = { text: `The smallest interval ends at ${heap[0]?.[1]}, before ${v.q}: drop it`, tone: 'warning' };
     if (ctx.line === lineOf(HEAP_SOLUTION_CODE, 'res[k] = heap[0][0]')) message = { text: `The smallest interval that contains ${v.q} has size ${heap[0][0]}`, tone: 'success' };
     const show = (x: Value) => `size ${(x as number[])[0]}, end ${(x as number[])[1]}`;
     const res = v.res as Value[] | undefined;

@@ -104,10 +104,14 @@ const dropLowest: SolutionSource = {
     const v = ctx.vars;
     const n = v.n as number;
     const low = n !== 0 ? Math.log2(n & -n) : undefined;
+    const drop = ctx.line === lineOf(DROP_CODE, 'n = n & (n - 1)');
     let message: Visual['message'];
-    if (ctx.line === lineOf(DROP_CODE, 'n = n & (n - 1)')) message = { text: `Clear the lowest 1 bit (bit ${low})`, tone: 'info' };
-    const items = [bitsRow('n-bits', n, `n = ${n >>> 0} (count so far: ${v.count})`, 32, ctx.line === lineOf(DROP_CODE, 'n = n & (n - 1)') ? low : undefined, 'lowest 1')];
-    if (ctx.line === lineOf(DROP_CODE, 'n = n & (n - 1)')) items.push(bitsRow('n-minus-1-bits', n - 1, 'n - 1', 32));
+    if (drop) message = { text: `Clear the lowest 1 bit (bit ${low})`, tone: 'info' };
+    const items = [bitsRow('n-bits', n, `n = ${n >>> 0} (count so far: ${v.count})`, 32)];
+    if (drop) {
+      const old = ctx.before.n as number;
+      items.unshift(bitsRow('old-n-bits', old, `n before = ${old >>> 0}`, 32, Math.log2(old & -old), 'lowest 1'), bitsRow('n-minus-1-bits', old - 1, 'n - 1', 32));
+    }
     return visual(ctx, items, message);
   },
 };

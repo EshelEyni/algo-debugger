@@ -65,6 +65,7 @@ export function exploreGrid(
       return undefined;
     },
   });
+  if (ctx.line === opts.checkLine - 1) pointCell(g, 'nr,nc', v.nr as number | undefined, v.nc as number | undefined, 'orange');
   if (ctx.line === opts.checkLine && ctx.kind === 'test') {
     markCell(g, v.nr as number, v.nc as number, ctx.cond ? 'match' : 'mismatch');
     pointCell(g, 'nr,nc', v.nr as number, v.nc as number, 'orange');

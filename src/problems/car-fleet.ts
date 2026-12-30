@@ -20,11 +20,11 @@ const CASES = [
 
 const round = (x: number) => Math.round(x * 100) / 100;
 
-/** The cars after sorting, drawn as positions with their speeds under them. */
+/** The cars. Each box shows the whole [position, speed] pair. */
 function carsArray(ctx: { vars: Record<string, unknown>; loop?: { line: number; index: number } }, loopLine: number) {
   const cars = ctx.vars.cars as [number, number][] | undefined;
   if (!cars) return undefined;
-  const a = { ...array('cars-positions', cars.map((c) => c[0]), 'cars (position, speed below)'), ids: cars.map((c) => String(c[0])), indexLabels: cars.map((c) => `v=${c[1]}`) };
+  const a = { ...array('cars', cars), ids: cars.map((c) => String(c[0])) };
   if (ctx.loop?.line === loopLine) {
     const k = ctx.loop.index;
     pointer(a, 'car', k, 'blue');
@@ -87,7 +87,7 @@ const stackSolution: SolutionSource = {
   cases: CASES,
   visualize(ctx) {
     const stack = ctx.vars.stack as number[] | undefined;
-    const st = stack ? array('stack-times', stack.map(round), 'stack of arrival times (top →)') : undefined;
+    const st = stack ? array('stack', stack.map(round)) : undefined;
     let message: Visual['message'];
     if (ctx.line === 3) message = { text: 'Sort by position, closest to the target first', tone: 'info' };
     if (ctx.line === 6) message = { text: `time = (${ctx.vars.target} - ${ctx.vars.p}) / ${ctx.vars.s}`, tone: 'info' };

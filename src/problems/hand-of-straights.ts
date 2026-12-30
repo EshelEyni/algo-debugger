@@ -84,8 +84,6 @@ const sortRemove: SolutionSource = {
       row = array('left', left, 'left (sorted cards not used yet)');
       const k = v.k as number | undefined;
       if (ctx.line === lineOf(SORT_CODE, 'left.splice') && k !== undefined) {
-        mark(row, [[k, 'match']]);
-        lift(row, k);
         message = { text: `Use ${left[k]} in the group that starts at ${v.start}`, tone: 'success' };
       }
       if (ctx.line === lineOf(SORT_CODE, 'return false', 2)) message = { text: `${v.x} is missing: the group from ${v.start} cannot be finished`, tone: 'danger' };

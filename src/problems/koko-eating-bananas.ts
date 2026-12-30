@@ -160,7 +160,7 @@ def min_eating_speed(piles: list[int], h: int) -> int:
   visualize(ctx) {
     const l = ctx.vars.l as number | undefined;
     const r = ctx.vars.r as number | undefined;
-    const k = ctx.line >= 7 && ctx.line <= 15 ? (ctx.vars.k as number | undefined) : undefined;
+    const k = ctx.line >= 6 && ctx.line <= 15 ? (ctx.vars.k as number | undefined) : undefined;
     // The speeds array is 0-based: speed s is at index s - 1.
     const s = searchRange(speedsArray(ctx), l === undefined ? undefined : l - 1, r === undefined ? undefined : r - 1, k === undefined ? undefined : k - 1);
     const res = ctx.vars.res as number | undefined;

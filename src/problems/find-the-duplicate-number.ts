@@ -49,7 +49,7 @@ const hashSet: SolutionSource = {
     return -1`,
     lines: [1, 2, 3, 4, 5, 7, 9],
     // Every number before this one is in seen, so its size is the index of num.
-    convert: (v) => ('num' in v ? { ...v, i: (v.seen as Set<Value>).size } : v),
+    convert: (v, before) => ('num' in v ? { ...v, i: (before.seen as Set<Value>).size } : v),
     watch: ['num', 'seen'],
     iterationColumns: ['num', 'seen'],
   },

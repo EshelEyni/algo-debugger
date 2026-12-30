@@ -121,7 +121,6 @@ class LRUCache:
     let message: Visual['message'];
     const evict = ctx.line === 21 && ctx.kind === 'line';
     if (evict && order.length) {
-      mark(o, [[0, 'mismatch']]);
       message = { text: `The cache is full: evict key ${order[0]}, the least recently used`, tone: 'warning' };
     }
     const key = ctx.vars.key;

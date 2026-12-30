@@ -86,7 +86,7 @@ const arrayOfNodes: SolutionSource = {
       ]);
       if (ctx.line === 9) message = { text: `Point node ${(nodes[i] as Record<string, Value>).val} at node ${(nodes[i - 1] as Record<string, Value>).val}`, tone: 'info' };
     }
-    if (l.a.cycleTo !== undefined) message = { text: 'For now the first two nodes point at each other. The last step fixes it.', tone: 'warning' };
+    if (l.a.cycleTo !== undefined) message = { text: 'For now the first two nodes point at each other. The last step fixes it.', tone: 'warning', now: true };
     return visual(ctx, [l.a, arr], message);
   },
 };
@@ -135,14 +135,14 @@ const iterative: SolutionSource = {
   visualize(ctx) {
     // Two lists: the reversed part and the rest. After line 6 runs, curr already belongs to the
     // reversed part, and the rest starts at next.
-    const flipped = ctx.line === 7;
-    const moving = ctx.line === 7 || ctx.line === 8;
+    const flipped = ctx.line === 6;
+    const moving = ctx.line === 6 || ctx.line === 7;
     const done = linkedList('reversed', flipped ? ctx.vars.curr : ctx.vars.prev, 'reversed part');
     const rest = linkedList('rest', moving ? ctx.vars.next : ctx.vars.curr, 'rest');
     for (const l of [done, rest]) {
       l.point('prev', ctx.vars.prev, 'purple');
       l.point('curr', ctx.vars.curr, 'blue');
-      if (ctx.line >= 6 && ctx.line <= 8) l.point('next', ctx.vars.next, 'orange');
+      if (ctx.line >= 5 && ctx.line <= 8) l.point('next', ctx.vars.next, 'orange');
     }
     let message: Visual['message'];
     if (ctx.line === 6) message = { text: 'Save next, then point curr back at prev', tone: 'info' };

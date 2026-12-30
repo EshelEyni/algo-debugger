@@ -81,7 +81,6 @@ const countLength: SolutionSource = {
       if (ctx.line === 9) message = { text: `Remove node ${removeIndex} from the front`, tone: 'info' };
     }
     if (ctx.line === 16) {
-      l.paint((ctx.vars.curr as Record<string, Value>).next, 'mismatch');
       message = { text: `Skip node ${valOf((ctx.vars.curr as Record<string, Value>).next)}`, tone: 'warning' };
     }
     return visual(ctx, [l.a], message);
@@ -144,7 +143,6 @@ const twoPointers: SolutionSource = {
     let message: Visual['message'];
     if (ctx.line === 8 && ctx.kind === 'loop' && ctx.loop?.index === 0) message = { text: `right is ${ctx.vars.n} nodes ahead of left`, tone: 'info' };
     if (ctx.line === 12) {
-      l.paint((ctx.vars.left as Record<string, Value>).next, 'mismatch');
       message = { text: 'right is past the end, so left.next is the nth node from the end: skip it', tone: 'warning' };
     }
     return visual(ctx, [l.a], message);

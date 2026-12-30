@@ -228,6 +228,7 @@ def islands_and_treasure(grid: list[list[int]]) -> None:
       state: baseState(input, keySet(v.queue)),
     });
     let message: Visual['message'];
+    if (ctx.line === 18) pointCell(g, 'nr,nc', v.nr as number | undefined, v.nc as number | undefined, 'orange');
     if (ctx.line === 19 && ctx.kind === 'test') {
       markCell(g, v.nr as number, v.nc as number, ctx.cond ? 'compare' : 'mismatch');
       pointCell(g, 'nr,nc', v.nr as number, v.nc as number, 'orange');

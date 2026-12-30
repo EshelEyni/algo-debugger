@@ -1,6 +1,6 @@
 import type { SolutionSource, Value, Visual } from '../types/trace';
 import { defineProblem } from '../engine/runner';
-import { array, lift, mark, visual } from './draw';
+import { array, visual } from './draw';
 import { drawHeap, HEAP_CODE } from './heap';
 
 /*
@@ -75,8 +75,6 @@ const sortRounds: SolutionSource = {
     let message: Visual['message'];
     if (a && ctx.line === 5) {
       const n = pile!.length;
-      mark(a, [[n - 1, 'compare'], [n - 2, 'compare']]);
-      lift(a, n - 1, n - 2);
       message = { text: `The two heaviest: ${pile![n - 1]} and ${pile![n - 2]}`, tone: 'info' };
     }
     if (ctx.line === 7 && ctx.kind === 'test') message = smashMessage(v);
