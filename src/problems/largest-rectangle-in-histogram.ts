@@ -1,4 +1,4 @@
-import type { SolutionSource, Visual } from '../types/trace';
+import type { HistogramRect, HistogramScene, SolutionSource, StepContext, Visual } from '../types/trace';
 import { defineProblem } from '../engine/runner';
 import { array, lift, mark, pointer, range, visual } from './draw';
 
@@ -16,6 +16,48 @@ const CASES = [
   { name: 'Example 1', args: [[7, 1, 7, 2, 2, 4]], expected: 8 },
   { name: 'Example 2', args: [[1, 3, 7]], expected: 7 },
 ];
+
+const areaOf = (r: HistogramRect) => r.height * (r.to - r.from + 1);
+
+/**
+ * The histogram scene (the optional extra animation). `order` lists the rectangles in the order the code tries them.
+ * The code keeps only the best area, so the best rectangle is the first one with that area.
+ */
+function histogramScene(ctx: StepContext, order: Iterable<HistogramRect>, extra: Partial<HistogramScene>): HistogramScene {
+  const total = (ctx.done ? ctx.returned : ctx.vars.best) as number | undefined;
+  let best: HistogramRect | undefined;
+  if (total) {
+    for (const r of order) {
+      if (areaOf(r) !== total) continue;
+      best = r;
+      break;
+    }
+  }
+  return { kind: 'histogram', heights: ctx.vars.heights as number[], best, total, finished: ctx.done, ...extra };
+}
+
+/** The rectangles that brute force tries. */
+function* allRects(h: number[]): Generator<HistogramRect> {
+  for (let from = 0; from < h.length; from++) {
+    let height = h[from];
+    for (let to = from; to < h.length; to++) {
+      height = Math.min(height, h[to]);
+      yield { from, to, height };
+    }
+  }
+}
+
+/** The rectangles that the stack tries: one for each pop. */
+function* poppedRects(h: number[]): Generator<HistogramRect> {
+  const stack: number[] = [];
+  for (let i = 0; i <= h.length; i++) {
+    while (stack.length > 0 && h[stack[stack.length - 1]] >= (h[i] ?? 0)) {
+      const height = h[stack.pop()!];
+      yield { from: (stack[stack.length - 1] ?? -1) + 1, to: i - 1, height };
+    }
+    stack.push(i);
+  }
+}
 
 // ════════════════════════════ Solution 1: Brute force ════════════════════════════
 const bruteForce: SolutionSource = {
@@ -73,7 +115,18 @@ const bruteForce: SolutionSource = {
         message = { text: `${ctx.vars.minH} × ${j - i + 1} = ${area}`, tone: area > (ctx.vars.best as number) ? 'success' : 'info' };
       }
     }
-    return visual(ctx, [a], message);
+    // Line 5 moves j. The rectangle grows to j on line 6, and line 7 works out its area.
+    let rect: HistogramRect | undefined;
+    if (i !== undefined && j !== undefined && ctx.loop?.line === 5 && j < heights.length) {
+      const to = ctx.line === 5 ? j - 1 : j;
+      if (to >= i) rect = { from: i, to, height: ctx.vars.minH as number };
+    }
+    const scene = histogramScene(ctx, allRects(heights), {
+      rect,
+      area: rect && ctx.line === 7 ? areaOf(rect) : undefined,
+      pointers: a.pointers,
+    });
+    return visual(ctx, [a], message, scene);
   },
 };
 
@@ -142,7 +195,21 @@ const monotonicStack: SolutionSource = {
     // The stack holds indexes. Under each one: the height it points to (the extra bar at i = n has height 0).
     let st;
     if (stack) st = { ...array('stack', stack), ids: stack.map(String), below: { label: 'in heights', values: stack.map((k) => heights[k] ?? 0) } };
-    return visual(ctx, [a, st], message);
+    // The popped bar is green. Line 8 finds the left edge, so the rectangle appears there. Line 9 works out its area.
+    const popped = ctx.line >= 7 && ctx.line <= 9 ? (ctx.vars.top as number | undefined) : undefined;
+    const edge = ctx.line === 8 || ctx.line === 9 ? (ctx.vars.left as number | undefined) : undefined;
+    const rect = popped !== undefined && edge !== undefined && i !== undefined ? { from: edge + 1, to: i - 1, height: heights[popped] } : undefined;
+    const pointers = [...(a.pointers ?? [])];
+    if (popped !== undefined) pointers.push({ name: 'top', index: popped, color: 'green' });
+    if (edge !== undefined) pointers.push({ name: 'left', index: edge, color: 'orange' });
+    const scene = histogramScene(ctx, poppedRects(heights), {
+      rect,
+      area: rect && ctx.line === 9 ? areaOf(rect) : undefined,
+      stack: stack ?? [],
+      popped,
+      pointers,
+    });
+    return visual(ctx, [a, st], message, scene);
   },
 };
 

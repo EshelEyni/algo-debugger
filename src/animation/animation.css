@@ -825,6 +825,32 @@ body {
   paint-order: stroke;
 }
 
+/* Histogram. It shares the text styles of Rain, and the frame and the area number of Container. */
+.histogram-bar {
+  fill: #4b4f59;
+  stroke: #6b707b;
+  stroke-width: 1;
+  transition:
+    fill 0.3s,
+    stroke 0.3s;
+}
+.histogram-bar.on {
+  fill: #7a6330;
+  stroke: #fdd663;
+}
+.histogram-bar.popped {
+  fill: #3f7d55;
+  stroke: #81c995;
+}
+.histogram-rect {
+  fill: rgba(76, 141, 246, 0.55);
+  stroke: #8ab4f8;
+  stroke-width: 2;
+}
+.rain-cell .histogram-cell.on {
+  stroke: #fdd663;
+}
+
 /* ── Sudoku board (a grid with `box`) ── */
 /* The board is on the left, and the rest of the step is on the right. In a narrow window, the rest goes below. */
 .stage.split {

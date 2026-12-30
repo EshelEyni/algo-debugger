@@ -187,6 +187,24 @@ function validateSolution(
           }
         }
       }
+      if (scene?.kind === 'histogram') {
+        const w = `${at}, histogram scene`;
+        const n = scene.heights.length;
+        for (const r of [scene.rect, scene.best]) {
+          if (!r) continue;
+          if (!(r.from >= 0 && r.from <= r.to && r.to < n)) err(w, `The rectangle ${r.from} to ${r.to} is not inside 0 to ${n - 1}.`);
+          else if (r.height > Math.min(...scene.heights.slice(r.from, r.to + 1))) err(w, `The rectangle ${r.from} to ${r.to} is taller than a bar in it.`);
+        }
+        if (scene.rect && scene.area !== undefined && scene.area !== scene.rect.height * (scene.rect.to - scene.rect.from + 1)) {
+          err(w, `area is ${scene.area}, but the rectangle is ${scene.rect.height} × ${scene.rect.to - scene.rect.from + 1}.`);
+        }
+        if (scene.total && !scene.best) err(w, `No rectangle found with the best area, ${scene.total}.`);
+        for (const pt of scene.pointers ?? []) {
+          if (!Number.isInteger(pt.index) || pt.index < -1 || pt.index > n) {
+            err(w, `pointer "${pt.name}" has index ${pt.index}. Allowed: -1 to ${n}.`);
+          }
+        }
+      }
       if (scene?.kind === 'rain') {
         const w = `${at}, rain scene`;
         const n = scene.heights.length;

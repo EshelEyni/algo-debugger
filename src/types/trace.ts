@@ -324,7 +324,7 @@ export interface GraphVisual {
 }
 
 /** An extra animation. Add a new kind here, and a view for it in src/animation/scenes/. */
-export type Scene = RainScene | ContainerScene;
+export type Scene = RainScene | ContainerScene | HistogramScene;
 
 /**
  * Rain falling on bars, with water filling the gaps (Trapping Rain Water).
@@ -380,6 +380,39 @@ export interface ContainerScene {
   /** Walls the code will not use again. */
   faded?: number[];
   /** Arrows under walls, like an array's pointers. */
+  pointers?: { name: string; index: number; color?: PointerColor }[];
+}
+
+/** A rectangle over the bars `from` to `to`. */
+export interface HistogramRect {
+  from: number;
+  to: number;
+  height: number;
+}
+
+/**
+ * Bars that touch, and the rectangles the code tries over them (Largest Rectangle in Histogram).
+ * Like the arrays, it only draws what the code has done so far.
+ */
+export interface HistogramScene {
+  kind: 'histogram';
+  /** The bar heights. */
+  heights: number[];
+  /** The rectangle the code looks at now. */
+  rect?: HistogramRect;
+  /** The area of `rect`, written in it. Leave it out until the code has reached it. */
+  area?: number;
+  /** The best rectangle so far. It gets a dashed green frame. */
+  best?: HistogramRect;
+  /** The best area so far, shown as "Best so far: N". */
+  total?: number;
+  /** The code returned: the best rectangle is drawn filled. */
+  finished?: boolean;
+  /** Indexes on the stack. Each one is drawn under its bar, and the bar is yellow. */
+  stack?: number[];
+  /** The bar that was just popped. */
+  popped?: number;
+  /** Arrows under bars, like an array's pointers. */
   pointers?: { name: string; index: number; color?: PointerColor }[];
 }
 
