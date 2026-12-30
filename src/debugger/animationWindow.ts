@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { DEBUGGER_NAME } from '../shared/windows';
 
 const NAME = 'algo-animation';
 const FEATURES = 'popup,width=1100,height=700';
@@ -54,4 +55,11 @@ export function useRaiseAnimation(connected: boolean, isTyping: (target: EventTa
       window.removeEventListener('click', onClick);
     };
   }, [connected, isTyping]);
+}
+
+/** Names this window, so a click in the animation window can bring it to the front (animation/debuggerWindow.ts). */
+export function useWindowName() {
+  useEffect(() => {
+    window.name = DEBUGGER_NAME;
+  }, []);
 }

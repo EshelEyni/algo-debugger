@@ -159,6 +159,12 @@ function createMainWindow() {
     child.removeMenu();
     addShortcuts(child, { zoom: false });
     guardNavigation(child);
+    // The other direction: coming back to the animation also brings the debugger to the front, just behind it.
+    child.on('focus', () => {
+      if (win.isMinimized()) return;
+      win.moveTop();
+      child.moveTop();
+    });
     child.webContents.setWindowOpenHandler(({ url }) => {
       openExternal(url);
       return { action: 'deny' };

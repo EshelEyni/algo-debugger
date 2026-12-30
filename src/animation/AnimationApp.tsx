@@ -9,6 +9,7 @@ import { ValueView } from '../shared/ValueView';
 import { ArrayList } from './ArrayView';
 import { GraphView } from './GraphView';
 import { GridView } from './GridView';
+import { useRaiseDebugger } from './debuggerWindow';
 import { SCENE_NAMES, SceneView } from './scenes/SceneView';
 
 type Status = 'waiting' | 'live' | 'closed';
@@ -43,6 +44,7 @@ export function AnimationApp() {
   const [status, setStatus] = useState<Status>('waiting');
   const channelRef = useRef<Channel | null>(null);
   const [view, setView] = useViewTab();
+  useRaiseDebugger();
   /** Where the progress bar thumb is while it is dragged. The debugger's answer comes a moment later. */
   const [dragStep, setDragStep] = useState<number | null>(null);
 

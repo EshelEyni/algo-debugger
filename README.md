@@ -64,6 +64,7 @@ How it works: [electron/main.ts](electron/main.ts) serves the built `dist/` fold
 - **Iterations**: one row per loop iteration. Click a row to jump to it.
 - **Console**: the log of every step so far. Click a line to jump to it.
 - The animation window has its own buttons and keys. They control the debugger.
+- The two windows come to the front together: click one, and the other comes up too.
 - **Info** (the ⓘ button at the bottom of the left bar, or `?`): what the app is, how to use it, who made it, and every keyboard shortcut.
 
 ### Interview questions

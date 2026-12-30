@@ -41,7 +41,7 @@ import { buildCatalog, neighbor } from './catalog';
 import { solutionKey, useProgress } from './progress';
 import { Explorer, type Reveal } from './Explorer';
 import { LeftPanel, useLeftTab, type LeftTab } from './LeftPanel';
-import { openAnimation, useRaiseAnimation } from './animationWindow';
+import { openAnimation, useRaiseAnimation, useWindowName } from './animationWindow';
 import { CommandPalette } from './CommandPalette';
 import { QuizModal } from './QuizModal';
 import { InfoModal } from './InfoModal';
@@ -122,6 +122,7 @@ export function App() {
   const [speed, setSpeed] = useState(1);
   const [animConnected, setAnimConnected] = useState(false);
   useRaiseAnimation(animConnected, isTyping);
+  useWindowName();
 
   // The problem with the chosen solution joined in. Panels read code, watch and cases from it.
   // With Python picked, the code and steps come from the solution's Python version, when it has one.
