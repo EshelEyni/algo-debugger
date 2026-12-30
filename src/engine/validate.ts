@@ -173,8 +173,9 @@ function validateSolution(
         }
         // If the array has the same name as an array variable, their values should match.
         const v = s.vars[a.id];
-        if (Array.isArray(v) && !sameValue(v, a.values)) {
-          warn(w, `visual values ${formatValue(a.values)} differ from vars.${a.id} = ${formatValue(v)}.`);
+        const values = a.pushed ? a.values.slice(0, -1) : a.values;
+        if (Array.isArray(v) && !sameValue(v, values)) {
+          warn(w, `visual values ${formatValue(values)} differ from vars.${a.id} = ${formatValue(v)}.`);
         }
       }
 

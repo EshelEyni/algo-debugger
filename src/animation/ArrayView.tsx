@@ -77,7 +77,7 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
       <div className="arr-body" style={{ width }}>
         {n === 0 ? (
           <div className="arr-empty" style={{ marginLeft: offset }}>
-            empty
+            {arr.single ? '–' : 'empty'}
           </div>
         ) : (
           <div className="arr-cells" style={{ marginLeft: offset, ...gapStyle }}>
@@ -117,8 +117,8 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
             })}
           </div>
         )}
-        {/* A set has no indexes. */}
-        {!arr.set && (
+        {/* A set and a single value have no indexes. */}
+        {!arr.set && !arr.single && (
           <div className="arr-indexes" style={{ marginLeft: offset, ...gapStyle }}>
             {arr.values.map((_, i) => (
               <div key={i} className="idx" style={{ width: fits[i].width }}>

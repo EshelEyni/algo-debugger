@@ -1,6 +1,6 @@
 import type { SolutionSource, Value, Visual } from '../types/trace';
 import { defineProblem } from '../engine/runner';
-import { array, mark, visual } from './draw';
+import { afterPush, array, mark, value, visual } from './draw';
 
 /*
  * Generate Parentheses (NeetCode 150 · Stack)
@@ -18,8 +18,8 @@ import { array, mark, visual } from './draw';
 
 const CASES = [
   { name: 'Example 1', args: [1], expected: ['()'] },
-  { name: 'n = 2', args: [2], expected: ['(())', '()()'] },
-  { name: 'Example 2', args: [3], expected: ['((()))', '(()())', '(())()', '()(())', '()()()'] },
+  { name: 'Example 2', args: [2], expected: ['(())', '()()'] },
+  { name: 'Example 3', args: [3], expected: ['((()))', '(()())', '(())()', '()(())', '()()()'] },
 ];
 
 /** A list of [string, open, close] items. Each box shows the whole item. */
@@ -43,9 +43,11 @@ const dfs: SolutionSource = {
             res.push(cur);
             continue;
         }
+        // Add ")" only if there is a "(" that is not closed yet.
         if (close < open) {
             stack.push([cur + ')', open, close + 1]);
         }
+        // Add "(" only if we have not used all n of them.
         if (open < n) {
             stack.push([cur + '(', open + 1, close]);
         }
@@ -62,12 +64,14 @@ const dfs: SolutionSource = {
         if len(cur) == 2 * n:
             res.append(cur)
             continue
+        # Add ")" only if there is a "(" that is not closed yet.
         if close_count < open_count:
             stack.append((cur + ")", open_count, close_count + 1))
+        # Add "(" only if we have not used all n of them.
         if open_count < n:
             stack.append((cur + "(", open_count + 1, close_count))
     return res`,
-    lines: [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 13, 14, 17],
+    lines: [1, 2, 3, 4, 5, 6, 7, 8, 0, 11, 12, 0, 15, 16, 19],
     vars: { open_count: 'open', close_count: 'close' },
     watch: ['cur', 'open_count', 'close_count', 'res'],
     iterationColumns: ['cur', 'open_count', 'close_count'],
@@ -76,17 +80,25 @@ const dfs: SolutionSource = {
   iterationColumns: ['cur', 'open', 'close'],
   cases: CASES,
   visualize(ctx) {
-    const st = items('stack', ctx.vars.stack as Value[] | undefined);
-    if (st && st.values.length > 0 && (ctx.line === 11 || ctx.line === 14 || ctx.line === 4)) {
-      mark(st, [[st.values.length - 1, ctx.line === 4 ? 'active' : 'match']]);
+    // On a push line, the new item is already drawn at the end, in green.
+    const st = ctx.line === 12 || ctx.line === 16 ? afterPush(ctx, 'stack') : items('stack', ctx.vars.stack as Value[] | undefined);
+    // The top item is the next one to pop.
+    if (st && st.values.length > 0 && (ctx.line === 4 || ctx.line === 5)) mark(st, [[st.values.length - 1, 'active']]);
+    // The popped item, from the pop to the end of the round. A condition colors the values it checks: green for true, red for false.
+    const popped = ctx.line >= 6 && ctx.line <= 16;
+    const [curBox, openBox, closeBox] = ['cur', 'open', 'close'].map((name) => value(name, popped ? ctx.vars[name] : undefined));
+    if (ctx.kind === 'test') {
+      const checked = ctx.line === 6 ? [curBox] : ctx.line === 11 ? [closeBox, openBox] : [openBox];
+      for (const box of checked) mark(box, [[0, ctx.cond ? 'match' : 'mismatch']]);
     }
     const res = ctx.vars.res as string[] | undefined;
+    const resBox = ctx.line === 7 ? afterPush(ctx, 'res') : res && array('res', res);
     let message: Visual['message'];
     const cur = ctx.vars.cur as string | undefined;
     if (ctx.line === 6 && ctx.kind === 'test' && cur !== undefined) {
       message = ctx.cond ? { text: `"${cur}" is complete`, tone: 'success' } : { text: `Extend "${cur}"`, tone: 'info' };
     }
-    return visual(ctx, [st, res ? array('res', res) : undefined], message);
+    return visual(ctx, [resBox, st, curBox, openBox, closeBox], message);
   },
 };
 

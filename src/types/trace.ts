@@ -424,6 +424,10 @@ export interface ArrayVisual {
   inline?: boolean;
   /** Draw it as a set: curly braces around the cells, "(set)" after the label, and no index numbers. */
   set?: boolean;
+  /** The last value is the one this line pushes. The variable itself gets it only after the line runs (afterPush() in draw.ts). */
+  pushed?: boolean;
+  /** One plain value and not an array: a single box without an index. With no values, the box is empty (value() in draw.ts). */
+  single?: boolean;
   /**
    * Draw it as a linked list: an arrow from each cell to the next, and "null" after the last one.
    * Use `ids` from objectId(node), so a node keeps its id when the list is rewired.
