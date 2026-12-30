@@ -9,7 +9,7 @@ const POINTER_ROW = 34;
 /** Arrays longer than this use small cells, so a 26-letter count array fits on screen. */
 const COMPACT_FROM = 13;
 const SIZES = {
-  normal: { cell: 68, gap: 14, lift: -30 },
+  normal: { cell: 68, gap: 14, lift: -14 },
   compact: { cell: 34, gap: 3, lift: -18 },
 };
 
@@ -127,8 +127,9 @@ export function ArrayView({ arr }: { arr: ArrayVisual }) {
             ))}
           </div>
         )}
-        {/* A small-cell array without pointers skips the pointer row, so a stack of them (a Sudoku board) stays short. */}
-        <div className="arr-pointers" style={{ height: pointers.length === 0 && (compact || arr.below) ? 0 : rows * POINTER_ROW + 6 }}>
+        {/* No pointer row when the array never has a pointer. A small-cell array also skips it on a step without pointers,
+            so a stack of them (a Sudoku board) stays short. */}
+        <div className="arr-pointers" style={{ height: pointers.length === 0 && (compact || arr.below || arr.noPointers) ? 0 : rows * POINTER_ROW + 6 }}>
           {pointers.map((p, k) => {
             const color = p.color ?? POINTER_COLORS[k % POINTER_COLORS.length];
             const outside = p.index < 0 || p.index >= n;

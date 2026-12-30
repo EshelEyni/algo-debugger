@@ -231,6 +231,19 @@ body {
   align-items: center;
   gap: 8px;
 }
+/* An array on its own row fills the stage, and its content is in the middle.
+   A wide array keeps its full width, so its left edge can still be reached by scrolling. */
+.stage > .arr {
+  align-self: stretch;
+  min-width: max-content;
+}
+.arr > .arr-label {
+  align-self: center;
+  /* Above an array wider than the window, the label stays in view. */
+  position: sticky;
+  left: 20px;
+  right: 20px;
+}
 /* Inline arrays, side by side */
 .arr-line {
   display: flex;
@@ -247,7 +260,7 @@ body {
 }
 .arr-body {
   position: relative;
-  padding-top: 38px; /* room for lifted cells */
+  padding-top: 18px; /* room for lifted cells */
 }
 .arr-cells,
 .arr-indexes {
@@ -399,7 +412,11 @@ body {
   gap: 4px 12px;
   padding-bottom: 16px;
 }
-.arr.with-values > .arr-label,
+/* The label goes over all the columns, so a long label doesn't push the cells out of the middle. */
+.arr.with-values > .arr-label {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
 .arr.with-values > .arr-body,
 .values-row {
   grid-column: 2;

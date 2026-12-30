@@ -1,6 +1,6 @@
 import type { SolutionSource, Value, Visual } from '../types/trace';
 import { defineProblem } from '../engine/runner';
-import { array, lift, mark, visual } from './draw';
+import { array, mark, visual } from './draw';
 
 /*
  * Generate Parentheses (NeetCode 150 · Stack)
@@ -22,15 +22,8 @@ const CASES = [
   { name: 'Example 2', args: [3], expected: ['((()))', '(()())', '(())()', '()(())', '()()()'] },
 ];
 
-/** A list of [string, open, close] items, drawn as the strings with open/close under them. */
-function partials(id: string, items: Value[] | undefined, label: string) {
-  if (!items) return undefined;
-  const list = items as [string, number, number][];
-  return {
-    ...array(id, list.map((x) => x[0] || '""'), label),
-    indexLabels: list.map((x) => `${x[1]}(${x[2]})`),
-  };
-}
+/** A list of [string, open, close] items. Each box shows the whole item. */
+const items = (name: string, list: Value[] | undefined) => (list ? array(name, list) : undefined);
 
 // ════════════════════════════ Solution 1: Stack (depth first) ════════════════════════════
 const dfs: SolutionSource = {
@@ -83,10 +76,9 @@ const dfs: SolutionSource = {
   iterationColumns: ['cur', 'open', 'close'],
   cases: CASES,
   visualize(ctx) {
-    const st = partials('stack-strings', ctx.vars.stack as Value[] | undefined, 'stack (top →), open(close) below');
+    const st = items('stack', ctx.vars.stack as Value[] | undefined);
     if (st && st.values.length > 0 && (ctx.line === 11 || ctx.line === 14 || ctx.line === 4)) {
       mark(st, [[st.values.length - 1, ctx.line === 4 ? 'active' : 'match']]);
-      lift(st, st.values.length - 1);
     }
     const res = ctx.vars.res as string[] | undefined;
     let message: Visual['message'];
@@ -145,12 +137,11 @@ const levels: SolutionSource = {
   iterationColumns: ['step', 'level.length'],
   cases: CASES,
   visualize(ctx) {
-    const lv = partials('level-strings', ctx.vars.level as Value[] | undefined, 'level, open(close) below');
-    const nx = partials('next-strings', ctx.vars.next as Value[] | undefined, 'next');
+    const lv = items('level', ctx.vars.level as Value[] | undefined);
+    const nx = items('next', ctx.vars.next as Value[] | undefined);
     if (lv && ctx.loop?.line === 5) {
       const k = ctx.loop.index;
       mark(lv, [[k, 'active']]);
-      lift(lv, k);
     }
     if (nx && nx.values.length > 0 && (ctx.line === 9 || ctx.line === 12)) mark(nx, [[nx.values.length - 1, 'match']]);
     let message: Visual['message'];

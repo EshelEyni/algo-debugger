@@ -127,9 +127,18 @@ export function buildCase(
     return step;
   });
 
+  markNoPointers(steps);
+
   const tc: TestCase = { name: c.name, input: describeInput(inst.params, c.args, format), args: c.args, expected: c.expected, steps };
   if (errors.length) tc.error = errors.join(' ');
   return tc;
+}
+
+/** Finds the arrays that never have a pointer in this run. See ArrayVisual.noPointers. */
+function markNoPointers(steps: Step[]) {
+  const arrays = steps.flatMap((s) => s.visual.arrays);
+  const pointed = new Set(arrays.filter((a) => a.pointers?.length).map((a) => a.id));
+  for (const a of arrays) if (!pointed.has(a.id)) a.noPointers = true;
 }
 
 /** "nums = [1, 2, 3]" or "s = \"ab\", t = \"ba\"". */

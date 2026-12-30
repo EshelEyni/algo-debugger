@@ -398,6 +398,11 @@ export interface ArrayVisual {
   /** Indexes of cells that rise up, e.g. the ones being compared. */
   lifted?: number[];
   /**
+   * Set by the runner when no pointer points at this array in the whole run. Then the animation keeps no empty row for them.
+   * It is the same on every step, so the drawing does not jump.
+   */
+  noPointers?: boolean;
+  /**
    * Text under each cell instead of its index, parallel to `values`.
    * E.g. the letters "a" to "z" under a count array, where count[0] counts 'a'.
    */
