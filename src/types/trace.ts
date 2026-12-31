@@ -297,6 +297,17 @@ export interface GridVisual {
   rowLabels?: string[];
   /** Text above each column instead of its number. */
   colLabels?: string[];
+  /**
+   * Draw it as one big matrix: large cells that touch. The pointers are tags inside their cells.
+   * The three options after this one only work together with it.
+   */
+  matrix?: boolean;
+  /** A small text in the corner of each cell, e.g. its flat index. Same shape as `rows`. */
+  notes?: string[][];
+  /** An arrow at the left of a row, e.g. the variable `row`. */
+  rowPointer?: { name: string; index: number; color?: PointerColor };
+  /** An arrow above a column, e.g. the variable `col`. */
+  colPointer?: { name: string; index: number; color?: PointerColor };
   /** Use small cells, e.g. for a grid that only supports the main one. */
   compact?: boolean;
 }

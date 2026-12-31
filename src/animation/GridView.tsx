@@ -5,7 +5,7 @@ import { useLanguage } from '../shared/LanguageContext';
 /*
  * Draws one 2D grid: column numbers on top, row numbers on the left, and colored cells.
  * A pointer is a colored ring around its cell with its name above it; it slides from cell to cell.
- * A grid with `box` is drawn as a Sudoku board instead (SudokuBoard).
+ * A grid with `box` is drawn as a Sudoku board instead (SudokuBoard), and one with `matrix` as a big matrix (Matrix).
  */
 
 const SIZES = { normal: { cell: 40, gap: 4 }, compact: { cell: 28, gap: 4 } };
@@ -18,7 +18,63 @@ const POINTER_COLORS: PointerColor[] = ['blue', 'purple', 'orange', 'green', 'pi
 const spring = { type: 'spring', stiffness: 300, damping: 26 } as const;
 
 export function GridView({ g }: { g: GridVisual }) {
-  return g.box ? <SudokuBoard g={g} box={g.box} /> : <PlainGrid g={g} />;
+  if (g.box) return <SudokuBoard g={g} box={g.box} />;
+  return g.matrix ? <Matrix g={g} /> : <PlainGrid g={g} />;
+}
+
+/** One big matrix. Each cell holds its note, its value and its pointers. Row and column pointers stand outside, next to the numbers. */
+function Matrix({ g }: { g: GridVisual }) {
+  const { formatValue } = useLanguage();
+  const states = new Map((g.cells ?? []).map((x) => [`${x.r},${x.c}`, x.state]));
+  const cols = Math.max(0, ...g.rows.map((row) => row.length));
+  const cellClass = (r: number, c: number, length: number) => {
+    const names = ['mcell'];
+    const state = states.get(`${r},${c}`);
+    if (state) names.push(`cell-${state}`);
+    if (length > 4) names.push('long');
+    if (r === g.rows.length - 1) names.push('last-row');
+    if (c === cols - 1) names.push('last-col');
+    return names.join(' ');
+  };
+  const tag = (p: { name: string; color?: PointerColor }, arrow = '') => (
+    <span key={p.name} className={`mtag ptr-${p.color ?? 'blue'}`}>
+      {p.name}
+      {arrow}
+    </span>
+  );
+  return (
+    <div className="matrix">
+      <div className="arr-label">{g.label}</div>
+      <div className="matrix-body" style={{ gridTemplateColumns: `var(--mside) repeat(${cols}, var(--mcell)) var(--mside)` }}>
+        <span />
+        {Array.from({ length: cols }, (_, c) => (
+          <div key={`h${c}`} className="matrix-col">
+            {g.colPointer?.index === c && tag(g.colPointer, ' ↓')}
+            <span className="matrix-idx">{c}</span>
+          </div>
+        ))}
+        <span />
+        {g.rows.map((row, r) => [
+          <div key={`r${r}`} className="matrix-row">
+            {g.rowPointer?.index === r && tag(g.rowPointer, ' →')}
+            <span className="matrix-idx">{r}</span>
+          </div>,
+          ...Array.from({ length: cols }, (_, c) => {
+            const v = row[c];
+            const s = v === undefined ? '' : typeof v === 'string' ? v : formatValue(v);
+            return (
+              <div key={`${r},${c}`} className={cellClass(r, c, s.length)}>
+                <span className="mnote">{g.notes?.[r]?.[c]}</span>
+                <span>{s}</span>
+                <span className="mtags">{(g.pointers ?? []).filter((p) => p.r === r && p.c === c).map((p) => tag(p))}</span>
+              </div>
+            );
+          }),
+          <span key={`e${r}`} />,
+        ])}
+      </div>
+    </div>
+  );
 }
 
 /** Cells that touch, with thick lines around each box. The cell size comes from the window size (animation.css). */
